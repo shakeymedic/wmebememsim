@@ -382,6 +382,10 @@
         PA026: { 'X-ray': 'cxr-asthma' },
         PT004: { 'X-ray': 'cxr-aspiration-child' },
         PA010: { 'X-ray': 'cxr-neonate-cardiac', POCUS: 'us-neonate-poor-lv' },
+        // Paediatric SHO teaching set (December 2026)
+        PA038: { 'X-ray': 'cxr-bronchiolitis' },
+        PT009: { 'X-ray': 'cxr-contusion-child', POCUS: 'us-fast-positive' },
+        PA039: { 'X-ray': 'cxr-neonate-cardiac', POCUS: 'us-neonate-poor-lv' },
         OB018: { 'X-ray': 'cxr-effusions', POCUS: 'us-ohss' },   // "ascites and pleural effusions"
         AM052: { POCUS: 'us-ascites' },
         CA_A05: { POCUS: 'us-arrest-effusion' }   // stabbed chest, narrow complex PEA, "HOT protocol. Thoracotomy?"
