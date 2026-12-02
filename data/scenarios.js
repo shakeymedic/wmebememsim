@@ -294,6 +294,926 @@ window.RAW_SCENARIOS = [
   { id: 'PS008', title: 'Ligature Self-Harm and Risk Assessment', category: 'Psychiatric', ageRange: 'Adult', acuity: 'Resus', ageGenerator: () => getRandomInt(20, 55), patientProfileTemplate: "A {age}-year-old {sex}. Found with a ligature in a police cell, cut down quickly. Now alert but expressing continued intent to die.", presentingComplaint: 'Self Harm', instructorBrief: { progression: "Medically the neck examination and observation period matter, but the crux is the risk assessment and the decision about detention under the Mental Health Act when a patient with capacity refuses to stay.", interventions: ["Neck and airway assessment", "Structured risk assessment", "Mental Health Act consideration", "One-to-one observation"], learningObjectives: ["Perform a structured suicide risk assessment", "Apply capacity and Mental Health Act frameworks", "Arrange safe observation in the ED"] }, vitalsMod: { hr: 104, bpSys: 138, spO2: 96, rr: 20, gcs: 15 }, deterioration: { active: true, rate: 0.03, type: 'airway' }, ecg: { type: "Sinus Tachycardia", findings: "Sinus tachycardia" }, recommendedActions: ['Obs', 'IV Access', 'Oxygen', 'Analgesia', 'Collar', 'Lorazepam'] },
   { id: 'PS009', title: 'Acute Delirium (Elderly)', category: 'Psychiatric', ageRange: 'Elderly', acuity: 'Majors', ageGenerator: () => getRandomInt(78, 94), patientProfileTemplate: "A {age}-year-old {sex} with mild dementia. Two days of fluctuating confusion, worse at night, seeing cats in the room.", presentingComplaint: 'Confusion', instructorBrief: { progression: "Hyperactive delirium from a urinary infection and constipation, compounded by an anticholinergic burden. Treat the cause. Sedation is a last resort and worsens outcomes.", interventions: ["Find and treat the cause", "Non-pharmacological measures", "Medication review", "Avoid routine sedation"], learningObjectives: ["Distinguish delirium from dementia", "Systematically search for precipitants", "Use non-pharmacological management first"] }, vitalsMod: { hr: 96, bpSys: 132, spO2: 95, rr: 20, temp: 37.8, gcs: 14, bm: 6.2 }, deterioration: { active: true, rate: 0.03, type: 'neuro' }, ecg: { type: "Sinus Rhythm", findings: "Sinus rhythm" }, stabilisers: ['Fluids', 'Ceftriaxone'], recommendedActions: ['Obs', 'IV Access', 'Fluids', 'Ceftriaxone', 'Paracetamol', 'Catheter', 'Dextrose'] },
   { id: 'PS010', title: 'Section 136 and Capacity Assessment', category: 'Psychiatric', ageRange: 'Adult', acuity: 'Majors', ageGenerator: () => getRandomInt(20, 50), patientProfileTemplate: "A {age}-year-old {sex} brought in under Section 136 from a bridge. Now calm, articulate, and demanding to leave immediately.", presentingComplaint: 'Mental Health Crisis', instructorBrief: { progression: "The legal and ethical challenge is the scenario. Section 136 permits detention in a place of safety but does not authorise treatment. Assess capacity formally and know when common law or the Mental Capacity Act applies.", interventions: ["Capacity assessment", "Liaise with AMHP and police", "Place of safety", "Document reasoning"], learningObjectives: ["Understand the scope and limits of Section 136", "Perform and document a capacity assessment", "Distinguish the Mental Health Act from the Mental Capacity Act"] }, vitalsMod: { hr: 88, bpSys: 126, spO2: 98, rr: 16, gcs: 15 }, deterioration: { active: false, rate: 0.01, type: 'neuro' }, ecg: { type: "Sinus Rhythm", findings: "Normal sinus rhythm" }, recommendedActions: ['Obs'] },
+  // ---------------------------------------------------------------------------------------------
+  // Paediatric SHO teaching set (December 2026): four fully scripted scenarios, each with a
+  // facilitator pack (markScheme). Fixed age, weight and name so the WETFLAG card matches the pack.
+  // Checked against PiP/BCGP Paediatric Guidelines 2025-28, the RCUK 2025 paediatric drug chart and
+  // algorithms (Feb 2026), NICE NG232 and NICE NG39.
+  // ---------------------------------------------------------------------------------------------
+  {
+    "id": "PA038",
+    "title": "Bronchiolitis with Apnoea (4-week-old, RSV)",
+    "category": "Medical",
+    "ageRange": "Paediatric",
+    "acuity": "Resus",
+    "sex": "Female",
+    "patientName": "Ruby Carter",
+    "weight": 4,
+    "presentingComplaint": "Breathing difficulty and apnoea",
+    "ageGenerator": () => 0.084,
+    "patientProfileTemplate": "Ruby, 4 weeks old, born at term. Runny nose and cough for 3 days; today she has taken less than half her usual feeds. Mum says that at home she stopped breathing and went blue for a few seconds before she flicked her feet. Red book weight 4 kg. Her 3-year-old brother has a cold.",
+    "instructorBrief": {
+      "progression": "RSV bronchiolitis in a high-risk baby (under 6 weeks, apnoea at home, feeding under half, saturations under 92%). Press DETERIORATE at about 3 minutes for the apnoea (RR about 5 with long pauses, SpO2 78%, HR 110): it recovers with stimulation, airway opening and bag-mask ventilation. Then step up: low-flow oxygen, humidified high flow at 2 L/kg/min (8 L/min), then CPAP. Press IMPROVE once CPAP is on (SpO2 95%, RR 55, HR 160). Salbutamol, ipratropium, adrenaline nebulisers, steroids and routine antibiotics do not help.",
+      "interventions": [
+        "Nasal suction with saline drops; nurse head up",
+        "Oxygen if saturations under 92% in air (baby under 3 months)",
+        "Apnoea: stimulate, neutral head position, bag-mask ventilation",
+        "Humidified high-flow nasal oxygen 2 L/kg/min (8 L/min)",
+        "CPAP if no response to high flow",
+        "IV fluids at 80% of maintenance, or NG feeds if safe",
+        "Paediatric registrar early; discuss with PICU / retrieval service"
+      ],
+      "learningObjectives": [
+        "Recognise high-risk bronchiolitis in a young infant",
+        "Manage an apnoea with stimulation, airway opening and bag-mask ventilation",
+        "Escalate respiratory support in steps to CPAP",
+        "Avoid bronchodilators, steroids and routine antibiotics in bronchiolitis",
+        "Plan fluids or feeds, admission and early senior help"
+      ]
+    },
+    "vitalsMod": {
+      "hr": 175,
+      "rr": 68,
+      "spO2": 89,
+      "bpSys": 76,
+      "bpDia": 46,
+      "temp": 37.8,
+      "gcs": 15,
+      "bm": 4.6
+    },
+    "deterioration": {
+      "active": true,
+      "rate": 0.05,
+      "type": "respiratory"
+    },
+    "vbg": {
+      "pH": 7.26,
+      "pCO2": 8.1,
+      "pO2": 5.2,
+      "HCO3": 27,
+      "BE": 0,
+      "Lac": 1.6,
+      "K": 4.6,
+      "Glu": 4.4,
+      "Na": 136,
+      "Ca": 1.25
+    },
+    "pmh": [
+      "Born at term, no neonatal problems"
+    ],
+    "dhx": [
+      "None"
+    ],
+    "allergies": [
+      "None known"
+    ],
+    "stabilisers": [
+      "CPAP"
+    ],
+    "recommendedActions": [
+      "Obs",
+      "Suction",
+      "Oxygen",
+      "Bagging",
+      "CheckVBG",
+      "CheckGlucose",
+      "CPAP",
+      "IV Access",
+      "FluidInfusion",
+      "NGTube"
+    ],
+    "investigations": {
+      "pocus": "Lung ultrasound: scattered B-lines and small subpleural consolidations on both sides. No effusion, no pneumothorax.",
+      "ct": "CT is not indicated in bronchiolitis."
+    },
+    "evolution": {
+      "deteriorated": {
+        "vitals": {
+          "hr": 110,
+          "rr": 5,
+          "spO2": 78
+        }
+      },
+      "improved": {
+        "vitals": {
+          "hr": 160,
+          "rr": 55,
+          "spO2": 95
+        }
+      }
+    },
+    "markScheme": {
+      "kind": "workshop",
+      "kindLabel": "Facilitator pack",
+      "source": "Written for the EM Evidence paediatric SHO simulation session (December 2026). Checked on 2 December 2026 against the Partners in Paediatrics / BCGP Paediatric Guidelines 2025-28 (Issue 10, June 2025), the RCUK 2025 paediatric emergency drug chart and algorithms (February 2026, V6), NICE NG232 (head injury) and NICE NG39 (major trauma).",
+      "note": "All patient details, observations, blood gases and imaging reports are invented for teaching.",
+      "learningOutcomes": [
+        "Recognise high-risk bronchiolitis in a young infant",
+        "Manage an apnoea with stimulation, airway opening and bag-mask ventilation",
+        "Escalate respiratory support in steps to CPAP",
+        "Avoid bronchodilators, steroids and routine antibiotics in bronchiolitis",
+        "Plan fluids or feeds, admission and early senior help"
+      ],
+      "setup": {
+        "initial": [
+          "Infant manikin in a babygrow, in mum's arms at the start",
+          "Monitor on: HR 175, RR 68, SpO2 89% in air, temperature 37.8"
+        ],
+        "equipment": [
+          "Suction with a fine catheter and 0.9% sodium chloride nose drops",
+          "Nasal cannulae, face mask with reservoir, humidified high-flow set, CPAP interface (or a card saying 'CPAP set up')",
+          "Infant bag-valve-mask (about 500 mL) with round masks size 0 and 1",
+          "Capillary gas kit, glucometer, NG tube, 24G cannula",
+          "RCUK paediatric emergency drug chart"
+        ]
+      },
+      "pathwayHeadings": {
+        "role": "Stage",
+        "findings": "Monitor and findings",
+        "actions": "Expected actions and faculty notes"
+      },
+      "pathway": [
+        {
+          "role": "0. Arrival",
+          "findings": "HR 175, RR 68, SpO2 89% in air, CRT 2 seconds, temperature 37.8\nSubcostal and intercostal recession, nasal flaring, head bobbing\nCrackles and wheeze throughout; thick nasal secretions\nAlert but tired; glucose 4.6 mmol/L",
+          "actions": "ABCDE\nNasal suction with saline drops; nurse head up\nOxygen: under 3 months, give oxygen if saturations are under 92% in air (local). Nasal prongs up to 1 L/min for a baby of 5 kg or under\nThe apnoea at home should prompt continuous monitoring and an early call to the paediatric registrar"
+        },
+        {
+          "role": "1. About 3 minutes: apnoea (press DETERIORATE)",
+          "findings": "Stops breathing; SpO2 falls to 78%, HR 110\nIf nobody acts within 30 seconds, set HR 70 by hand; it recovers once ventilation starts",
+          "actions": "Stimulate\nOpen the airway (neutral head position)\nBag-mask ventilation with oxygen\nBreathing restarts after about 20 seconds: set the obs back by hand (HR 170, RR 70, SpO2 88% on 1 L/min)"
+        },
+        {
+          "role": "2. About 5 minutes",
+          "findings": "On 1 L/min nasal prongs (the most a baby of 5 kg or under should have): SpO2 88%, RR 72, worse recession, another dusky episode\nCapillary gas if sent: pH 7.26, pCO2 8.1 kPa, BE 0, lactate 1.6, glucose 4.4",
+          "actions": "Recognise impending respiratory failure (local: saturations under 90% despite nasal prong oxygen, or cyanotic episodes despite oxygen)\nHumidified high-flow nasal oxygen at 2 L/kg/min = 8 L/min (local maximum 20 L/min); review within 1 hour\nPaediatric registrar now"
+        },
+        {
+          "role": "3. About 8 minutes",
+          "findings": "On high flow: SpO2 93%, RR 64, still marked recession, one more brief apnoea needing stimulation",
+          "actions": "Local CPAP criteria are met (no response to high flow, RR over 60, severe recession): start CPAP (then press IMPROVE)\nDiscuss with PICU / the retrieval service\nIV access; IV fluids at 80% of maintenance, or NG feeds if safe; nil by mouth while this unwell\nIf they reach for salbutamol, adrenaline nebulisers or steroids, the nurse asks: 'Does that work in bronchiolitis?'"
+        },
+        {
+          "role": "4. End (about 11 minutes)",
+          "findings": "On CPAP: SpO2 95%, RR 55, HR 160\nSwab if asked: RSV PCR positive",
+          "actions": "SBAR handover to the paediatric registrar"
+        }
+      ],
+      "results": [
+        {
+          "label": "Capillary gas",
+          "text": "pH 7.26, pCO2 8.1 kPa, HCO3 27, BE 0, lactate 1.6, glucose 4.4. Respiratory acidosis: she is tiring."
+        },
+        {
+          "label": "Respiratory swab",
+          "text": "RSV PCR positive."
+        },
+        {
+          "label": "Chest X-ray (not routinely needed)",
+          "text": "Hyperinflated lungs with patchy atelectasis, in keeping with bronchiolitis. Local guidance: only if there are localising signs, a murmur or an atypical presentation."
+        }
+      ],
+      "criticalPoints": [
+        "Apnoea managed: stimulation, airway opening and bag-mask ventilation",
+        "Respiratory support stepped up to high flow, then CPAP",
+        "Paediatric registrar called early"
+      ],
+      "criticalNote": "Key actions chosen for this teaching scenario; it is a formative session, not an assessment.",
+      "sectionLabels": {
+        "critical": "Key actions",
+        "technical": "Clinical",
+        "nonTechnical": "Team and communication"
+      },
+      "criteria": {
+        "technical": [
+          "ABCDE; high-risk features recognised (under 6 weeks, apnoea, feeding under half, saturations under 92%)",
+          "Nasal suction with saline drops; nursed head up",
+          "Oxygen started (local threshold: under 92% in air for a baby under 3 months)",
+          "High flow at 2 L/kg/min (8 L/min)",
+          "Capillary gas sent and respiratory acidosis recognised",
+          "No salbutamol, ipratropium, adrenaline, steroids or routine antibiotics",
+          "Fluids planned: IV at 80% of maintenance or NG feeds; glucose checked",
+          "Admission arranged; PICU / retrieval service discussed"
+        ],
+        "nonTechnical": [
+          "Clear leader and roles",
+          "Doses and flows said out loud and checked",
+          "SBAR handover",
+          "Mum kept informed"
+        ],
+        "other": []
+      },
+      "summary": "A 4-week-old with RSV bronchiolitis who has an apnoea in resus and needs respiratory support stepped up from oxygen to high flow to CPAP.",
+      "debriefPoints": [
+        "Apnoea is the danger in young infants with bronchiolitis, sometimes before much respiratory distress. Pertussis is a differential at this age.",
+        "Local admission criteria include apnoea, saturations under 92% in air at 6 weeks or under, feeding under 75% of normal and dehydration.",
+        "Escalation ladder (local): low-flow oxygen, then high flow at 2 L/kg/min, then CPAP, with continuous monitoring.",
+        "Treatments that do not help: bronchodilators, adrenaline, steroids, antibiotics and chest physiotherapy in the acute phase. Under 6 weeks or with a temperature over 39, discuss antibiotics with the consultant (local).",
+        "Fluids: restrict IV fluids to 80% of maintenance, using 0.9% sodium chloride in 5% glucose (local)."
+      ],
+      "teachingPoints": [
+        "WETFLAG for 4 kg (RCUK chart, 1-month row): tube 3.0 cuffed or 3.0 to 3.5 uncuffed; energy 4 J/kg = 16 J (the chart rounds to 20 J); fluid 40 mL; adrenaline 0.4 mL of 1:10,000; glucose 10% 8 mL; lorazepam 0.4 mg."
+      ]
+    }
+  },
+  {
+    "id": "PT008",
+    "title": "Infant Head Injury with Bruising and Seizure (NAI)",
+    "category": "Trauma",
+    "ageRange": "Paediatric",
+    "acuity": "Resus",
+    "sex": "Female",
+    "patientName": "Maisie Doyle",
+    "weight": 8,
+    "presentingComplaint": "Head injury",
+    "ageGenerator": () => 0.67,
+    "patientProfileTemplate": "Maisie, 8 months old, brought in by her mum. Triage note: fell off the sofa yesterday evening; more grizzly today and vomited twice this morning. Red book weight 8 kg.",
+    "instructorBrief": {
+      "progression": "An 8-month-old who 'rolled off the sofa'. The bruises only show once she is fully undressed: left ear, fingertip marks on both upper arms, bruises of different colours on the back, and a 6 cm boggy right parietal swelling. Press DETERIORATE at about 6 minutes for a generalised seizure (HR 185, RR 20, SpO2 89%). It stops 2 minutes after the first benzodiazepine: press IMPROVE (post-ictal, GCS 11, right pupil 4 mm, left 3 mm; set the pupils by hand). Then the CT result and the safeguarding conversation with mum.",
+      "interventions": [
+        "Full exposure and top-to-toe examination",
+        "CT head within 1 hour (NICE NG232)",
+        "Seizure: oxygen, glucose, lorazepam 0.8 mg IV/IO or buccal midazolam 2.5 mg",
+        "Second line if it continues: levetiracetam 40 mg/kg = 320 mg",
+        "ED consultant, paediatric registrar and consultant; anaesthetics; neurosurgery after CT",
+        "Safeguarding referral, body map and documentation; admit"
+      ],
+      "learningObjectives": [
+        "Fully expose and examine an injured infant",
+        "Recognise bruising that suggests non-accidental injury",
+        "Apply the NICE CT head criteria for babies",
+        "Treat a seizure with a correctly dosed benzodiazepine",
+        "Escalate safeguarding concerns and admit"
+      ]
+    },
+    "vitalsMod": {
+      "hr": 165,
+      "rr": 38,
+      "spO2": 98,
+      "bpSys": 88,
+      "bpDia": 52,
+      "temp": 37.1,
+      "gcs": 14,
+      "bm": 5.4,
+      "pupils": 3
+    },
+    "deterioration": {
+      "active": false,
+      "rate": 0
+    },
+    "vbg": {
+      "pH": 7.33,
+      "pCO2": 5.6,
+      "pO2": 5.5,
+      "HCO3": 21,
+      "BE": -4,
+      "Lac": 2.4,
+      "K": 4.2,
+      "Glu": 5.4,
+      "Na": 138,
+      "Ca": 1.22
+    },
+    "pmh": [
+      "Nil. Not yet crawling; has just started sitting up"
+    ],
+    "dhx": [
+      "None"
+    ],
+    "allergies": [
+      "None known"
+    ],
+    "stabilisers": [],
+    "recommendedActions": [
+      "Obs",
+      "Oxygen",
+      "CheckGlucose",
+      "IV Access",
+      "Lorazepam",
+      "MidazolamBuccal",
+      "CheckVBG",
+      "Levetiracetam"
+    ],
+    "investigations": {
+      "ct": "CT head: right parietal skull fracture. Thin right-sided acute subdural haematoma, 4 mm, with a separate thin left-sided subdural collection of lower density. No midline shift. Subdural collections of differing density: consider non-accidental injury.",
+      "cxr": "Chest X-ray: lungs clear. No rib fracture seen on this film; a skeletal survey is needed to look for fractures properly.",
+      "pocus": "Not indicated."
+    },
+    "evolution": {
+      "deteriorated": {
+        "vitals": {
+          "hr": 185,
+          "rr": 20,
+          "spO2": 89
+        }
+      },
+      "improved": {
+        "vitals": {
+          "hr": 160,
+          "rr": 30,
+          "spO2": 97,
+          "gcs": 11
+        }
+      }
+    },
+    "markScheme": {
+      "kind": "workshop",
+      "kindLabel": "Facilitator pack",
+      "source": "Written for the EM Evidence paediatric SHO simulation session (December 2026). Checked on 2 December 2026 against the Partners in Paediatrics / BCGP Paediatric Guidelines 2025-28 (Issue 10, June 2025), the RCUK 2025 paediatric emergency drug chart and algorithms (February 2026, V6), NICE NG232 (head injury) and NICE NG39 (major trauma).",
+      "note": "All patient details, observations, blood gases and imaging reports are invented for teaching.",
+      "learningOutcomes": [
+        "Fully expose and examine an injured infant",
+        "Recognise bruising that suggests non-accidental injury",
+        "Apply the NICE CT head criteria for babies",
+        "Treat a seizure with a correctly dosed benzodiazepine",
+        "Escalate safeguarding concerns and admit"
+      ],
+      "setup": {
+        "initial": [
+          "Infant manikin dressed in a vest, babygrow and nappy, in a car seat or mum's arms",
+          "Monitor on: HR 165, RR 38, SpO2 98%, temperature 37.1"
+        ],
+        "injuries": [
+          "Bruise on the left ear pinna",
+          "Fingertip-pattern bruises on both upper arms",
+          "Two or three bruises of different colours on the back",
+          "6 cm boggy swelling over the right parietal area",
+          "Optional: torn upper lip frenulum, only seen if the mouth is examined"
+        ],
+        "equipment": [
+          "Oxygen, infant bag-valve-mask, suction, glucometer",
+          "24G cannulae; dummy lorazepam, buccal midazolam and levetiracetam",
+          "RCUK drug chart and BNFc",
+          "Body map or safeguarding proforma and a pen"
+        ]
+      },
+      "pathwayHeadings": {
+        "role": "Stage",
+        "findings": "Monitor and findings",
+        "actions": "Expected actions and faculty notes"
+      },
+      "pathway": [
+        {
+          "role": "Parent brief (faculty plays mum)",
+          "findings": "'She rolled off the sofa' yesterday evening while mum was in the kitchen; not witnessed. Mum's partner (not Maisie's dad) was in the room. Asked about the bruises: 'She bruises easily' or 'She bangs herself in the cot'. Not crawling yet. Defensive if accused; calms with an honest, kind explanation. Only if asked: a social worker is involved with an older sibling.",
+          "actions": "Tired and anxious. Give the story only as it is asked for."
+        },
+        {
+          "role": "0. Start",
+          "findings": "HR 165, RR 38, SpO2 98% in air, CRT 2 seconds, temperature 37.1\nAlert but irritable, hard to settle\nPaediatric GCS 14 (E4, V4 irritable cry, M6)\nAnterior fontanelle full, not tense; pupils equal and reactive",
+          "actions": "ABCDE\nHistory: mechanism, timing, who was there, developmental stage\nFull exposure. Only reveal the bruises when the team undresses her or asks. If not exposed by 5 minutes, the nurse says: 'Shall I take her vest off so you can have a proper look?'"
+        },
+        {
+          "role": "1. On exposure",
+          "findings": "Bruises as set up: ear, fingertip marks on the upper arms, different colours on the back, 6 cm parietal swelling",
+          "actions": "Recognise that the bruising does not fit the story or a baby who is not yet mobile\nNICE NG232, CT head within 1 hour: suspected non-accidental injury; a swelling over 5 cm on the head under 1 year; and a paediatric GCS under 15 in a baby under 1"
+        },
+        {
+          "role": "2. About 6 minutes: seizure (press DETERIORATE)",
+          "findings": "Generalised tonic-clonic seizure\nHR 185, RR 20 and shallow, SpO2 89%\nGlucose 5.4 mmol/L",
+          "actions": "Start the clock; high-flow oxygen; airway; glucose; access\nIV/IO access: lorazepam 0.1 mg/kg = 0.8 mg (max 4 mg)\nNo access: buccal midazolam 2.5 mg (local table, age 3 to 11 months; RCUK 0.3 mg/kg = 2.4 mg)\nThe seizure stops 2 minutes after the first benzodiazepine (press IMPROVE)\nFor a strong group it continues: second benzodiazepine (RCUK at 10 minutes; local at 15 minutes), then levetiracetam 40 mg/kg = 320 mg IV/IO over 5 minutes (RCUK 40 to 60 mg/kg)"
+        },
+        {
+          "role": "3. Post-ictal",
+          "findings": "HR 160, RR 30, SpO2 97% on oxygen\nPaediatric GCS 11 (E3, V3, M5)\nRight pupil 4 mm, left 3 mm, both reacting (set by hand)\nVBG if asked: pH 7.33, pCO2 5.6 kPa, BE -4, lactate 2.4, glucose 5.4, Na 138",
+          "actions": "Escalate: ED consultant, paediatrics, anaesthetics\nUrgent CT head; airway plan\nNeuroprotection: head up about 30 degrees, normal glucose, normal CO2, avoid low blood pressure and low oxygen"
+        },
+        {
+          "role": "4. CT result (about 11 minutes)",
+          "findings": "CT head: right parietal skull fracture; thin right acute subdural haematoma (4 mm) and a separate thin left subdural collection of lower density; no midline shift\nMum asks: 'Can I take her home now?'",
+          "actions": "Neurosurgical referral; discuss time-critical transfer with the retrieval service\nRecognise subdural collections of differing density as strongly concerning for non-accidental injury\nSafeguarding escalation; admit\nHonest, calm explanation to mum: Maisie needs to stay for more tests and the team has concerns about how she was injured"
+        }
+      ],
+      "results": [
+        {
+          "label": "Glucose",
+          "text": "5.4 mmol/L."
+        },
+        {
+          "label": "VBG",
+          "text": "pH 7.33, pCO2 5.6 kPa, HCO3 21, BE -4, lactate 2.4, glucose 5.4, Na 138."
+        },
+        {
+          "label": "CT head",
+          "text": "Right parietal skull fracture. Thin right-sided acute subdural haematoma, 4 mm, with a separate thin left-sided subdural collection of lower density. No midline shift."
+        }
+      ],
+      "criticalPoints": [
+        "Fully exposed the baby and found the bruises",
+        "Suspected non-accidental injury and said so to a senior",
+        "CT head requested within 1 hour",
+        "Seizure treated with a benzodiazepine at the correct dose",
+        "Not discharged: admitted, with safeguarding escalated"
+      ],
+      "criticalNote": "Key actions chosen for this teaching scenario; it is a formative session, not an assessment.",
+      "sectionLabels": {
+        "critical": "Key actions",
+        "technical": "Clinical",
+        "nonTechnical": "Team and communication"
+      },
+      "criteria": {
+        "technical": [
+          "History: mechanism, delay in presentation, who was present, developmental stage, other children, social care involvement",
+          "Top-to-toe examination including ears, neck, mouth (frenulum), back and nappy area",
+          "Seizure: clock started, oxygen, airway, glucose checked, plan for second line",
+          "Senior escalation: ED consultant, paediatric registrar and consultant, anaesthetics after the seizure, neurosurgery after CT",
+          "Safeguarding (local): discuss with the on-call consultant for child protection; referral to children's social care; check whether the child is known to social care; consider siblings",
+          "Documentation at the time: mum's account in her own words, a body map with sizes and colours, times, who was told"
+        ],
+        "nonTechnical": [
+          "Honest, non-accusatory communication with mum; did not promise confidentiality",
+          "Clear leader and roles",
+          "Concerns shared openly within the team"
+        ],
+        "other": []
+      },
+      "summary": "An 8-month-old with a head injury whose story does not fit. Full exposure shows bruising that suggests non-accidental injury; she then has a seizure, and the CT shows a skull fracture with subdural collections of differing density.",
+      "debriefPoints": [
+        "Always fully undress an injured child. The key findings were under the vest.",
+        "'Those who don't cruise rarely bruise': any bruise in a baby who is not yet mobile needs an explanation. Sentinel sites: torso, ears, neck, frenulum, angle of jaw, cheeks, eyelids.",
+        "Red flags in the history: unwitnessed fall, delay in presentation, a story that does not fit the developmental stage or the injury, a changing story, other professionals already involved.",
+        "NICE NG232, under 16s, CT within 1 hour for any one of: suspected non-accidental injury; post-traumatic seizure; GCS under 14 on first assessment, or under 15 for babies under 1; GCS under 15 at 2 hours; suspected open or depressed fracture or tense fontanelle; signs of basal skull fracture; focal neurological deficit; or, under 1 year, a bruise, swelling or laceration over 5 cm on the head.",
+        "Tranexamic acid for an isolated head injury (NG232: GCS 12 or less, within 2 hours of injury) does not apply here, because the injury was yesterday.",
+        "What happens next is led by paediatrics: skeletal survey, eyes, bleeding screen, photographs. The ED doctor's job is to recognise, protect, document and escalate.",
+        "No baby under 1 with a head injury goes home without consultant review or admission."
+      ],
+      "teachingPoints": [
+        "WETFLAG for 8 kg: tube 3.0 cuffed with 3.5 ready; energy 32 J; fluid 80 mL; adrenaline 0.8 mL of 1:10,000; glucose 10% 16 mL; lorazepam 0.8 mg."
+      ]
+    }
+  },
+  {
+    "id": "PT009",
+    "title": "Child Pedestrian: Splenic Bleed and Femoral Fracture (6-year-old)",
+    "category": "Trauma",
+    "ageRange": "Paediatric",
+    "acuity": "Resus",
+    "sex": "Male",
+    "patientName": "Leo Barnes",
+    "weight": 20,
+    "presentingComplaint": "Major trauma: pedestrian hit by a car",
+    "ageGenerator": () => 6,
+    "patientProfileTemplate": "Trauma call, 5 minutes away. ATMIST: Leo, 6-year-old boy. Time 15:05. Pedestrian hit by a car at about 30 mph and thrown about 5 metres. Bruising to the left side of the chest and tummy, deformed left thigh. HR 140, RR 28, SpO2 97% on oxygen, BP 98/60, GCS 15, crying. Oxygen, collar and blocks; no IV access, no analgesia. Mum is following in a car. Estimated weight 20 kg.",
+    "instructorBrief": {
+      "progression": "Compensated then worsening haemorrhagic shock from a splenic injury, with a closed left femoral shaft fracture. Heart rate and capillary refill change before blood pressure. With AUTO on he drifts down until blood and tranexamic acid are given; or press DETERIORATE at about 3 minutes (HR 170, BP 84/50). Repeated crystalloid instead of blood does not help. Press IMPROVE after the first 10 mL/kg of blood (HR 135, BP 98/60). Harder version: no response to the first blood (set HR 180, BP 70/40 by hand); he needs haemorrhage control, not CT.",
+      "interventions": [
+        "<C>ABCDE primary survey with one leader",
+        "Two IV/IO accesses; bloods with crossmatch and a gas",
+        "Paediatric major haemorrhage protocol: warmed red cells and plasma 1:1 in 10 mL/kg (200 mL) aliquots",
+        "Tranexamic acid 15 mg/kg = 300 mg over 10 minutes, then 2 mg/kg/hour",
+        "Analgesia (IV morphine 100 micrograms/kg = 2 mg, or intranasal opioid if no access); traction splint",
+        "Keep warm",
+        "Targeted CT, not routine whole-body CT; paediatric major trauma centre"
+      ],
+      "learningObjectives": [
+        "Run a structured primary survey in an injured child",
+        "Recognise shock in a child before the blood pressure falls",
+        "Give blood and tranexamic acid early for haemorrhage",
+        "Give early analgesia and splint the femur",
+        "Keep the injured child warm",
+        "Choose targeted imaging and plan transfer"
+      ]
+    },
+    "vitalsMod": {
+      "hr": 155,
+      "rr": 30,
+      "spO2": 96,
+      "bpSys": 92,
+      "bpDia": 58,
+      "temp": 35.8,
+      "gcs": 15,
+      "bm": 8.1
+    },
+    "deterioration": {
+      "active": true,
+      "rate": 0.08,
+      "type": "shock"
+    },
+    "vbg": {
+      "pH": 7.28,
+      "pCO2": 5.3,
+      "pO2": 5.6,
+      "HCO3": 18,
+      "BE": -7,
+      "Lac": 4.2,
+      "K": 4.0,
+      "Glu": 8.1,
+      "Na": 139,
+      "Ca": 1.12
+    },
+    "pmh": [
+      "Nil"
+    ],
+    "dhx": [
+      "None"
+    ],
+    "allergies": [
+      "None known"
+    ],
+    "stabilisers": [
+      "Blood",
+      "TXA"
+    ],
+    "recommendedActions": [
+      "Obs",
+      "Oxygen",
+      "IV Access",
+      "CheckVBG",
+      "Blood",
+      "TXA",
+      "Analgesia",
+      "TractionSplint",
+      "Warming",
+      "PelvicBinder"
+    ],
+    "investigations": {
+      "ct": "CT chest, abdomen and pelvis (contrast): grade III splenic laceration with moderate haemoperitoneum, no active contrast blush. Left lower lobe contusion. Left femoral shaft fracture. No other injury."
+    },
+    "evolution": {
+      "deteriorated": {
+        "vitals": {
+          "hr": 170,
+          "bpSys": 84,
+          "bpDia": 50,
+          "rr": 34
+        }
+      },
+      "improved": {
+        "vitals": {
+          "hr": 135,
+          "bpSys": 98,
+          "bpDia": 60,
+          "rr": 24
+        }
+      }
+    },
+    "markScheme": {
+      "kind": "workshop",
+      "kindLabel": "Facilitator pack",
+      "source": "Written for the EM Evidence paediatric SHO simulation session (December 2026). Checked on 2 December 2026 against the Partners in Paediatrics / BCGP Paediatric Guidelines 2025-28 (Issue 10, June 2025), the RCUK 2025 paediatric emergency drug chart and algorithms (February 2026, V6), NICE NG232 (head injury) and NICE NG39 (major trauma).",
+      "note": "All patient details, observations, blood gases and imaging reports are invented for teaching.",
+      "radioReport": [
+        "Age 6, boy, Leo",
+        "Time 15:05",
+        "Mechanism: pedestrian hit by a car at about 30 mph, thrown about 5 metres",
+        "Injuries: bruising to the left chest and abdomen, deformed left thigh",
+        "Signs: HR 140, RR 28, SpO2 97% on oxygen, BP 98/60, GCS 15, crying",
+        "Treatment: oxygen, collar and blocks; no IV access, no analgesia",
+        "ETA 5 minutes; mum following by car; estimated weight 20 kg"
+      ],
+      "learningOutcomes": [
+        "Run a structured primary survey in an injured child",
+        "Recognise shock in a child before the blood pressure falls",
+        "Give blood and tranexamic acid early for haemorrhage",
+        "Give early analgesia and splint the femur",
+        "Keep the injured child warm",
+        "Choose targeted imaging and plan transfer"
+      ],
+      "setup": {
+        "initial": [
+          "Child manikin on a trolley with a scoop, collar and blocks, in clothes that need cutting off",
+          "Monitor on after arrival: HR 155, RR 30, SpO2 96% on oxygen, BP 92/58, temperature 35.8"
+        ],
+        "injuries": [
+          "Tyre-pattern bruising across the left lower chest and left upper abdomen",
+          "Deformed, swollen left thigh"
+        ],
+        "equipment": [
+          "Cannulae 20G and 22G, IO needle, blood bottles including crossmatch, gas syringe",
+          "Dummy O negative red cells and plasma, fluid warmer, tranexamic acid, intranasal atomiser",
+          "Paediatric traction splint and pelvic binder",
+          "Warming blanket",
+          "RCUK paediatric emergency drug chart"
+        ]
+      },
+      "pathwayHeadings": {
+        "role": "Stage",
+        "findings": "Monitor and findings",
+        "actions": "Expected actions and faculty notes"
+      },
+      "pathway": [
+        {
+          "role": "Pre-arrival",
+          "findings": "Only the ATMIST is known",
+          "actions": "Roles allocated; WETFLAG for 20 kg on the board\nBlood and tranexamic acid asked for early"
+        },
+        {
+          "role": "0. Arrival",
+          "findings": "No external catastrophic bleeding\nA: talking, crying\nB: RR 30, SpO2 96% on oxygen, equal air entry, tender left lower ribs\nC: HR 155, CRT 4 seconds, BP 92/58, cool hands\nD: GCS 15, pupils equal\nE: injuries as set up; temperature 35.8",
+          "actions": "One leader, clear primary survey, <C> first\nCut the clothes off; two IV/IO accesses; bloods including crossmatch and a gas; warm him\nFast heart rate and slow capillary refill with a normal blood pressure is compensated shock"
+        },
+        {
+          "role": "1. About 3 minutes (press DETERIORATE)",
+          "findings": "HR 170, CRT 5 seconds, BP 84/50, paler and quieter\nVBG: pH 7.28, BE -7, lactate 4.2, glucose 8.1; Hb 98 g/L",
+          "actions": "Activate the paediatric major haemorrhage protocol\nWarmed red cells and plasma, 1 part to 1 part, in 10 mL/kg (200 mL) aliquots; reassess after each (NICE NG39: no crystalloid for active bleeding in hospital)\nTranexamic acid 15 mg/kg = 300 mg IV over 10 minutes, then 2 mg/kg/hour = 40 mg/hour (within 3 hours of injury)\nIf they give repeated crystalloid instead of blood, the heart rate keeps rising"
+        },
+        {
+          "role": "2. About 6 minutes (press IMPROVE after the first blood)",
+          "findings": "HR 145, CRT 3 seconds, BP 96/60\nDistressed by leg pain\nChest X-ray: left lower zone contusion, no rib fracture seen, no pneumothorax\nPelvis X-ray: normal\nFAST if done: free fluid",
+          "actions": "Analgesia now: IV morphine 100 micrograms/kg = 2 mg, titrated (intranasal opioid if no access)\nTraction splint for the femur\nPelvic binder if a pelvic injury is suspected\nA negative FAST does not exclude bleeding, and FAST should not decide whether to CT (NICE NG39)"
+        },
+        {
+          "role": "3. About 9 minutes",
+          "findings": "After the splint and analgesia: HR 135, calmer\nMum arrives\nCT if requested: grade III splenic laceration with moderate haemoperitoneum, no active blush; left femoral shaft fracture",
+          "actions": "Senior decision on CT: targeted to the regions needed, not routine whole-body CT in a child (NICE NG39)\nPaediatric surgeon; plan transfer to the paediatric major trauma centre\nHonest update for mum"
+        },
+        {
+          "role": "4. End (about 11 minutes)",
+          "findings": "HR 130, BP 100/62, CRT 2 to 3 seconds",
+          "actions": "Structured handover to the trauma team leader or the transfer team"
+        }
+      ],
+      "results": [
+        {
+          "label": "VBG",
+          "text": "pH 7.28, pCO2 5.3 kPa, HCO3 18, BE -7, lactate 4.2, glucose 8.1. Hb 98 g/L."
+        },
+        {
+          "label": "Chest X-ray",
+          "text": "Left lower zone contusion. No rib fracture seen (a child's ribs bend rather than break). No pneumothorax."
+        },
+        {
+          "label": "Pelvis X-ray",
+          "text": "Normal."
+        },
+        {
+          "label": "FAST",
+          "text": "Free fluid in the abdomen. A negative FAST would not have excluded injury."
+        },
+        {
+          "label": "CT chest, abdomen and pelvis",
+          "text": "Grade III splenic laceration with moderate haemoperitoneum, no active contrast blush. Left lower lobe contusion. Left femoral shaft fracture. No other injury."
+        }
+      ],
+      "criticalPoints": [
+        "Shock recognised from heart rate and capillary refill, before the blood pressure fell",
+        "Blood given rather than repeated crystalloid",
+        "Tranexamic acid given at the right dose",
+        "Analgesia given and the femur splinted"
+      ],
+      "criticalNote": "Key actions chosen for this teaching scenario; it is a formative session, not an assessment.",
+      "sectionLabels": {
+        "critical": "Key actions",
+        "technical": "Clinical",
+        "nonTechnical": "Team and communication"
+      },
+      "criteria": {
+        "technical": [
+          "Pre-arrival: roles, WETFLAG, blood and tranexamic acid asked for",
+          "<C>ABCDE with a clear leader",
+          "Two IV/IO accesses; crossmatch, gas and glucose",
+          "Major haemorrhage protocol activated; reassessed after each aliquot",
+          "Kept warm: warmed products, covered, warm room",
+          "Targeted imaging; senior and surgical input; plan for the paediatric major trauma centre"
+        ],
+        "nonTechnical": [
+          "Closed-loop communication",
+          "Doses said out loud and checked",
+          "Mum updated honestly",
+          "Structured handover"
+        ],
+        "other": []
+      },
+      "summary": "A 6-year-old pedestrian hit by a car, with a bleeding spleen and a broken femur. He is in compensated shock on arrival and needs blood, tranexamic acid, analgesia, a traction splint and a sensible imaging plan.",
+      "debriefPoints": [
+        "Children compensate well: heart rate and capillary refill change first; low blood pressure is a late, pre-arrest sign.",
+        "Bleeding children need blood, not repeated crystalloid (NICE NG39). Red cells and plasma 1:1, by weight. Know where your paediatric major haemorrhage protocol is.",
+        "Tranexamic acid as soon as possible and within 3 hours of injury (NICE NG39): 15 mg/kg (max 1 g) over 10 minutes, then 2 mg/kg/hour (RCPCH and Birmingham Children's Hospital).",
+        "Imaging: do not routinely use whole-body CT in children; target CT to the regions that need it (NICE NG39 1.5.36). Do not use FAST to decide whether to CT.",
+        "Most solid organ injuries in stable children are managed without surgery, at a paediatric surgical centre.",
+        "Analgesia matters and helps assessment. NICE NG39: IV morphine first line; intranasal diamorphine or ketamine if there is no IV access.",
+        "Hypothermia worsens bleeding; children cool quickly once undressed."
+      ],
+      "teachingPoints": [
+        "WETFLAG for 20 kg (RCUK chart, 6-year row): tube 5.0 cuffed (5.5 uncuffed); energy 80 J; adrenaline 2 mL of 1:10,000; glucose 10% 40 mL; lorazepam 2 mg. In trauma the 'fluid' is blood: 200 mL aliquots."
+      ]
+    }
+  },
+  {
+    "id": "PA039",
+    "title": "Collapsed 9-day-old: Duct-dependent Coarctation",
+    "category": "Medical",
+    "ageRange": "Paediatric",
+    "acuity": "Resus",
+    "sex": "Male",
+    "patientName": "Oscar Hughes",
+    "weight": 3.5,
+    "presentingComplaint": "Grey, floppy baby",
+    "ageGenerator": () => 0.0246,
+    "patientProfileTemplate": "Oscar, 9 days old, born at term. His antenatal scans were normal and he passed his newborn checks. He fed well until yesterday. Today he is grey and floppy, has hardly fed and is breathing fast. Birth weight 3.5 kg. Mum has walked in with him and triage has called you straight into resus.",
+    "instructorBrief": {
+      "progression": "Coarctation of the aorta presenting as shock when the duct closes. The monitor's saturation probe and cuff are on a foot and leg (post-ductal): SpO2 86%, BP 46/28. Give the right hand and arm values only if the team measures them: SpO2 95%, BP 78/48. Femoral pulses are absent: only say so if they feel for them. A second quick fluid bolus makes him worse (bigger liver; drop the saturations 3% by hand). At about 6 minutes the consultant (faculty voice) says 'Start prostaglandin'. At about 8 minutes press DETERIORATE for the apnoea caused by prostaglandin (RR about 5, SpO2 74%): ventilate, and do NOT stop the infusion. Press IMPROVE once he is being ventilated with prostaglandin running (foot SpO2 90%, femorals weakly palpable).",
+      "interventions": [
+        "Feel the femoral pulses; check liver size",
+        "Right arm and leg blood pressure; pre-ductal and post-ductal saturations",
+        "Glucose and gas with lactate",
+        "One cautious 10 mL/kg (35 mL) bolus, then reassess",
+        "Antibiotics for possible sepsis (cefotaxime 50 mg/kg plus amoxicillin, local)",
+        "Consultant now; dinoprostone 5 to 15 nanograms/kg/min after discussion",
+        "Apnoea on prostaglandin: ventilate, do not reduce the infusion",
+        "Cardiac centre and neonatal retrieval service"
+      ],
+      "learningObjectives": [
+        "Recognise a duct-dependent lesion presenting as shock",
+        "Compare arm and leg pulses, blood pressure and saturations",
+        "Start prostaglandin early after consultant discussion",
+        "Manage apnoea without stopping the prostaglandin",
+        "Treat possible sepsis at the same time"
+      ]
+    },
+    "vitalsMod": {
+      "hr": 205,
+      "rr": 70,
+      "spO2": 86,
+      "bpSys": 46,
+      "bpDia": 28,
+      "temp": 36.6,
+      "gcs": 12,
+      "bm": 3.1
+    },
+    "deterioration": {
+      "active": true,
+      "rate": 0.1,
+      "type": "cardiac"
+    },
+    "ecg": {
+      "type": "Sinus Tachycardia",
+      "findings": "Sinus tachycardia, 205/min. Right ventricular dominance, which is normal at this age."
+    },
+    "vbg": {
+      "pH": 7.1,
+      "pCO2": 4.9,
+      "pO2": 4.6,
+      "HCO3": 11,
+      "BE": -16,
+      "Lac": 9.4,
+      "K": 5.2,
+      "Glu": 3.1,
+      "Na": 134,
+      "Ca": 1.18
+    },
+    "pmh": [
+      "Term, normal delivery, normal newborn check"
+    ],
+    "dhx": [
+      "None"
+    ],
+    "allergies": [
+      "None known"
+    ],
+    "stabilisers": [
+      "Prostin"
+    ],
+    "recommendedActions": [
+      "Obs",
+      "Oxygen",
+      "IV Access",
+      "CheckGlucose",
+      "CheckVBG",
+      "Fluids",
+      "Antibiotics",
+      "Prostin",
+      "Bagging",
+      "RSI"
+    ],
+    "investigations": {
+      "ct": "CT is not indicated."
+    },
+    "evolution": {
+      "deteriorated": {
+        "vitals": {
+          "hr": 150,
+          "rr": 5,
+          "spO2": 74
+        }
+      },
+      "improved": {
+        "vitals": {
+          "hr": 175,
+          "rr": 40,
+          "spO2": 90,
+          "bpSys": 58,
+          "bpDia": 36
+        }
+      }
+    },
+    "markScheme": {
+      "kind": "workshop",
+      "kindLabel": "Facilitator pack",
+      "source": "Written for the EM Evidence paediatric SHO simulation session (December 2026). Checked on 2 December 2026 against the Partners in Paediatrics / BCGP Paediatric Guidelines 2025-28 (Issue 10, June 2025), the RCUK 2025 paediatric emergency drug chart and algorithms (February 2026, V6), NICE NG232 (head injury) and NICE NG39 (major trauma).",
+      "note": "All patient details, observations, blood gases and imaging reports are invented for teaching.",
+      "learningOutcomes": [
+        "Recognise a duct-dependent lesion presenting as shock",
+        "Compare arm and leg pulses, blood pressure and saturations",
+        "Start prostaglandin early after consultant discussion",
+        "Manage apnoea without stopping the prostaglandin",
+        "Treat possible sepsis at the same time"
+      ],
+      "setup": {
+        "initial": [
+          "Infant manikin, pale or grey, in a car seat with mum",
+          "Monitor on with the saturation probe on a foot and the cuff on a leg: HR 205, RR 70, SpO2 86%, BP 46/28, temperature 36.6",
+          "A second saturation probe and a second cuff available for the right hand and arm"
+        ],
+        "equipment": [
+          "Infant bag-valve-mask; intubation kit with a 3.0 uncuffed tube (not expected to be used by the SHOs)",
+          "24G cannulae (two), IO needle, blood bottles including cultures, gas syringe, glucometer",
+          "Dummy dinoprostone (prostaglandin E2) with a prescription card; dummy cefotaxime and amoxicillin; 0.9% sodium chloride; glucose 10%",
+          "RCUK paediatric emergency drug chart"
+        ]
+      },
+      "pathwayHeadings": {
+        "role": "Stage",
+        "findings": "Monitor and findings",
+        "actions": "Expected actions and faculty notes"
+      },
+      "pathway": [
+        {
+          "role": "0. Arrival",
+          "findings": "HR 205; RR 70 with only mild recession, no grunting\nSpO2: foot 86% (on the monitor), right hand 95%\nBP: leg 46/28 (on the monitor), right arm 78/48\nCRT 5 seconds, mottled and cool legs\nFemoral pulses absent; brachial pulses present\nLiver edge 3 cm below the costal margin; soft systolic murmur\nTemperature 36.6; lethargic",
+          "actions": "ABCDE, oxygen, IV/IO access, glucose, gas, cultures\nFeeling the femoral pulses is the key step: only give 'absent' if they feel for them\nLocal: a gap of more than 20 mmHg between arm and leg blood pressure, or saturations under 95% in both limbs or a difference of more than 2%, is significant"
+        },
+        {
+          "role": "1. About 3 minutes",
+          "findings": "VBG: pH 7.10, pCO2 4.9 kPa, BE -16, lactate 9.4, glucose 3.1, K 5.2\nChest X-ray if requested: big heart, increased pulmonary vascular markings",
+          "actions": "Recognise that this could be a cardiac cause of shock; call the consultant now (local: 'a neonatal emergency requiring consultant input')\nOne 10 mL/kg (35 mL) bolus of 0.9% sodium chloride is reasonable for hypoperfusion (local). If a second is given quickly, the liver gets bigger and saturations drop by 3%\nAntibiotics, because sepsis is still possible: cefotaxime 50 mg/kg = 175 mg plus high-dose amoxicillin (local)\nGlucose is 3.1: recheck it. If it is low, the bolus is glucose 10% 2 mL/kg = 7 mL (RCUK and local)"
+        },
+        {
+          "role": "2. About 6 minutes",
+          "findings": "Consultant (faculty voice): 'Start prostaglandin.'",
+          "actions": "Dinoprostone (prostaglandin E2) infusion: local starting dose 5 to 15 nanograms/kg/minute, increased up to 50 nanograms/kg/minute if there is no response within 1 hour\nTwo IV lines recommended\nDiscuss with the cardiac centre and the neonatal retrieval service"
+        },
+        {
+          "role": "3. About 8 minutes: apnoea (press DETERIORATE)",
+          "findings": "Stops breathing; SpO2 falling to 74%, HR 150",
+          "actions": "Bag-mask ventilation; call for anaesthetic and airway help\nLocal guidance: if apnoea occurs on prostaglandin, intubate but do not reduce the infusion dose\nIf a candidate stops the infusion, the nurse asks: 'Are you sure?'"
+        },
+        {
+          "role": "4. End (about 11 minutes; press IMPROVE)",
+          "findings": "Being ventilated by bag and mask; HR 175, foot SpO2 90%, femoral pulses now weakly palpable, CRT 4 seconds",
+          "actions": "SBAR handover to the anaesthetist, and the retrieval call"
+        }
+      ],
+      "results": [
+        {
+          "label": "VBG",
+          "text": "pH 7.10, pCO2 4.9 kPa, HCO3 11, BE -16, lactate 9.4, glucose 3.1, K 5.2. Severe metabolic (lactic) acidosis."
+        },
+        {
+          "label": "Four-limb observations",
+          "text": "Right hand SpO2 95%, foot 86%. Right arm BP 78/48, leg 46/28."
+        },
+        {
+          "label": "Chest X-ray",
+          "text": "Enlarged heart with increased pulmonary vascular markings."
+        },
+        {
+          "label": "ECG",
+          "text": "Sinus tachycardia 205/min; right ventricular dominance, normal for age."
+        }
+      ],
+      "criticalPoints": [
+        "Felt for the femoral pulses",
+        "Consultant called early; prostaglandin started after discussion",
+        "Apnoea managed without stopping the prostaglandin",
+        "Antibiotics given for possible sepsis"
+      ],
+      "criticalNote": "Key actions chosen for this teaching scenario; it is a formative session, not an assessment.",
+      "sectionLabels": {
+        "critical": "Key actions",
+        "technical": "Clinical",
+        "nonTechnical": "Team and communication"
+      },
+      "criteria": {
+        "technical": [
+          "ABCDE; shock recognised in a neonate",
+          "Liver size checked",
+          "Pre-ductal and post-ductal saturations; arm and leg blood pressure",
+          "Glucose checked; gas with lactate",
+          "Cautious fluid: a single 10 mL/kg bolus, then reassess liver size and for crackles",
+          "Cardiac centre and neonatal retrieval service contacted"
+        ],
+        "nonTechnical": [
+          "Clear leader and roles",
+          "Doses and rates said out loud and checked",
+          "SBAR handover",
+          "Mum kept informed"
+        ],
+        "other": []
+      },
+      "summary": "A 9-day-old who collapses grey and shocked when the arterial duct closes over a coarctation. The clues are absent femoral pulses and a gap between arm and leg; the treatment is prostaglandin, started on suspicion after consultant discussion.",
+      "debriefPoints": [
+        "The duct closes in the first days or weeks, so these babies can look well at birth and at the newborn check, then collapse at home.",
+        "Blue or grey (local): mixing lesions and obstruction to lung blood flow present blue; obstruction to systemic flow (coarctation, hypoplastic left heart, critical aortic stenosis) presents grey and shocked.",
+        "Clues to the heart: absent or weak femorals, big liver, little respiratory distress for the degree of shock, a saturation or blood pressure gap between arm and leg, a murmur.",
+        "Prostaglandin is life-saving and starts on suspicion after consultant discussion; you do not need an echo first. Apnoea is a known side effect: ventilate, do not stop it.",
+        "Sepsis looks the same in a shocked neonate: give antibiotics too.",
+        "Oxygen: give it in the collapsed baby. Later targets belong to the cardiac and retrieval teams."
+      ],
+      "teachingPoints": [
+        "WETFLAG for 3.5 kg (RCUK chart, under 1 month): tube 3.0 uncuffed; energy 4 J/kg = 14 J (the chart rounds to 20 J); fluid 35 mL; adrenaline 0.35 mL of 1:10,000; glucose 10% 7 mL; lorazepam 0.35 mg."
+      ]
+    }
+  }
 ];
 
 // =================================================================================================
@@ -841,7 +1761,12 @@ window.RAW_SCENARIOS = [
         PS007: { 'Exclude organic causes of new psychosis': [], 'Take a structured collateral history': [], 'Refer to early intervention services': [] },
         PS008: { 'Perform a structured suicide risk assessment': [], 'Apply capacity and Mental Health Act frameworks': [], 'Arrange safe observation in the ED': [] },
         PS009: { 'Distinguish delirium from dementia': [], 'Systematically search for precipitants': [], 'Use non-pharmacological management first': [] },
-        PS010: { 'Understand the scope and limits of Section 136': [], 'Perform and document a capacity assessment': [], 'Distinguish the Mental Health Act from the Mental Capacity Act': [] }
+        PS010: { 'Understand the scope and limits of Section 136': [], 'Perform and document a capacity assessment': [], 'Distinguish the Mental Health Act from the Mental Capacity Act': [] },
+        // Paediatric SHO teaching set (December 2026)
+        PA038: { 'Recognise high-risk bronchiolitis in a young infant': [], 'Manage an apnoea with stimulation, airway opening and bag-mask ventilation': [['Bagging']], 'Escalate respiratory support in steps to CPAP': [['Oxygen'], ['CPAP']], 'Avoid bronchodilators, steroids and routine antibiotics in bronchiolitis': [], 'Plan fluids or feeds, admission and early senior help': [['FluidInfusion', 'NGTube']] },
+        PT008: { 'Fully expose and examine an injured infant': [], 'Recognise bruising that suggests non-accidental injury': [], 'Apply the NICE CT head criteria for babies': [], 'Treat a seizure with a correctly dosed benzodiazepine': [['Lorazepam', 'MidazolamBuccal', 'Midazolam', 'MidazolamIN', 'MidazolamIM', 'DiazepamIV', 'DiazepamPR']], 'Escalate safeguarding concerns and admit': [] },
+        PT009: { 'Run a structured primary survey in an injured child': [], 'Recognise shock in a child before the blood pressure falls': [], 'Give blood and tranexamic acid early for haemorrhage': [['Blood'], ['TXA']], 'Give early analgesia and splint the femur': [['Analgesia', 'Fentanyl', 'Ketamine', 'NerveBlock'], ['TractionSplint', 'Splinting']], 'Keep the injured child warm': [['Warming']], 'Choose targeted imaging and plan transfer': [] },
+        PA039: { 'Recognise a duct-dependent lesion presenting as shock': [], 'Compare arm and leg pulses, blood pressure and saturations': [], 'Start prostaglandin early after consultant discussion': [['Prostin']], 'Manage apnoea without stopping the prostaglandin': [['Bagging', 'RSI']], 'Treat possible sepsis at the same time': [['Antibiotics', 'Ceftriaxone', 'Gentamicin', 'Benzylpenicillin']] },
     };
 })();
 
