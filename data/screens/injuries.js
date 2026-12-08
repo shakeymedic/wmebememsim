@@ -206,8 +206,11 @@
         const gm = text.match(/\b(?:at|pregnant,?\s*(?:to\s*)?)\s*(\d{1,2})\s*weeks\b|\b(\d{1,2})\s*weeks'?\s*(?:pregnant|gestation)/);
         const weeks = gm ? Number(gm[1] || gm[2]) : null;
         const pregnant = /\bpregnan/.test(text) && !/\bnot pregnan/.test(text);
-        if ((weeks !== null && weeks >= 20) || /\bterm pregnancy\b/.test(text) ||
-            (pregnant && weeks === null && !/positive pregnancy test|ectopic|early pregnancy|miscarri/.test(text))) {
+        // Never a child under 10 ("born at 39 weeks" or "a normal pregnancy" in a baby's history).
+        const ageNum = (s.patientAge === undefined || s.patientAge === null || s.patientAge === '') ? NaN : Number(s.patientAge);
+        const tooYoung = Number.isFinite(ageNum) && ageNum < 10;
+        if (!tooYoung && ((weeks !== null && weeks >= 20) || /\bterm pregnancy\b/.test(text) ||
+            (pregnant && weeks === null && !/positive pregnancy test|ectopic|early pregnancy|miscarri/.test(text)))) {
             list.push({ region: 'abdomen', kind: 'pregnant', side: null, open: false, guessed: false });
         }
         // Burns the text gives no place for ("40% TBSA burns"): the chest and both arms, labelled so.

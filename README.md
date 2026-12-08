@@ -13,7 +13,7 @@ as-is in a browser (CDN React, in-browser Babel, the Tailwind CDN), and on every
 | `data/rhythms.js` | The single shared rhythm registry (`window.RHYTHMS`) — labels, shockability, arrest/ROSC sets, energy ladders |
 | `data/interventions.js` | Every intervention and drug, with routes, effects and pharmacokinetic envelopes |
 | `data/generators.js` | Random-patient generation, WETFLAG, VBG/imaging synthesis, builder validation, `buildQuickSimScenario` |
-| `data/scenarios.js` | The 254 built-in scenarios plus `enrichScenario()` |
+| `data/scenarios.js` | The 258 built-in scenarios plus `enrichScenario()` |
 | `data/engine.js` | `useSimulation()` — all simulation state, the vitals model, drug PK, deterioration, arrest, defib, Firebase sync |
 | `data/auth.js` | Firebase Auth, the entitlements model, the admin panel, restricted-scenario loading |
 | `data/components.js` | Shared UI primitives (`Button`, `Modal`, `Lucide`, `ECGMonitor`, …) |
@@ -382,7 +382,7 @@ CT series) the credit says so.
 | **Defib Sim** | Defibrillator skills on a tablet defib, with its own Defib controller. Built-in defibrillation, cardioversion and pacing scenarios, free play, or a custom sequence of rhythms. Education or Assessment mode. |
 | **Ventilator Sim** | Ventilator skills on the transport ventilator (tablet or room monitor) with the full controller: nine scenarios (NIV, CPAP, ARDS, asthma, after RSI, DOPES, mucus plugging, transfer) in Education or Assessment mode. See [The ventilator](#the-ventilator-hamilton-t1) below. |
 | **Random scenario** | Generates a patient from the scenario templates with randomised demographics and obs. |
-| **Scenario library** | Pick from the 254 built-in scenarios by category. |
+| **Scenario library** | Pick from the 258 built-in scenarios by category. |
 | **Course scenarios** (a Scenario library category) | Copyright-restricted course scenarios (ALS, ETC, CABC), loaded from Firebase at runtime. Each course is gated on its own entitlement. Locked unless your account has one. |
 | **My scenarios: Saved** | Scenarios saved to the signed-in account (`userScenarios/<uid>` in the database; only that account can read or write them). Import a scenario JSON file, or edit, load or delete saved ones (with a confirmation). Signing in is required to save, import or list them. Scenarios saved in this browser before accounts held them (`localStorage` key `wmebem_custom_scenarios`) are listed as "saved on this device only" and can be added to the account once signed in. |
 | **My scenarios: Builder** | Build a scenario field by field in the UI. Signed in: Save, or Save and run. Signed out: Run without saving. |
@@ -565,7 +565,7 @@ patient.
 
 ## Firebase setup — what you must do in the console yourself
 
-The app works **completely without any of this**. Every launch mode except Restricted, all 254
+The app works **completely without any of this**. Every launch mode except Restricted, all 258
 scenarios, the monitor, the defibrillator and the debrief work with no account and no sign-in. The
 steps below only enable accounts and restricted content.
 
