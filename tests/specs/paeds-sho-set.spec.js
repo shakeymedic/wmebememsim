@@ -121,3 +121,26 @@ test('a baby whose history mentions the pregnancy is not drawn as pregnant, and 
   expect(r[2]).toContain('thigh|L|fracture');
 });
 
+
+// PA040 (added 9 December 2026): the fever case the session brief asks for (NICE NG254 sepsis).
+test('the fever and sepsis scenario is a fixed 10 kg one-year-old with a facilitator pack', async ({ page }) => {
+  const errors = trackErrors(page);
+  await openController(page);
+  await page.waitForFunction(() => Array.isArray(window.ALL_SCENARIOS) && !!window.generatePatientFromTemplate && !!window.MarkScheme);
+  const r = await E(page, () => {
+    const t = window.ALL_SCENARIOS.find(x => x.id === 'PA040');
+    const s = window.generatePatientFromTemplate(t, { showWetflag: true });
+    const ms = window.MarkScheme.get(t);
+    const keys = [...t.recommendedActions, ...t.stabilisers];
+    return { name: s.patientName, sex: s.sex, age: window.formatAge(s.patientAge), weight: s.weight, fluids: s.wetflag.fluids, adrenaline: s.wetflag.adrenaline,
+      glucose: s.wetflag.glucose, lorazepam: s.wetflag.lorazepam, energy: s.wetflag.energy, tube: s.wetflag.tube, hr: s.vitals.hr, lac: s.vbg.Lac, kind: ms && ms.kind, stages: ms ? ms.pathway.length : 0,
+      unknown: keys.filter(k => !window.INTERVENTIONS[k]), det: t.evolution.deteriorated.vitals, imp: t.evolution.improved.vitals, profile: s.profile };
+  });
+  expect(r).toMatchObject({ name: 'Arlo Finch', sex: 'Male', age: '1 year', weight: 10, fluids: 100, adrenaline: 100, glucose: 20, lorazepam: '1.0', hr: 172, lac: 4.6, kind: 'workshop' });
+  expect(r.stages).toBeGreaterThanOrEqual(5);
+  expect(r.unknown).toEqual([]);
+  expect(r.det.hr).toBe(185);
+  expect(r.imp.hr).toBe(150);
+  expect(r.profile).not.toMatch(/\{age\}|\{sex\}/);
+  expect(errors).toEqual([]);
+});

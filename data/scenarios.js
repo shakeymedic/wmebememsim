@@ -1213,6 +1213,252 @@ window.RAW_SCENARIOS = [
         "WETFLAG for 3.5 kg (RCUK chart, under 1 month): tube 3.0 uncuffed; energy 4 J/kg = 14 J (the chart rounds to 20 J); fluid 35 mL; adrenaline 0.35 mL of 1:10,000; glucose 10% 7 mL; lorazepam 0.35 mg."
       ]
     }
+  },
+  // Added 9 December 2026: the fever case the session brief asks for (NICE NG254 sepsis). Checked
+  // against NICE NG254 and NG240; local points and WETFLAG as recorded in the lesson plan (8 Dec).
+  {
+    "id": "PA040",
+    "title": "Febrile 1-year-old: Sepsis with a Non-blanching Rash (NICE NG254)",
+    "category": "Medical",
+    "ageRange": "Paediatric",
+    "acuity": "Resus",
+    "sex": "Male",
+    "patientName": "Arlo Finch",
+    "weight": 10,
+    "presentingComplaint": "Fever, not himself",
+    "ageGenerator": () => 1,
+    "patientProfileTemplate": "Arlo, 1 year old. Fever for 24 hours, off his feeds, fewer wet nappies, and 'not himself' since this morning. Dad has brought him in and is worried. Had paracetamol 2 hours ago. Weight 10 kg.",
+    "instructorBrief": {
+      "progression": "Sepsis in a 1-year-old who meets several NICE NG254 high-risk criteria on arrival (heart rate 150 or more, respiratory rate 50 or more, mottled, rousable but will not stay awake). The non-blanching spots are under his sleepsuit: only describe them if the team undresses him. With AUTO on he drifts down until fluid and an antibiotic are given. Press IMPROVE once an antibiotic and a second bolus have been given and a senior has been called (HR 150, RR 44, SpO2 97%, BP 88/50). If there is no antibiotic by about 8 minutes press DETERIORATE (HR 185, RR 60, SpO2 93%, BP 68/38, harder to rouse, the rash is spreading).",
+      "interventions": [
+        "Oxygen (signs of shock)",
+        "IV or IO access; gas with lactate and glucose; blood culture and bloods",
+        "Fluid bolus 10 mL/kg = 100 mL of glucose-free crystalloid in under 10 minutes; reassess; repeat if no better",
+        "Ceftriaxone 80 mg/kg = 800 mg IV (NICE NG254; check the trust antibiotic guide)",
+        "Fully undress and look for a rash",
+        "Senior clinical decision maker and consultant now; paediatric registrar; critical care referral for a lactate over 4"
+      ],
+      "learningObjectives": [
+        "Recognise a febrile child at high risk of sepsis using the NICE NG254 criteria",
+        "Fully undress a febrile child and find a non-blanching rash",
+        "Give a broad-spectrum antibiotic within 1 hour",
+        "Give a 10 mL/kg fluid bolus and reassess after each one",
+        "Use lactate and glucose to guide escalation",
+        "Involve the consultant, paediatrics and critical care early"
+      ]
+    },
+    "vitalsMod": {
+      "hr": 172,
+      "rr": 54,
+      "spO2": 95,
+      "bpSys": 84,
+      "bpDia": 46,
+      "temp": 39.6,
+      "gcs": 13,
+      "bm": 4.8
+    },
+    "deterioration": {
+      "active": true,
+      "rate": 0.1,
+      "type": "shock"
+    },
+    "ecg": {
+      "type": "Sinus Tachycardia",
+      "findings": "Sinus tachycardia, 172/min."
+    },
+    "vbg": {
+      "pH": 7.27,
+      "pCO2": 4.3,
+      "pO2": 5.4,
+      "HCO3": 16,
+      "BE": -9,
+      "Lac": 4.6,
+      "K": 4.1,
+      "Glu": 4.8,
+      "Na": 135,
+      "Ca": 1.15
+    },
+    "pmh": [
+      "Born at term. No medical problems"
+    ],
+    "dhx": [
+      "Paracetamol 2 hours ago"
+    ],
+    "allergies": [
+      "None known"
+    ],
+    "stabilisers": [
+      "Ceftriaxone",
+      "Fluids"
+    ],
+    "recommendedActions": [
+      "Obs",
+      "Oxygen",
+      "IV Access",
+      "CheckGlucose",
+      "CheckVBG",
+      "Fluids",
+      "Ceftriaxone"
+    ],
+    "investigations": {
+      "cxr": "Chest X-ray: lungs clear. Normal heart size. No focal consolidation.",
+      "ct": "CT is not indicated at this stage.",
+      "pocus": "Not indicated."
+    },
+    "evolution": {
+      "deteriorated": {
+        "vitals": {
+          "hr": 185,
+          "rr": 60,
+          "spO2": 93,
+          "bpSys": 68,
+          "bpDia": 38
+        }
+      },
+      "improved": {
+        "vitals": {
+          "hr": 150,
+          "rr": 44,
+          "spO2": 97,
+          "bpSys": 88,
+          "bpDia": 50
+        }
+      }
+    },
+    "markScheme": {
+      "kind": "workshop",
+      "kindLabel": "Facilitator pack",
+      "source": "Written for the EM Evidence paediatric SHO simulation session (December 2026). Checked on 9 December 2026 against NICE NG254 (suspected sepsis in under 16s, published 19 November 2025: table 1 and recommendations 1.7.2 to 1.7.11, 1.8.8, 1.9.2 to 1.9.5 and 1.10.1) and NICE NG240 (meningococcal disease: 1.4.11, 1.4.12, 1.5.1 to 1.5.3 and 1.7.1). Local escalation points are from the Partners in Paediatrics / BCGP Paediatric Guidelines 2025-28 sepsis flowchart, and the WETFLAG figures from the RCUK paediatric emergency drug chart, both as recorded in the session's lesson plan on 8 December 2026.",
+      "note": "All patient details, observations, blood gases and imaging reports are invented for teaching.",
+      "learningOutcomes": [
+        "Recognise a febrile child at high risk of sepsis using the NICE NG254 criteria",
+        "Fully undress a febrile child and find a non-blanching rash",
+        "Give a broad-spectrum antibiotic within 1 hour",
+        "Give a 10 mL/kg fluid bolus and reassess after each one",
+        "Use lactate and glucose to guide escalation",
+        "Involve the consultant, paediatrics and critical care early"
+      ],
+      "setup": {
+        "initial": [
+          "Child or infant manikin in a nappy, vest and zipped sleepsuit, on dad's lap at the start",
+          "Monitor on: HR 172, RR 54, SpO2 95% in air, BP 84/46, temperature 39.6"
+        ],
+        "injuries": [
+          "Mottled legs (moulage or a card)",
+          "A few non-blanching purple spots on the thighs and lower tummy, hidden by the sleepsuit and nappy (pen marks, or a card handed over only when he is undressed)"
+        ],
+        "equipment": [
+          "Oxygen mask with reservoir, paediatric bag-valve-mask, suction",
+          "22G and 24G cannulae, IO needle, blood culture bottle, blood bottles, gas syringe, glucometer",
+          "50 mL syringes and a three-way tap for the bolus; 0.9% sodium chloride or a balanced crystalloid",
+          "Dummy ceftriaxone; a glass or clear tumbler for the rash",
+          "RCUK paediatric emergency drug chart, BNFc and the trust antibiotic guide"
+        ]
+      },
+      "pathwayHeadings": {
+        "role": "Stage",
+        "findings": "Monitor and findings",
+        "actions": "Expected actions and faculty notes"
+      },
+      "pathway": [
+        {
+          "role": "Parent brief (faculty plays dad)",
+          "findings": "Fever since yesterday morning, up to 39.8 at home. Drinking about a third of his usual milk; two wet nappies today. Sleepy and 'floppy' since this morning, cried when his legs were moved at the last nappy change. No rash seen at home (he has been in a sleepsuit since last night). Goes to nursery. No travel. If asked: his 1-year vaccinations are booked for next week; the earlier ones were given.",
+          "actions": "Worried and tired. Give the story only as it is asked for. At about 6 minutes asks: 'Is it meningitis?'"
+        },
+        {
+          "role": "0. Arrival",
+          "findings": "HR 172, RR 54, SpO2 95% in air, BP 84/46, CRT 4 seconds, temperature 39.6\nMottled legs, cool hands and feet\nRouses to voice, then drifts off again\nChest clear, no recession; soft tummy; fontanelle closed\nGlucose 4.8 mmol/L",
+          "actions": "ABCDE; oxygen (NICE NG254: give oxygen if there are signs of shock)\nRecognise high risk out loud. At 1 to 2 years NICE NG254 high-risk criteria include: heart rate 150 or more, respiratory rate 50 or more, mottled or ashen, does not wake or does not stay awake if roused, appears ill to a healthcare professional\nIV access, or IO if it is not quick\nGas with lactate and glucose, blood culture, full blood count, CRP, urea and electrolytes, creatinine, liver function tests, clotting\nCall the senior clinical decision maker now"
+        },
+        {
+          "role": "1. About 3 minutes: gas back",
+          "findings": "Gas: pH 7.27, pCO2 4.3 kPa, HCO3 16, BE -9, lactate 4.6, glucose 4.8",
+          "actions": "Fluid bolus without delay: 10 mL/kg = 100 mL of glucose-free crystalloid in under 10 minutes, by syringe or pump (NICE NG254)\nBroad-spectrum antibiotic within 1 hour of recognising high risk, and do not wait for results: NICE NG254 gives ceftriaxone 80 mg/kg once a day (maximum 4 g) = 800 mg. The local guideline says to follow the trust protocol\nUnder 12, high risk and lactate over 4: refer to critical care as well as discussing with the consultant (NICE NG254 1.7.5)"
+        },
+        {
+          "role": "2. About 6 minutes: after the first bolus",
+          "findings": "HR 165, RR 50, SpO2 96%, CRT 3 seconds, temperature 39.4, still mottled (set by hand if AUTO is off)\nOnly if he is undressed: a few non-blanching purple spots on the thighs and lower tummy",
+          "actions": "Reassess after the bolus; no real improvement, so give a second 100 mL bolus\nIf he has not been undressed, the nurse says: 'His nappy needs changing. Shall I take his sleepsuit off?'\nRecognise a non-blanching rash in a febrile, shocked child as meningococcal disease until proved otherwise: antibiotic now if not yet given. NICE NG240 gives IV ceftriaxone for suspected meningococcal disease, started within 1 hour of arrival\nNo lumbar puncture in a shocked child (NICE NG240: treat and stabilise shock first; not at all with extensive or rapidly spreading purpura)"
+        },
+        {
+          "role": "3a. About 8 minutes: improving (press IMPROVE)",
+          "findings": "Only if an antibiotic and a second bolus have been given and a senior called\nHR 150, RR 44, SpO2 97%, BP 88/50, CRT 2 seconds, temperature 39.0\nMore alert, looks at dad",
+          "actions": "Keep monitoring continuously, or at least every 30 minutes (NICE NG254)\nPlan with paediatrics: admission, repeat lactate, who to call if he worsens"
+        },
+        {
+          "role": "3b. About 8 minutes: worsening (press DETERIORATE)",
+          "findings": "If there is no antibiotic by 8 minutes, or for a strong group\nHR 185, RR 60, SpO2 93%, BP 68/38, harder to rouse, the rash is spreading",
+          "actions": "No improvement after a second bolus: the consultant attends in person (NICE NG254 1.9.5)\nLocal flowchart: discuss with PICU if he is not restored after 20 mL/kg in total; contact PICU if the lactate is over 4 or more than 40 mL/kg has been given; inotropes after more than 40 mL/kg, and adrenaline or dopamine may go through a peripheral cannula or IO needle\nAirway plan with anaesthetics; check the glucose again"
+        },
+        {
+          "role": "4. End (about 11 minutes)",
+          "findings": "As 3a or 3b\nDad asks: 'Is he going to be all right?'",
+          "actions": "SBAR handover to the paediatric registrar or the retrieval team\nHonest update for dad: Arlo has a serious infection, he is having antibiotics and fluids, and he is staying in hospital"
+        }
+      ],
+      "results": [
+        {
+          "label": "Gas",
+          "text": "pH 7.27, pCO2 4.3 kPa, HCO3 16, BE -9, lactate 4.6, glucose 4.8, Na 135. Metabolic acidosis with a raised lactate."
+        },
+        {
+          "label": "Bloods (if asked later)",
+          "text": "White cells 3.1, neutrophils 1.2, platelets 96, CRP 148, creatinine 48, INR 1.6. NICE NG240: do not rule out meningococcal disease on a normal CRP or white cell count alone."
+        },
+        {
+          "label": "Chest X-ray (not needed)",
+          "text": "Lungs clear. Normal heart size."
+        }
+      ],
+      "criticalPoints": [
+        "High risk of sepsis recognised and said out loud",
+        "Antibiotic given without waiting for results",
+        "Fluid bolus of 10 mL/kg given and reassessed",
+        "Fully undressed and the rash found",
+        "Senior help called early"
+      ],
+      "criticalNote": "Key actions chosen for this teaching scenario; it is a formative session, not an assessment.",
+      "sectionLabels": {
+        "critical": "Key actions",
+        "technical": "Clinical",
+        "nonTechnical": "Team and communication"
+      },
+      "criteria": {
+        "technical": [
+          "ABCDE; oxygen given for signs of shock",
+          "IV or IO access within a few minutes",
+          "Gas with lactate and glucose; blood culture taken before the antibiotic when this caused no delay",
+          "Bolus volume correct (100 mL), given by syringe or pump in under 10 minutes",
+          "Second bolus after reassessment",
+          "Antibiotic dose worked out by weight and checked (ceftriaxone 80 mg/kg = 800 mg, or the trust's choice)",
+          "Lactate over 4 recognised as a trigger for critical care referral",
+          "No lumbar puncture while shocked",
+          "Admission arranged; plan for repeat observations and lactate"
+        ],
+        "nonTechnical": [
+          "Clear leader and roles",
+          "Doses and volumes said out loud and checked",
+          "SBAR handover",
+          "Dad kept informed, honestly"
+        ],
+        "other": []
+      },
+      "summary": "A 1-year-old with 24 hours of fever who meets several NICE high-risk criteria for sepsis. A non-blanching rash is found only when he is undressed. He needs oxygen, access, a gas, fluid boluses, an antibiotic within the hour and early senior help.",
+      "debriefPoints": [
+        "Which finding made Arlo high risk? Several did: heart rate 150 or more, respiratory rate 50 or more, mottled skin, not staying awake. One is enough (NICE NG254 table 1).",
+        "The height of the fever is not a NICE NG254 risk criterion at this age. The temperature criteria are under 36, 38 or more under 3 months (high risk), and 39 or more at 3 to 6 months (moderate to high risk).",
+        "One or more high-risk criteria (NICE NG254 1.7.2): senior clinical decision maker urgently; gas with glucose and lactate, culture and bloods; broad-spectrum antibiotic within 1 hour; discuss with a consultant.",
+        "Lactate and fluids under 12 (NICE NG254): over 4, bolus and refer to critical care; 2 to 4, bolus; under 2, consider a bolus. Each bolus is 10 mL/kg (maximum 250 mL) in under 10 minutes. No better after two: the consultant attends.",
+        "Who found the rash, and when? Always undress the febrile child. Any non-blanching rash is a high-risk criterion.",
+        "NICE and the local guideline differ: the local flowchart treats a lactate over 2 as red-flag sepsis and sets PICU triggers by fluid volume (20 and 40 mL/kg). Know which one your department follows.",
+        "Antibiotic choice: NICE NG254 and NG240 give ceftriaxone; the local fever guideline lists cefotaxime. Check the trust antibiotic guide.",
+        "Meningococcal disease is notifiable; public health arranges antibiotics for close contacts."
+      ],
+      "teachingPoints": [
+        "WETFLAG for 10 kg (RCUK chart, 1-year row): tube 4.0 uncuffed or 3.5 cuffed; energy 4 J/kg = 40 J (the simulated defibrillator's nearest setting is 50 J); fluid 100 mL; adrenaline 1 mL of 1:10,000; glucose 10% 20 mL; lorazepam 1 mg."
+      ]
+    }
   }
 ];
 
@@ -1767,6 +2013,7 @@ window.RAW_SCENARIOS = [
         PT008: { 'Fully expose and examine an injured infant': [], 'Recognise bruising that suggests non-accidental injury': [], 'Apply the NICE CT head criteria for babies': [], 'Treat a seizure with a correctly dosed benzodiazepine': [['Lorazepam', 'MidazolamBuccal', 'Midazolam', 'MidazolamIN', 'MidazolamIM', 'DiazepamIV', 'DiazepamPR']], 'Escalate safeguarding concerns and admit': [] },
         PT009: { 'Run a structured primary survey in an injured child': [], 'Recognise shock in a child before the blood pressure falls': [], 'Give blood and tranexamic acid early for haemorrhage': [['Blood'], ['TXA']], 'Give early analgesia and splint the femur': [['Analgesia', 'Fentanyl', 'Ketamine', 'NerveBlock'], ['TractionSplint', 'Splinting']], 'Keep the injured child warm': [['Warming']], 'Choose targeted imaging and plan transfer': [] },
         PA039: { 'Recognise a duct-dependent lesion presenting as shock': [], 'Compare arm and leg pulses, blood pressure and saturations': [], 'Start prostaglandin early after consultant discussion': [['Prostin']], 'Manage apnoea without stopping the prostaglandin': [['Bagging', 'RSI']], 'Treat possible sepsis at the same time': [['Antibiotics', 'Ceftriaxone', 'Gentamicin', 'Benzylpenicillin']] },
+        PA040: { 'Recognise a febrile child at high risk of sepsis using the NICE NG254 criteria': [], 'Fully undress a febrile child and find a non-blanching rash': [], 'Give a broad-spectrum antibiotic within 1 hour': [['Ceftriaxone', 'Antibiotics']], 'Give a 10 mL/kg fluid bolus and reassess after each one': [['Fluids']], 'Use lactate and glucose to guide escalation': [['CheckVBG'], ['CheckGlucose']], 'Involve the consultant, paediatrics and critical care early': [] },
     };
 })();
 
