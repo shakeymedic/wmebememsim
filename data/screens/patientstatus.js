@@ -207,6 +207,8 @@
             eyesClosed: arrest || paralysed || !!tube || (gcs !== null && gcs <= 8),
             distressed: flags.some(f => /^Distressed/.test(f.text)),
             sex: s.scenario && s.scenario.sex === 'Female' ? 'Female' : 'Male', age,
+            // The patient picture's skin tone and build (chosen in Set up the patient)
+            tone: (s.scenario && s.scenario.skinTone) || '', build: (s.scenario && s.scenario.build) || '',
             injuries, kit
         };
     }
@@ -230,7 +232,7 @@
         const pregnant = a.injuries.some(i => i.kind === 'pregnant');
         // The body: the man, the woman, the pregnant woman, or the child (smaller the younger), from
         // the artwork in images/patient/ (data/screens/bodyart.js).
-        const F = BA ? BA.frame(BA.pick(a.sex, a.age, pregnant)) : null;
+        const F = BA ? BA.frame(BA.pick(a.sex, a.age, pregnant, a.tone, a.build)) : null;
         const g = INJ && F ? INJ.geometry(a.injuries, F) : null;
         const S = INJ ? INJ.Sprite : null;
         const breathing = !a.apnoeic && !a.ventilating && !a.bagging;
@@ -415,7 +417,7 @@
     const pictureOf = (state) => {
         const INJ = window.Injuries, sc = state.scenario || {};
         const injuries = INJ ? INJ.forScenario(sc).map(i => ({ region: i.region, kind: i.kind, side: i.side || null, open: !!i.open })) : [];
-        return { injuries, sex: sc.sex === 'Female' ? 'Female' : 'Male', age: num(sc.patientAge) };
+        return { injuries, sex: sc.sex === 'Female' ? 'Female' : 'Male', age: num(sc.patientAge), tone: sc.skinTone || '', build: sc.build || '' };
     };
     const pictureShown = (state) => !!(state.monitorPopup && state.monitorPopup.type === PICTURE && state.monitorPopup.picture);
     const usePictureOnMonitor = (sim, log) => {
@@ -466,7 +468,7 @@
         if (!sidePictureOn(state)) return null;
         const p = state.defib.sidePicture;
         const injuries = Array.isArray(p.injuries) ? p.injuries : Object.values(p.injuries || {});
-        const a = assess({ ...state, scenario: { ...(state.scenario || {}), sex: p.sex, patientAge: p.age, injuries } });
+        const a = assess({ ...state, scenario: { ...(state.scenario || {}), sex: p.sex, patientAge: p.age, skinTone: p.tone || '', build: p.build || '', injuries } });
         const row = (label, value) => (
             <div className="flex gap-2 min-w-0"><dt className="flex-none w-[5.5rem] text-slate-400 uppercase text-[0.7em] tracking-wider font-bold pt-[0.2em]">{label}</dt><dd className="min-w-0 text-slate-100">{value}</dd></div>
         );
@@ -490,7 +492,7 @@
         if (!pictureShown(state)) return null;
         const p = state.monitorPopup.picture;
         const injuries = Array.isArray(p.injuries) ? p.injuries : Object.values(p.injuries || {});
-        const a = assess({ ...state, scenario: { ...(state.scenario || {}), sex: p.sex, patientAge: p.age, injuries } });
+        const a = assess({ ...state, scenario: { ...(state.scenario || {}), sex: p.sex, patientAge: p.age, skinTone: p.tone || '', build: p.build || '', injuries } });
         return (
             <div className="absolute inset-0 z-[80] bg-slate-950 flex flex-col items-center justify-center p-3 animate-fadeIn" data-testid="monitor-picture">
                 <div className="text-slate-300 text-sm md:text-lg font-bold uppercase tracking-widest mb-2">The patient</div>
@@ -528,6 +530,18 @@
             log(`Set-up: injuries ${now.length ? now.join(', ') : 'none'}`, 'system');
         };
         const kit = (key) => sim.setUpIntervention ? sim.setUpIntervention(key) : sim.applyIntervention(key);
+        // Skin tone and build of the picture, kept on the scenario like the injuries.
+        const BA = window.BodyArt;
+        const setLook = (field, value) => {
+            const sc = { ...state.scenario };
+            if (value) sc[field] = value; else delete sc[field];
+            sim.dispatch({ type: 'UPDATE_SCENARIO', payload: sc });
+            const label = field === 'skinTone' ? `skin tone ${((BA && BA.TONES.find(t => t[0] === value)) || ['', 'White'])[1]}` : `build ${value === 'bariatric' ? 'bariatric' : 'average'}`;
+            log(`Set-up: patient picture ${label}`, 'system');
+        };
+        const ageN = num(state.scenario.patientAge);
+        const isChildPic = ageN !== null && ageN < 12;
+        const isPregnantPic = !!(INJ && INJ.forScenario(state.scenario).some(i => i.kind === 'pregnant'));
         return (
             <Modal fixed label="Set up the patient" onClose={onClose}>
                 <div className="bg-slate-800 p-4 rounded-lg border border-slate-600 w-full max-w-4xl shadow-2xl max-h-[92vh] overflow-y-auto" data-testid="patient-setup">
@@ -543,6 +557,21 @@
                             <PatientFigure a={a} className="w-56 h-64 bg-slate-950/70 rounded-lg" />
                             <PictureButton pic={pic} className="text-xs px-3 py-1" />
                             <SidePictureButton side={side} className="text-xs px-3 py-1" />
+                            {/* The picture's skin tone and build (Jake, 10 Dec 2026) */}
+                            <div className="w-56 grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1 text-[11px] text-slate-300" data-testid="picture-look">
+                                <label htmlFor="ps-tone" className="font-bold uppercase text-[10px] text-slate-400">Skin tone</label>
+                                <select id="ps-tone" value={state.scenario.skinTone || ''} onChange={e => setLook('skinTone', e.target.value)}
+                                        className="bg-slate-900 border border-slate-600 rounded px-1 py-0.5 text-[11px] text-slate-200">
+                                    {(BA ? BA.TONES : [['', 'White']]).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                                </select>
+                                <label htmlFor="ps-build" className="font-bold uppercase text-[10px] text-slate-400">Build</label>
+                                <select id="ps-build" value={state.scenario.build || ''} onChange={e => setLook('build', e.target.value)}
+                                        disabled={isChildPic || isPregnantPic} title={isChildPic ? 'Children have one build' : isPregnantPic ? 'The pregnant body has one build' : undefined}
+                                        className="bg-slate-900 border border-slate-600 rounded px-1 py-0.5 text-[11px] text-slate-200 disabled:opacity-50">
+                                    <option value="">Average</option>
+                                    <option value="bariatric">Bariatric</option>
+                                </select>
+                            </div>
                         </div>
                         <div className="min-w-0 flex-1 flex flex-col">
                             <h4 className="text-xs font-bold uppercase text-slate-300 mb-1">Injuries</h4>

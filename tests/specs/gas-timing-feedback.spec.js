@@ -163,3 +163,32 @@ test('the patient picture beside the monitor: on a laptop screen, never on a pho
   expect(await page.evaluate(() => window.__simEngine.state.sidePicture)).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test('Set up the patient: skin tone and bariatric build change the picture, on the monitor too', async ({ page, context }) => {
+  const errors = trackErrors(page);
+  const code = await openController(page);
+  await startQuickSim(page);
+  await loadScenario(page, 'AM004');
+  await page.getByRole('button', { name: 'Set up the patient' }).first().click();
+  const dlg = page.getByTestId('patient-setup');
+  await dlg.locator('#ps-tone').selectOption('black');
+  await dlg.locator('#ps-build').selectOption('bariatric');
+  const sex = await page.evaluate(() => window.__simEngine.state.scenario.sex === 'Female' ? 'bfemale' : 'bmale');
+  const torso = dlg.getByTestId('patient-figure').locator('image[href*="-torso"]');
+  await expect(torso).toHaveAttribute('href', `images/patient/tones/${sex}-black-torso.webp`);
+  // Every piece of that body loads
+  const broken = await dlg.getByTestId('patient-figure').evaluate(async (svg) => {
+    const hrefs = [...svg.querySelectorAll('image')].map(i => i.getAttribute('href'));
+    const bad = [];
+    for (const h of hrefs) { const r = await fetch(h); if (!r.ok) bad.push(h); }
+    return bad;
+  });
+  expect(broken).toEqual([]);
+  // The monitor's picture follows
+  await dlg.getByTestId('picture-on-monitor').click();
+  await dlg.getByRole('button', { name: 'Close' }).click();
+  await pressStart(page);
+  const monitor = await openMonitor(context, code);
+  await expect(monitor.getByTestId('monitor-picture').locator('image[href*="-torso"]')).toHaveAttribute('href', `images/patient/tones/${sex}-black-torso.webp`);
+  expect(errors).toEqual([]);
+});
