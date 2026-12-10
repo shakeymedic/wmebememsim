@@ -628,7 +628,7 @@
             sim.dispatch({ type: 'TRIGGER_POPUP', payload: { type: 'Feedback', feedback: buildFeedback() } });
             if (sim.addLogEntry) sim.addLogEntry('Feedback shown on the patient monitor (facilitator)', 'system');
         };
-        // "Finish + feedback on monitor" in the controller toolbar: shown as soon as the debrief opens.
+        // "Feedback" (end + feedback on monitor) in the controller toolbar: shown as soon as the debrief opens.
         useEffect(() => { if (autoFeedback && !feedbackShown) toggleFeedbackOnMonitor(); }, []);
         // A ticked objective changes the board while it is showing.
         const fbNow = feedbackShown ? JSON.stringify(buildFeedback()) : '';

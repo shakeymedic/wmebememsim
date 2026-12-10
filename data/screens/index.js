@@ -15,7 +15,7 @@
         // straight back into it.
         const goBack = () => { if (sim.state.isRunning) sim.pause(); setView('setup'); };
         // Finish ends the run for good, so it is not offered for resuming after a reload.
-        // withFeedback: "Finish + feedback on monitor" puts the feedback board on the patient screens too.
+        // withFeedback: "Feedback" (end + feedback on monitor) puts the feedback board on the patient screens too.
         const [autoFeedback, setAutoFeedback] = useState(false);
         const finish = (withFeedback) => { setAutoFeedback(withFeedback === true); sim.stop(); try { localStorage.removeItem('wmebem_sim_state'); } catch (e) {} setView('debrief'); };
 

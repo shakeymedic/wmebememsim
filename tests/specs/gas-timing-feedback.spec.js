@@ -1,5 +1,5 @@
 // Jake, 10 Dec 2026: a capillary gas; gases the facilitator sends reach the monitor after the
-// analyser's run (2 min by default) and a second press shows them at once; "Finish + feedback on
+// analyser's run (2 min by default) and a second press shows them at once; "Feedback" (end + feedback on
 // monitor"; and the live patient picture beside the monitor (not on phones).
 const { test } = require('@playwright/test');
 const { useFakeFirebase, trackErrors, openController, startQuickSim, pressStart, openRightColumn, expandSection, expect } = require('./helpers');
@@ -100,7 +100,7 @@ test('the POC VBG chip: the printout follows after the delay, and a second press
   expect(errors).toEqual([]);
 });
 
-test('Finish + feedback on monitor puts the feedback board on the patient screen; it can be taken off', async ({ page, context }) => {
+test('The Feedback button puts the feedback board on the patient screen; it can be taken off', async ({ page, context }) => {
   const errors = trackErrors(page);
   const code = await openController(page);
   await startQuickSim(page);
@@ -137,6 +137,9 @@ test('the patient picture beside the monitor: on a laptop screen, never on a pho
   const monitor = await openMonitor(context, code);
   const phone = await openMonitor(context, code, { width: 390, height: 844 });
   const phoneLand = await openMonitor(context, code, { width: 844, height: 390 });
+  // In the full strip (More) only, so the one-line strip never wraps on a laptop
+  const more = page.getByTestId('patient-status').getByRole('button', { name: 'More', exact: true });
+  if (await more.count()) await more.click();
   const btn = page.getByTestId('picture-beside-monitor').first();
   await btn.click();
   await expect(btn).toHaveAttribute('aria-pressed', 'true');

@@ -717,7 +717,9 @@
                         <button type="button" onClick={() => setShowSetup(true)} aria-label="Set up the patient" className="flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border border-amber-400 bg-amber-700 text-white hover:bg-amber-600">Set up patient</button>
                     )}
                     {state.scenario && <PictureButton pic={pic} />}
-                    {state.scenario && <SidePictureButton side={side} />}
+                    {/* Only in the full strip: in the one-line strip it wrapped the row on a 1024 px laptop and
+                        pushed ARREST/CPR below the fold. Also in Set up the patient. */}
+                    {state.scenario && !collapsed && <SidePictureButton side={side} />}
                     <button type="button" onClick={toggle} aria-expanded={!collapsed} title={collapsed ? 'Show the patient figure and details' : 'Make this strip one line'} className="flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border border-slate-600 text-slate-300 hover:bg-slate-700">
                         {collapsed ? 'More' : 'Less'}
                     </button>

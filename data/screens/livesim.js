@@ -1279,9 +1279,9 @@
                     <div className="flex flex-wrap gap-2 items-center relative z-20">
                         <Button variant="secondary" ariaLabel="Back" onClick={onBack} className="h-8 px-2 whitespace-nowrap"><Lucide icon="arrow-left"/><span className="max-md:hidden ml-1">Back</span></Button>
                         <Button variant="danger" onClick={confirmFinish} className="h-8 px-2 font-bold whitespace-nowrap"><Lucide icon="square"/> Finish</Button>
-                        <Button variant="outline" onClick={confirmFinishWithFeedback} data-testid="finish-feedback" ariaLabel="Finish and show feedback on the monitor"
+                        <Button variant="outline" onClick={confirmFinishWithFeedback} data-testid="finish-feedback" ariaLabel="End and show feedback on the monitor"
                                 title="End the simulation and show the feedback (objectives, key moments, teaching points) on the patient monitor"
-                                className="h-8 px-2 font-bold whitespace-nowrap text-red-300 border-red-700/70 hover:border-red-400"><Lucide icon="monitor"/><span className="max-md:hidden">Finish + feedback on monitor</span><span className="md:hidden">+ Feedback</span></Button>
+                                className="h-8 px-2 font-bold whitespace-nowrap text-red-300 border-red-700/70 hover:border-red-400"><Lucide icon="monitor"/><span className="ml-1 max-xl:hidden">Feedback</span></Button>
                         {hasMarkSheet && <Button variant="outline" onClick={() => setShowMarkSheet(true)} className="h-8 px-2 whitespace-nowrap text-fuchsia-300 border-fuchsia-600/60"><Lucide icon="clipboard-check"/> Mark sheet</Button>}
                         {/* START/PAUSE lives beside the phone obs on small screens. */}
                         {!isRunning ? ( <Button variant="success" onClick={start} className={`h-8 px-4 font-bold max-md:hidden ${notStarted ? 'ring-2 ring-amber-400' : ''}`}><Lucide icon="play"/> START</Button> ) : ( <Button variant="warning" onClick={pause} className="h-8 px-4 max-md:hidden"><Lucide icon="pause"/> PAUSE</Button> )}
