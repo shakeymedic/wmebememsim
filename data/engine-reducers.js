@@ -633,7 +633,7 @@
                     interventionCounts: p.interventionCounts || {}, activeDurations: p.activeDurations || {},
                     nibp: p.nibp || state.nibp, etco2Enabled: !!p.etco2Enabled,
                     isParalysed: !!p.isParalysed, paralysis: p.paralysis || { active: !!p.isParalysed, agent: null, startTime: 0, onset: 0, duration: 0 },
-                    showWetflag: p.showWetflag === true,
+                    showWetflag: p.showWetflag === true, wetflagCard: p.wetflagCard || null,
                     icp: p.icp === undefined || p.icp === null ? 10 : p.icp,
                     activeDrugs: Array.isArray(p.activeDrugs) ? p.activeDrugs : [],
                     deteriorationMode: p.deteriorationMode === 'auto' ? 'auto' : 'manual',
@@ -1105,6 +1105,7 @@
                 return { ...state, pendingGases: next };
             }
             case 'SET_SIDE_PICTURE': return { ...state, sidePicture: !!action.payload };
+            case 'SET_WETFLAG_CARD': return { ...state, wetflagCard: action.payload || null };
             case 'CLEAR_POPUP': return { ...state, monitorPopup: { type: null, timestamp: Date.now(), customText: null } };
             case 'SET_MUTED': return { ...state, isMuted: action.payload };
             case 'SET_VOLUME': { const v = Number(action.payload); return Number.isFinite(v) ? { ...state, volume: Math.max(0, Math.min(1.5, v)) } : state; }
