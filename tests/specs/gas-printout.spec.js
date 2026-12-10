@@ -97,7 +97,10 @@ test('the ABG button prints an arterial gas derived from the patient\'s gas, wit
   // The controller can send it too
   await monitor.getByTestId('inv-result-close').click();
   await page.getByRole('button', { name: 'Investigations', exact: true }).click();
-  await page.getByRole('button', { name: 'Send ABG' }).click();
+  // It waits for the analyser (2 min by default); a second press shows it now
+  await page.getByTestId('send-ABG').click();
+  await expect(page.getByTestId('send-ABG')).toContainText('Show ABG now');
+  await page.getByTestId('send-ABG').click();
   await expect(monitor.getByTestId('inv-result').getByTestId('gas-sample')).toContainText('Arterial');
   if (process.env.ABG_SHOT) await monitor.waitForTimeout(800), await monitor.screenshot({ path: process.env.ABG_SHOT });
   expect(errors).toEqual([]);

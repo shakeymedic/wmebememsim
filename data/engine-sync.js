@@ -294,7 +294,10 @@
                     // live's key list is closed in the database rules and defib is free-form, so the patient
                     // screens get them with no rules change. The screens stay blank while the facilitator sets up.
                     // ventSimple (the ventilators show big mode buttons instead of the machine) rides here for the same reason.
+                    // sidePicture (the patient picture beside the monitor) rides here too: the injuries, sex
+                    // and age it is drawn from, or null when the facilitator has it off.
                     defib: { ...(cur.defib || {}), runId: cur.runId || null, screenFront: cur.screenFront || null,
+                             sidePicture: cur.sidePicture && window.PatientStatus && window.PatientStatus.pictureOf ? window.PatientStatus.pictureOf(cur) : false,
                              volume: Number.isFinite(cur.volume) ? cur.volume : 1,
                              ventSimple: !!(cur.vent && cur.vent.simple),
                              started: !!(cur.isRunning || cur.isFinished || (cur.pausedAt !== null && cur.pausedAt !== undefined)) },
@@ -402,7 +405,7 @@
             state.isRunning, state.isMuted, state.volume, state.activeLoops, state.isParalysed,
             state.activeDrugs, state.deteriorationMode,
             state.defibPanelOpen, state.defib, state.pacing, state.metronomeOn,
-            state.ventPanelOpen, state.vent, state.screenFront
+            state.ventPanelOpen, state.vent, state.screenFront, state.sidePicture
         ]);
 
         useEffect(() => {

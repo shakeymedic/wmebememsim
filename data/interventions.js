@@ -249,6 +249,7 @@ window.INTERVENTIONS = {
     // Intermittent point-of-care checks: these reveal a value AT THIS MOMENT (timestamped) rather
     // than a live channel, which is the clinically important distinction.
     'CheckGlucose': { label: 'POC glucose (BM)', route: 'capillary', effect: {}, category: 'Procedures', log: 'Capillary blood glucose checked.', type: 'bolus', duration: 0 },
+    'CheckCBG': { label: 'POC capillary gas (pH + pCO2)', route: 'capillary', effect: {}, category: 'Procedures', log: 'Capillary blood gas sent (arterialised earlobe, or heel or finger in a child).', type: 'bolus', duration: 0 },
     'CheckVBG': { label: 'POC VBG (pH + K+)', route: 'venous sample', effect: {}, category: 'Procedures', log: 'Venous blood gas sent — pH and potassium reported.', type: 'bolus', duration: 0, expects: ['IV Access'] },
     'ArtLine': { label: 'Arterial Line', route: 'arterial', effect: {}, category: 'Procedures', log: 'Arterial line inserted.', type: 'continuous', duration: 120 },
     'CVC': { label: 'Central Line', route: 'central IV', effect: {}, category: 'Procedures', log: 'Central venous catheter inserted.', type: 'continuous', duration: 180, expects: ['IV Access'] },

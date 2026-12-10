@@ -379,7 +379,7 @@
         );
     };
 
-    const DebriefScreen = ({ sim, onExit, onReturn }) => {
+    const DebriefScreen = ({ sim, onExit, onReturn, autoFeedback }) => {
         const { state } = sim;
         const { Lucide, Button } = window;
         const scenario = state.scenario || {};
@@ -592,6 +592,48 @@
             downloadHtml();
         };
 
+        // ---- FEEDBACK ON THE PATIENT MONITOR (Jake, 10 Dec 2026) ----------------------------------
+        // The facilitator can put a team-facing summary of the run on every patient screen with a
+        // monitor: the objectives (met, partly done, not done, with what was missing), the score, the
+        // key moments with their times, the teaching points and the shocks. It rides in monitorPopup
+        // like a result (no database-rules change), and only when the facilitator presses the
+        // button: the monitor otherwise still says only "Simulation complete". Instructor notes and
+        // the mark sheet are never sent.
+        const buildFeedback = () => {
+            const cap = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '\u2026' : s; };
+            const moments = (state.log || []).filter(l => { const c = classifyEvent(l); return c === 'rhythm' || c === 'action'; })
+                .filter(l => !/^Set-up:/.test(String(l.msg || '')));
+            // Long runs: the first and last few, so the board stays readable from across the room.
+            const keep = moments.length > 14 ? moments.slice(0, 9).concat(moments.slice(-5)) : moments;
+            return {
+                title: cap(scenario.title || simMode || 'Simulation', 90),
+                duration: durationText,
+                score: score === null ? null : score,
+                met: objectivesMet, total: objectivesTotal, partial: partialCount,
+                objectives: allObjectives.slice(0, 12).map(obj => {
+                    const r = statusOf(obj);
+                    return { text: cap(obj, 140), status: r.status === 'met' ? 'met' : r.status === 'partial' ? 'partial' : 'none',
+                             missing: cap((r.missingComponents || []).join(', '), 120) };
+                }),
+                moments: keep.map(l => ({ t: String(l.simTime || ''), msg: cap(l.msg, 110), rhythm: classifyEvent(l) === 'rhythm' })),
+                more: Math.max(0, moments.length - keep.length),
+                points: deviations.slice(0, 6).map(d => ({ t: String(d.simTime || ''), what: cap(d.deviation.label || d.deviation.action, 60), missing: cap(d.deviation.missing.join(', '), 100) })),
+                shocks: shockTotal || 0
+            };
+        };
+        const feedbackShown = !!(state.monitorPopup && state.monitorPopup.type === 'Feedback');
+        const toggleFeedbackOnMonitor = () => {
+            if (!sim || typeof sim.dispatch !== 'function') return;
+            if (feedbackShown) { sim.dispatch({ type: 'CLEAR_POPUP' }); if (sim.addLogEntry) sim.addLogEntry('Feedback taken off the patient monitor (facilitator)', 'system'); return; }
+            sim.dispatch({ type: 'TRIGGER_POPUP', payload: { type: 'Feedback', feedback: buildFeedback() } });
+            if (sim.addLogEntry) sim.addLogEntry('Feedback shown on the patient monitor (facilitator)', 'system');
+        };
+        // "Finish + feedback on monitor" in the controller toolbar: shown as soon as the debrief opens.
+        useEffect(() => { if (autoFeedback && !feedbackShown) toggleFeedbackOnMonitor(); }, []);
+        // A ticked objective changes the board while it is showing.
+        const fbNow = feedbackShown ? JSON.stringify(buildFeedback()) : '';
+        useEffect(() => { if (feedbackShown && JSON.stringify(state.monitorPopup.feedback || {}) !== fbNow) sim.dispatch({ type: 'TRIGGER_POPUP', payload: { type: 'Feedback', feedback: JSON.parse(fbNow) } }); }, [fbNow]);
+
         return (
             <div className="h-full flex flex-col bg-slate-900 p-4 overflow-hidden max-lg:h-auto max-lg:overflow-visible max-md:p-3" data-testid="debrief-screen">
                 {/* Below lg the two columns stack, so the page scrolls as one instead of splitting the
@@ -607,7 +649,11 @@
                         </p>
                     </div>
                     <div className="flex gap-2 flex-none max-md:grid max-md:grid-cols-2" data-testid="debrief-actions">
-                        {onReturn && <Button onClick={onReturn} variant="outline" className="whitespace-nowrap" ariaLabel="Back to scenario"><Lucide icon="arrow-left" className="mr-2 h-4 w-4"/> Back to scenario</Button>}
+                        {onReturn && <Button onClick={() => { if (feedbackShown) sim.dispatch({ type: 'CLEAR_POPUP' }); onReturn(); }} variant="outline" className="whitespace-nowrap" ariaLabel="Back to scenario"><Lucide icon="arrow-left" className="mr-2 h-4 w-4"/> Back to scenario</Button>}
+                        <Button onClick={toggleFeedbackOnMonitor} variant={feedbackShown ? 'primary' : 'secondary'} className="whitespace-nowrap" data-testid="feedback-on-monitor"
+                                title={feedbackShown ? 'Take the feedback off the patient monitor (it goes back to Simulation complete)' : 'Show the objectives, key moments and teaching points on the patient monitor, for the team. Your notes are not sent.'}>
+                            <Lucide icon="monitor" className="mr-2 h-4 w-4"/> {feedbackShown ? 'Hide from monitor' : 'Feedback on monitor'}
+                        </Button>
                         {defibSim && <Button onClick={printCertificate} variant="secondary" className="whitespace-nowrap" title="Print a certificate of completion for the learner"><Lucide icon="check-circle" className="mr-2 h-4 w-4"/> Certificate</Button>}
                         <Button onClick={() => generateReport('print')} variant="secondary" className="whitespace-nowrap" title="Open a print-friendly report and print it (or save as PDF)"><Lucide icon="printer" className="mr-2 h-4 w-4"/> Print</Button>
                         <Button onClick={() => generateReport('download')} variant="secondary" className="whitespace-nowrap" disabled={pdfBusy}><Lucide icon="download" className="mr-2 h-4 w-4"/> {pdfBusy ? 'Making PDF\u2026' : 'Download PDF'}</Button>
