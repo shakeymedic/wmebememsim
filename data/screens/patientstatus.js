@@ -208,7 +208,7 @@
             distressed: flags.some(f => /^Distressed/.test(f.text)),
             sex: s.scenario && s.scenario.sex === 'Female' ? 'Female' : 'Male', age,
             // The patient picture's skin tone and build (chosen in Set up the patient)
-            tone: (s.scenario && s.scenario.skinTone) || '', build: (s.scenario && s.scenario.build) || '',
+            skin: (s.scenario && s.scenario.skinTone) || '', build: (s.scenario && s.scenario.build) || '',
             injuries, kit
         };
     }
@@ -232,7 +232,7 @@
         const pregnant = a.injuries.some(i => i.kind === 'pregnant');
         // The body: the man, the woman, the pregnant woman, or the child (smaller the younger), from
         // the artwork in images/patient/ (data/screens/bodyart.js).
-        const F = BA ? BA.frame(BA.pick(a.sex, a.age, pregnant, a.tone, a.build)) : null;
+        const F = BA ? BA.frame(BA.pick(a.sex, a.age, pregnant, a.skin, a.build)) : null;
         const g = INJ && F ? INJ.geometry(a.injuries, F) : null;
         const S = INJ ? INJ.Sprite : null;
         const breathing = !a.apnoeic && !a.ventilating && !a.bagging;
