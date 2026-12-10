@@ -4,7 +4,7 @@
         const { LiveSimScreen, DebriefScreen } = window;
 
         // Auto-resume if data provided
-        const { useEffect } = React;
+        const { useEffect, useState } = React;
         useEffect(() => {
             if (resumeData) {
                 // Logic already handled in App level restore
@@ -15,7 +15,9 @@
         // straight back into it.
         const goBack = () => { if (sim.state.isRunning) sim.pause(); setView('setup'); };
         // Finish ends the run for good, so it is not offered for resuming after a reload.
-        const finish = () => { sim.stop(); try { localStorage.removeItem('wmebem_sim_state'); } catch (e) {} setView('debrief'); };
+        // withFeedback: "Feedback" (end + feedback on monitor) puts the feedback board on the patient screens too.
+        const [autoFeedback, setAutoFeedback] = useState(false);
+        const finish = (withFeedback) => { setAutoFeedback(withFeedback === true); sim.stop(); try { localStorage.removeItem('wmebem_sim_state'); } catch (e) {} setView('debrief'); };
 
         // Finish pressed by mistake: the debrief offers the way back into the same run (paused, so
         // the facilitator presses START when ready). The patient screens come back with it.
@@ -26,7 +28,7 @@
         };
 
         if (view === 'debrief') {
-            return <DebriefScreen sim={sim} onExit={onRestart} onReturn={returnToScenario} />;
+            return <DebriefScreen sim={sim} onExit={onRestart} onReturn={returnToScenario} autoFeedback={autoFeedback} />;
         }
 
         // Defib Sim scenarios get their own controller, on the same engine.

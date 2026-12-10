@@ -659,6 +659,8 @@
             triggerNIBP();
         };
         const confirmFinish = () => { if (window.confirm('End the simulation and go to debrief?')) onFinish(); };
+        // Ends the run and puts the feedback board on the patient monitor at once (data/screens/debrief.js).
+        const confirmFinishWithFeedback = () => { if (window.confirm('End the simulation and show the feedback on the patient monitor?')) onFinish(true); };
 
         const formatTime = (s) => `${Math.floor(s/60).toString().padStart(2,'0')}:${(s%60).toString().padStart(2,'0')}`;
         // Individual sensors, derived from the shared engine helper so the
@@ -1036,8 +1038,29 @@
         // The flow is now CHOOSE / CUSTOMISE, then SEND. Opening the chooser sends nothing, and
         // dismissing it sends nothing and does not wipe a result already on the student monitor.
         // "Clear result on monitor" is a separate, explicitly-labelled destructive action.
-        const handleInvClick = (type) => { setInvModal(type); setInvCustomText(""); };
-        const sendInv = (type, text, image) => { revealInvestigation(type, text, { image: image || null, hideReport: !!image && !invWithReport }); setInvModal(null); };
+        // The blood gases go through the analyser's wait (sim.requestGas, data/engine.js): they reach
+        // the monitor after the chosen delay, and pressing the same gas again shows it at once.
+        const GAS_TYPES = ['VBG', 'ABG', 'CBG'];
+        const sendResult = (type, text, opts) => (GAS_TYPES.indexOf(type) !== -1 && sim.requestGas) ? sim.requestGas(type, text, opts) : revealInvestigation(type, text, opts);
+        const pendingGases = state.pendingGases || {};
+        const [gasDelay, setGasDelayState] = useState(() => (sim.gasDelaySeconds ? sim.gasDelaySeconds() : 0));
+        const setGasDelay = (s) => { if (sim.setGasDelaySeconds) sim.setGasDelaySeconds(s); setGasDelayState(s); };
+        // A countdown on the waiting gases, once a second, whether or not the scenario clock runs.
+        const [, setGasTick] = useState(0);
+        const anyGasWaiting = Object.keys(pendingGases).length > 0;
+        useEffect(() => { if (!anyGasWaiting) return; const id = setInterval(() => setGasTick(t => t + 1), 1000); return () => clearInterval(id); }, [anyGasWaiting]);
+        const gasLeft = (type) => {
+            const due = pendingGases[type];
+            if (!Number.isFinite(due)) return null;
+            const s = Math.max(0, Math.ceil((due - Date.now()) / 1000));
+            return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+        };
+        const handleInvClick = (type) => {
+            // A gas still waiting: this press shows it now.
+            if (GAS_TYPES.indexOf(type) !== -1 && pendingGases[type] && sim.requestGas) { sim.requestGas(type); return; }
+            setInvModal(type); setInvCustomText("");
+        };
+        const sendInv = (type, text, image) => { sendResult(type, text, { image: image || null, hideReport: !!image && !invWithReport }); setInvModal(null); };
         // Passing null makes the engine/monitor resolve the scenario's OWN authored finding.
         // The previous "Scenario Default" button sent the literal placeholder string
         // "Abnormal (See scenario)" to the students' screen.
@@ -1048,8 +1071,8 @@
             setInvModal(null);
             const changed = !!(scenario && scenario.invChanged && scenario.invChanged[type]);
             const item = !changed && courseMediaRef.current.find(m => m.type === type);
-            if (item) { showCourseImage(item, invWithReport).then(ok => { if (!ok) revealInvestigation(type, null, { hideReport: !invWithReport }); }); return; }
-            revealInvestigation(type, null, { hideReport: !invWithReport });
+            if (item) { showCourseImage(item, invWithReport).then(ok => { if (!ok) sendResult(type, null, { hideReport: !invWithReport }); }); return; }
+            sendResult(type, null, { hideReport: !invWithReport });
         };
         // What "Scenario finding" will show, so the facilitator can see it before sending.
         const INV = window.INVESTIGATIONS;
@@ -1254,8 +1277,11 @@
                     mistaken for a running scenario. */}
                 <div data-testid="controller-toolbar" data-setup={notStarted ? 'true' : undefined} className={`flex flex-wrap justify-between items-center gap-y-2 p-2 rounded mb-2 border ${notStarted ? 'bg-amber-950/70 border-amber-500 ring-2 ring-amber-400/70' : 'bg-slate-800 border-slate-700'}`}>
                     <div className="flex flex-wrap gap-2 items-center relative z-20">
-                        <Button variant="secondary" ariaLabel="Back" onClick={onBack} className="h-8 px-2 whitespace-nowrap"><Lucide icon="arrow-left"/><span className="max-md:hidden ml-1">Back</span></Button>
+                        <Button variant="secondary" ariaLabel="Back" onClick={onBack} className="h-8 !px-2 whitespace-nowrap"><Lucide icon="arrow-left"/><span className="max-xl:hidden ml-1">Back</span></Button>
                         <Button variant="danger" onClick={confirmFinish} className="h-8 px-2 font-bold whitespace-nowrap"><Lucide icon="square"/> Finish</Button>
+                        <Button variant="outline" onClick={confirmFinishWithFeedback} data-testid="finish-feedback" ariaLabel="End and show feedback on the monitor"
+                                title="End the simulation and show the feedback (objectives, key moments, teaching points) on the patient monitor"
+                                className="h-8 !px-2 font-bold whitespace-nowrap text-red-300 border-red-700/70 hover:border-red-400"><Lucide icon="monitor"/><span className="ml-1 max-xl:hidden">Feedback</span></Button>
                         {hasMarkSheet && <Button variant="outline" onClick={() => setShowMarkSheet(true)} className="h-8 px-2 whitespace-nowrap text-fuchsia-300 border-fuchsia-600/60"><Lucide icon="clipboard-check"/> Mark sheet</Button>}
                         {/* START/PAUSE lives beside the phone obs on small screens. */}
                         {!isRunning ? ( <Button variant="success" onClick={start} className={`h-8 px-4 font-bold max-md:hidden ${notStarted ? 'ring-2 ring-amber-400' : ''}`}><Lucide icon="play"/> START</Button> ) : ( <Button variant="warning" onClick={pause} className="h-8 px-4 max-md:hidden"><Lucide icon="pause"/> PAUSE</Button> )}
@@ -1525,21 +1551,29 @@
                                 {(window.SENSOR_DEFS || []).map(def => {
                                     const on = def.kind === 'poc' ? !!pocReadings[def.poc] : !!sensors[def.id];
                                     const reading = def.kind === 'poc' ? pocReadings[def.poc] : null;
-                                    const label = def.kind === 'poc' && reading
+                                    // A gas waiting on the analyser shows its countdown; a press shows it now.
+                                    const waitLeft = def.kind === 'poc' && def.poc !== 'bm' ? gasLeft(def.poc.toUpperCase()) : null;
+                                    const label = waitLeft
+                                        ? `${def.label}: on monitor in ${waitLeft} \u2014 show now`
+                                        : def.kind === 'poc' && reading
                                         ? `${def.label}: ${def.poc === 'vbg'
                                               ? `pH ${Number.isFinite(reading.value) ? reading.value.toFixed(2) : '--'} / K ${Number.isFinite(reading.value2) ? reading.value2.toFixed(1) : '--'}`
+                                              : def.poc === 'cbg'
+                                              ? `pH ${Number.isFinite(reading.value) ? reading.value.toFixed(2) : '--'} / pCO2 ${Number.isFinite(reading.value2) ? reading.value2.toFixed(1) : '--'}`
                                               : (Number.isFinite(reading.value) ? reading.value.toFixed(1) : '--')} @ ${reading.clock}`
                                         : def.label;
                                     // What a click will DO, spelled out, because a one-way chip is what
                                     // confused the live tester.
-                                    const doesWhat = def.kind === 'poc'
-                                        ? (reading ? 'click to REPEAT the check (fresh, newly timestamped sample)' : 'click to CHECK now (one-off, timestamped)')
+                                    const doesWhat = waitLeft
+                                        ? 'the result is waiting on the analyser: click to SHOW it on the monitor now'
+                                        : def.kind === 'poc'
+                                        ? (reading ? 'click to REPEAT the check (fresh, newly timestamped sample)' : 'click to CHECK now (one-off, timestamped)') + (def.poc !== 'bm' ? '; the printout reaches the monitor after the gas delay (Investigations tab)' : '')
                                         : (on ? 'ATTACHED \u2014 click to DETACH' : 'not attached \u2014 click to ATTACH');
                                     return (
-                                        <button key={def.id} onClick={() => toggleSensor(def.id)}
+                                        <button key={def.id} onClick={() => toggleSensor(def.id)} data-testid={`sensor-${def.id}`}
                                             aria-pressed={def.kind === 'poc' ? undefined : on}
                                             title={`${def.label} \u2014 reveals ${def.reveals}. ${doesWhat}.`}
-                                            className={`px-2 py-1 rounded border text-[10px] font-bold uppercase tracking-wide ${on
+                                            className={`px-2 py-1 rounded border text-[10px] font-bold uppercase tracking-wide ${waitLeft ? 'bg-amber-950/50 border-amber-500 text-amber-200' : on
                                                 ? (def.kind === 'poc' ? 'bg-purple-950/50 border-purple-500 text-purple-200' : 'bg-emerald-950/50 border-emerald-500 text-emerald-200 hover:bg-rose-950/60 hover:border-rose-500 hover:text-rose-200')
                                                 : 'bg-slate-800 border-slate-600 text-slate-300 hover:bg-slate-700'}`}>
                                             {on && def.kind !== 'poc' ? '\u25cf ' : (def.kind === 'poc' ? '' : '\u25cb ')}{label}
@@ -2239,14 +2273,35 @@
                                         <window.InvResults.LiveResults sim={sim} addLogEntry={addLogEntry} />
                                     </Section>
                                 )}
-                                <div className="text-[10px] uppercase tracking-widest text-slate-400 font-bold mb-1">Send a result to the monitor now</div>
+                                <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                                    <div className="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Send a result to the monitor</div>
+                                    {/* How long a blood gas takes to reach the monitor (the analyser's run). */}
+                                    <label className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-slate-400 font-bold">
+                                        Gases arrive
+                                        <select data-testid="gas-delay" value={String(gasDelay)} onChange={e => setGasDelay(Number(e.target.value))}
+                                                className="bg-slate-800 border border-slate-600 rounded px-1 py-0.5 text-[11px] text-slate-200 normal-case tracking-normal">
+                                            <option value="0">at once</option>
+                                            <option value="60">after 1 min</option>
+                                            <option value="120">after 2 min</option>
+                                            <option value="180">after 3 min</option>
+                                        </select>
+                                    </label>
+                                </div>
                                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
-                                    {['ECG', 'VBG', 'ABG', 'X-ray', 'Urine', 'POCUS', 'CT'].map(type => (
-                                        <Button key={type} onClick={() => (type === 'ABG' ? revealInvestigation('ABG') : handleInvClick(type))} title={type === 'ABG' ? 'Sends the arterial gas now. It follows the VBG result above.' : undefined} variant="outline" className="h-14 flex flex-col items-center justify-center gap-1">
-                                            <Lucide icon="activity" className="w-4 h-4 text-sky-400"/>
-                                            <span className="text-xs font-bold">Send {type}</span>
-                                        </Button>
-                                    ))}
+                                    {['ECG', 'VBG', 'ABG', 'CBG', 'X-ray', 'Urine', 'POCUS', 'CT'].map(type => {
+                                        const left = gasLeft(type);
+                                        const name = type === 'CBG' ? 'capillary gas' : type;
+                                        // ABG and the capillary gas go straight off (they follow the VBG result above).
+                                        const direct = type === 'ABG' || type === 'CBG';
+                                        return (
+                                            <Button key={type} data-testid={`send-${type}`} onClick={() => (direct ? sendResult(type) : handleInvClick(type))}
+                                                    title={left ? `Waiting on the analyser (${left} left). Press to show it on the monitor now.` : direct ? `Sends the ${type === 'ABG' ? 'arterial' : 'capillary'} gas, worked out from the patient now. It follows the VBG result above.` : undefined}
+                                                    variant={left ? 'warning' : 'outline'} className="h-14 flex flex-col items-center justify-center gap-1">
+                                                <Lucide icon={left ? 'clock' : 'activity'} className={`w-4 h-4 ${left ? 'text-white' : 'text-sky-400'}`}/>
+                                                <span className="text-xs font-bold">{left ? `Show ${name} now (${left})` : `Send ${name}`}</span>
+                                            </Button>
+                                        );
+                                    })}
                                 </div>
                                 </>
                             ) : activeTab === 'Drugs' ? (
@@ -2365,7 +2420,7 @@
                              
                              <div className="space-y-4 overflow-y-auto flex-grow pr-2">
                                  <div className="grid grid-cols-2 gap-2">
-                                     <Button onClick={()=>{ revealInvestigation(invModal, null, { normal: true, hideReport: !invWithReport }); setInvModal(null); }} variant="secondary" title="A normal result for this patient, with its picture (the 12-lead is drawn from the current rhythm).">Normal</Button>
+                                     <Button onClick={()=>{ sendResult(invModal, null, { normal: true, hideReport: !invWithReport }); setInvModal(null); }} variant="secondary" title="A normal result for this patient, with its picture (the 12-lead is drawn from the current rhythm).">Normal</Button>
                                      <Button onClick={()=>sendScenarioDefault(invModal)} variant="secondary" title="Sends this scenario's own result (shown below).">Scenario Finding</Button>
                                  </div>
                                  {(() => {

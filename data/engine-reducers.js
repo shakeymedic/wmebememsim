@@ -595,7 +595,7 @@
                 // with nothing attached ("NO SENSOR DETECTED"), and the facilitator attaches the
                 // standard set or individual sensors from the controller's Monitoring & access panel.
                 // (Quick Sim used to seed 'Obs' here; it no longer does, by request.)
-                return { ...initialCoreState, runId: action.runId || newRunId(), rhythm: initialRhythm, icp: startICP, isOffline: state.isOffline, syncStatus: state.syncStatus,
+                return { ...initialCoreState, runId: action.runId || newRunId(), rhythm: initialRhythm, icp: startICP, isOffline: state.isOffline, syncStatus: state.syncStatus, sidePicture: !!state.sidePicture,
                     // The joined screens are still joined: keep them, or the badge says "no screens linked" until the next heartbeat.
                     remotePresence: state.remotePresence,
                     showWetflag: action.payload.showWetflag === true, deteriorationMode: detMode0,
@@ -1091,8 +1091,20 @@
                     // The controller's Normal button: the monitor shows a normal result with its picture
                     normal: !!p.normal,
                     // The patient picture shown on the monitor (data/screens/patientstatus.js showPicture)
-                    picture: p.picture && typeof p.picture === 'object' ? p.picture : null } };
+                    picture: p.picture && typeof p.picture === 'object' ? p.picture : null,
+                    // The end-of-run feedback board (data/screens/debrief.js, shown on the monitor after Finish)
+                    feedback: p.feedback && typeof p.feedback === 'object' ? p.feedback : null } };
             }
+            // A gas waiting on the analyser (data/engine.js requestGas): due is a wall-clock time, or
+            // null when it has been released or cancelled. { all: true } clears every one.
+            case 'SET_PENDING_GAS': {
+                const p = action.payload || {};
+                if (p.all) return { ...state, pendingGases: {} };
+                const next = { ...(state.pendingGases || {}) };
+                if (Number.isFinite(p.due)) next[p.type] = p.due; else delete next[p.type];
+                return { ...state, pendingGases: next };
+            }
+            case 'SET_SIDE_PICTURE': return { ...state, sidePicture: !!action.payload };
             case 'CLEAR_POPUP': return { ...state, monitorPopup: { type: null, timestamp: Date.now(), customText: null } };
             case 'SET_MUTED': return { ...state, isMuted: action.payload };
             case 'SET_VOLUME': { const v = Number(action.payload); return Number.isFinite(v) ? { ...state, volume: Math.max(0, Math.min(1.5, v)) } : state; }

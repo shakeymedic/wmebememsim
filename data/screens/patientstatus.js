@@ -207,6 +207,8 @@
             eyesClosed: arrest || paralysed || !!tube || (gcs !== null && gcs <= 8),
             distressed: flags.some(f => /^Distressed/.test(f.text)),
             sex: s.scenario && s.scenario.sex === 'Female' ? 'Female' : 'Male', age,
+            // The patient picture's skin tone and build (chosen in Set up the patient)
+            skin: (s.scenario && s.scenario.skinTone) || '', build: (s.scenario && s.scenario.build) || '',
             injuries, kit
         };
     }
@@ -230,7 +232,7 @@
         const pregnant = a.injuries.some(i => i.kind === 'pregnant');
         // The body: the man, the woman, the pregnant woman, or the child (smaller the younger), from
         // the artwork in images/patient/ (data/screens/bodyart.js).
-        const F = BA ? BA.frame(BA.pick(a.sex, a.age, pregnant)) : null;
+        const F = BA ? BA.frame(BA.pick(a.sex, a.age, pregnant, a.skin, a.build)) : null;
         const g = INJ && F ? INJ.geometry(a.injuries, F) : null;
         const S = INJ ? INJ.Sprite : null;
         const breathing = !a.apnoeic && !a.ventilating && !a.bagging;
@@ -415,7 +417,7 @@
     const pictureOf = (state) => {
         const INJ = window.Injuries, sc = state.scenario || {};
         const injuries = INJ ? INJ.forScenario(sc).map(i => ({ region: i.region, kind: i.kind, side: i.side || null, open: !!i.open })) : [];
-        return { injuries, sex: sc.sex === 'Female' ? 'Female' : 'Male', age: num(sc.patientAge) };
+        return { injuries, sex: sc.sex === 'Female' ? 'Female' : 'Male', age: num(sc.patientAge), tone: sc.skinTone || '', build: sc.build || '' };
     };
     const pictureShown = (state) => !!(state.monitorPopup && state.monitorPopup.type === PICTURE && state.monitorPopup.picture);
     const usePictureOnMonitor = (sim, log) => {
@@ -439,12 +441,58 @@
             {pic.shown ? 'Hide from monitor' : 'Show on monitor'}
         </button>
     );
+    // ---- the picture BESIDE the monitor (Jake, 10 Dec 2026) -----------------------------------
+    // "so people can see what monitoring they have put on": the live picture in a column to the side
+    // of the monitor, on every patient screen showing the monitor, while the facilitator has it on.
+    // The injuries, sex and age ride inside the synced defib object (data/engine-sync.js), so there is
+    // no database-rules change; the kit, colour and breathing come from the monitor's own live state.
+    // Only where there is room: 768 px wide and more than 500 px high (a tablet or a laptop). A phone
+    // keeps its monitor as it is; "Show on monitor" still gives the full-screen picture there.
+    const sidePictureOn = (state) => !!(state && state.defib && state.defib.sidePicture);
+    const useSidePicture = (sim, log) => {
+        const on = !!sim.state.sidePicture;
+        const toggle = () => {
+            sim.dispatch({ type: 'SET_SIDE_PICTURE', payload: !on });
+            log(on ? 'Patient picture taken from beside the monitor (facilitator)' : 'Patient picture shown beside the monitor (facilitator)', 'system');
+        };
+        return { on, toggle };
+    };
+    const SidePictureButton = ({ side, className = '' }) => (
+        <button type="button" onClick={side.toggle} aria-pressed={side.on} data-testid="picture-beside-monitor"
+                title={side.on ? 'Take the patient picture from beside the monitor' : 'Show the live patient picture beside the monitor on tablets and larger screens, so the team can see what is attached (phones keep the monitor as it is)'}
+                className={`flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border ${side.on ? 'bg-sky-900/50 border-sky-400 text-sky-100' : 'border-sky-600 text-sky-300 hover:bg-sky-900/40'} ${className}`}>
+            {side.on ? 'Beside monitor: on' : 'Beside monitor'}
+        </button>
+    );
+    const SidePicture = ({ state }) => {
+        if (!sidePictureOn(state)) return null;
+        const p = state.defib.sidePicture;
+        const injuries = Array.isArray(p.injuries) ? p.injuries : Object.values(p.injuries || {});
+        const a = assess({ ...state, scenario: { ...(state.scenario || {}), sex: p.sex, patientAge: p.age, skinTone: p.tone || '', build: p.build || '', injuries } });
+        const row = (label, value) => (
+            <div className="flex gap-2 min-w-0"><dt className="flex-none w-[5.5rem] text-slate-400 uppercase text-[0.7em] tracking-wider font-bold pt-[0.2em]">{label}</dt><dd className="min-w-0 text-slate-100">{value}</dd></div>
+        );
+        return (
+            <aside data-testid="monitor-side-picture" aria-label="The patient"
+                   className={`hidden [@media(min-width:768px)_and_(min-height:501px)]:flex flex-col flex-none w-[28vw] max-w-[440px] min-w-[230px] h-full bg-slate-950 border-l border-slate-800 p-2 gap-2 overflow-hidden`}>
+                <div className="text-slate-300 text-xs lg:text-sm font-bold uppercase tracking-widest text-center">The patient</div>
+                <PatientFigure a={a} className="flex-1 min-h-0 w-full" />
+                <dl className="flex-none space-y-1 text-xs lg:text-sm xl:text-base leading-snug" data-testid="side-picture-kit">
+                    {row('Monitoring', a.monitors.length ? a.monitors.join(', ') : 'none attached')}
+                    {row('Access', a.access.length ? a.access.join(', ') : 'none')}
+                    {a.airway && row('Airway', a.airway)}
+                    {a.other.length > 0 && row('Other', a.other.join(', '))}
+                </dl>
+            </aside>
+        );
+    };
+
     // The monitor's side (data/screens/monitor.js MonitorContainer): the picture over the whole screen.
     const MonitorPicture = ({ state }) => {
         if (!pictureShown(state)) return null;
         const p = state.monitorPopup.picture;
         const injuries = Array.isArray(p.injuries) ? p.injuries : Object.values(p.injuries || {});
-        const a = assess({ ...state, scenario: { ...(state.scenario || {}), sex: p.sex, patientAge: p.age, injuries } });
+        const a = assess({ ...state, scenario: { ...(state.scenario || {}), sex: p.sex, patientAge: p.age, skinTone: p.tone || '', build: p.build || '', injuries } });
         return (
             <div className="absolute inset-0 z-[80] bg-slate-950 flex flex-col items-center justify-center p-3 animate-fadeIn" data-testid="monitor-picture">
                 <div className="text-slate-300 text-sm md:text-lg font-bold uppercase tracking-widest mb-2">The patient</div>
@@ -471,6 +519,7 @@
         const INJ = window.Injuries, state = sim.state;
         const log = addLogEntry || sim.addLogEntry;
         const pic = usePictureOnMonitor(sim, log);
+        const side = useSidePicture(sim, log);
         if (!state.scenario) return null;
         const a = assess(state);
         const setInjuries = (next) => {
@@ -481,6 +530,18 @@
             log(`Set-up: injuries ${now.length ? now.join(', ') : 'none'}`, 'system');
         };
         const kit = (key) => sim.setUpIntervention ? sim.setUpIntervention(key) : sim.applyIntervention(key);
+        // Skin tone and build of the picture, kept on the scenario like the injuries.
+        const BA = window.BodyArt;
+        const setLook = (field, value) => {
+            const sc = { ...state.scenario };
+            if (value) sc[field] = value; else delete sc[field];
+            sim.dispatch({ type: 'UPDATE_SCENARIO', payload: sc });
+            const label = field === 'skinTone' ? `skin tone ${((BA && BA.TONES.find(t => t[0] === value)) || ['', 'White'])[1]}` : `build ${value === 'bariatric' ? 'bariatric' : 'average'}`;
+            log(`Set-up: patient picture ${label}`, 'system');
+        };
+        const ageN = num(state.scenario.patientAge);
+        const isChildPic = ageN !== null && ageN < 12;
+        const isPregnantPic = !!(INJ && INJ.forScenario(state.scenario).some(i => i.kind === 'pregnant'));
         return (
             <Modal fixed label="Set up the patient" onClose={onClose}>
                 <div className="bg-slate-800 p-4 rounded-lg border border-slate-600 w-full max-w-4xl shadow-2xl max-h-[92vh] overflow-y-auto" data-testid="patient-setup">
@@ -495,6 +556,22 @@
                         <div className="flex-none flex flex-col items-center gap-2">
                             <PatientFigure a={a} className="w-56 h-64 bg-slate-950/70 rounded-lg" />
                             <PictureButton pic={pic} className="text-xs px-3 py-1" />
+                            <SidePictureButton side={side} className="text-xs px-3 py-1" />
+                            {/* The picture's skin tone and build (Jake, 10 Dec 2026) */}
+                            <div className="w-56 grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1 text-[11px] text-slate-300" data-testid="picture-look">
+                                <label htmlFor="ps-tone" className="font-bold uppercase text-[10px] text-slate-400">Skin tone</label>
+                                <select id="ps-tone" value={state.scenario.skinTone || ''} onChange={e => setLook('skinTone', e.target.value)}
+                                        className="bg-slate-900 border border-slate-600 rounded px-1 py-0.5 text-[11px] text-slate-200">
+                                    {(BA ? BA.TONES : [['', 'White']]).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                                </select>
+                                <label htmlFor="ps-build" className="font-bold uppercase text-[10px] text-slate-400">Build</label>
+                                <select id="ps-build" value={state.scenario.build || ''} onChange={e => setLook('build', e.target.value)}
+                                        disabled={isChildPic || isPregnantPic} title={isChildPic ? 'Children have one build' : isPregnantPic ? 'The pregnant body has one build' : undefined}
+                                        className="bg-slate-900 border border-slate-600 rounded px-1 py-0.5 text-[11px] text-slate-200 disabled:opacity-50">
+                                    <option value="">Average</option>
+                                    <option value="bariatric">Bariatric</option>
+                                </select>
+                            </div>
                         </div>
                         <div className="min-w-0 flex-1 flex flex-col">
                             <h4 className="text-xs font-bold uppercase text-slate-300 mb-1">Injuries</h4>
@@ -550,6 +627,7 @@
         const toggle = () => { const n = !collapsed; setCollapsed(n); try { localStorage.setItem('wmebem_status_collapsed', n ? '1' : '0'); } catch (e) {} };
         const log = addLogEntry || sim.addLogEntry;
         const pic = usePictureOnMonitor(sim, log);
+        const side = useSidePicture(sim, log);
         const [showSetup, setShowSetup] = useState(false);
         const notStarted = !state.isRunning && !state.isFinished && (state.pausedAt === null || state.pausedAt === undefined);
         const model = a.model;
@@ -639,6 +717,9 @@
                         <button type="button" onClick={() => setShowSetup(true)} aria-label="Set up the patient" className="flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border border-amber-400 bg-amber-700 text-white hover:bg-amber-600">Set up patient</button>
                     )}
                     {state.scenario && <PictureButton pic={pic} />}
+                    {/* Only in the full strip: in the one-line strip it wrapped the row on a 1024 px laptop and
+                        pushed ARREST/CPR below the fold. Also in Set up the patient. */}
+                    {state.scenario && !collapsed && <SidePictureButton side={side} />}
                     <button type="button" onClick={toggle} aria-expanded={!collapsed} title={collapsed ? 'Show the patient figure and details' : 'Make this strip one line'} className="flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border border-slate-600 text-slate-300 hover:bg-slate-700">
                         {collapsed ? 'More' : 'Less'}
                     </button>
@@ -706,5 +787,5 @@
         );
     };
 
-    window.PatientStatus = { assess, limitsFor, PatientFigure, PatientStatusPanel, PatientSetup, MonitorPicture, usePictureOnMonitor, PictureButton };
+    window.PatientStatus = { assess, limitsFor, PatientFigure, PatientStatusPanel, PatientSetup, MonitorPicture, usePictureOnMonitor, PictureButton, pictureOf, SidePicture, sidePictureOn };
 })();

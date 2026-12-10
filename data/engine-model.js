@@ -76,6 +76,8 @@
         // no physiology), so the event log and the obs graph have real times in every mode.
         time: 0, sessionTime: 0, cycleTimer: 0, isRunning: false, rhythm: "Sinus Rhythm",
         monitorTimer: { visible: false, active: false, time: 0 },
+        // Gases waiting on the analyser (requestGas, data/engine.js): { VBG: dueAtMs, ... }. Controller only.
+        pendingGases: {},
         flash: null, activeInterventions: new Set(), interventionCounts: {},
         activeDurations: {}, isMuted: false,
         // Patient-screen volume set on the controller: 1 is normal, 0 silent, up to 1.5 for a noisy room.
@@ -132,6 +134,8 @@
         // (data/screens/screenspanel.js). { view, at }; null = nothing asked yet. A device that is
         // in the room stays loaded behind the front view, so the ventilator keeps ventilating.
         screenFront: null,
+        // The patient picture beside the monitor on the patient screens (Jake, 10 Dec 2026). Kept across scenarios.
+        sidePicture: false,
         vent: null,
         // The facilitator's switch: true = a ventilating transport ventilator drives SpO2, RR and ETCO2
         // (and nudges HR and BP); false = the facilitator sets the obs by hand.
@@ -315,7 +319,8 @@
         { id: 'art',   key: 'ArtLine',  label: 'Arterial line',   reveals: 'continuous ABP',        kind: 'continuous' },
         { id: 'iv',    key: 'IV Access', label: 'IV / IO access', reveals: 'route for drugs',       kind: 'access' },
         { id: 'bm',    key: 'CheckGlucose', label: 'POC glucose', reveals: 'glucose (one-off)',     kind: 'poc', poc: 'bm' },
-        { id: 'vbg',   key: 'CheckVBG', label: 'POC VBG',         reveals: 'pH + K+ (one-off)',     kind: 'poc', poc: 'vbg' }
+        { id: 'vbg',   key: 'CheckVBG', label: 'POC VBG',         reveals: 'pH + K+ (one-off)',     kind: 'poc', poc: 'vbg' },
+        { id: 'cbg',   key: 'CheckCBG', label: 'POC capillary gas', reveals: 'pH + pCO2 (one-off)', kind: 'poc', poc: 'cbg' }
     ];
     // Attaching everything = 'Obs' plus the individual continuous keys, so the monitor is fully
     // populated in a single action.

@@ -50,6 +50,7 @@
     const GasPrintout = ({ gas }) => {
         const g = gas || {};
         const arterial = g.sample === 'Arterial';
+        const capillary = g.sample === 'Capillary';
         const when = new Date(Number(g.takenAt) || Date.now());
         const stamp = `${pad2(when.getDate())}/${pad2(when.getMonth() + 1)}/${when.getFullYear()} ${pad2(when.getHours())}:${pad2(when.getMinutes())}`;
         const fio2 = Number(g.fio2);
@@ -67,7 +68,7 @@
         const anyCalc = shown.some(r => r.calc);
         return (
             <div className="bg-[#fbfbf8] text-neutral-900 rounded-sm shadow-[0_2px_10px_rgba(0,0,0,0.5)] px-3 sm:px-4 pt-3 pb-3 font-sans text-[13px] min-[400px]:text-[14px] sm:text-base leading-snug max-h-[76vh] overflow-y-auto overflow-x-auto"
-                 data-testid="vbg-grid" role="group" aria-label={`${arterial ? 'Arterial' : 'Venous'} blood gas printout`}>
+                 data-testid="vbg-grid" role="group" aria-label={`${arterial ? 'Arterial' : capillary ? 'Capillary' : 'Venous'} blood gas printout`}>
                 <div className="border-b border-neutral-800 pb-2 mb-1.5">
                     <div className="flex justify-between items-baseline gap-2">
                         <span className="font-semibold tracking-wide">Blood gas report</span>
@@ -76,7 +77,7 @@
                     <div className="grid grid-cols-[auto_1fr] gap-x-3 text-[0.85em] mt-1">
                         <span>Patient ID</span><span className="font-mono">{g.patientId || 'SIM-0001'}</span>
                         <span>Sample type</span>
-                        <span data-testid="gas-sample" className="flex flex-wrap gap-x-2"><span className="whitespace-nowrap">{box(!arterial)}Venous</span><span className="whitespace-nowrap">{box(arterial)}Arterial</span><span className="whitespace-nowrap">{box(false)}Capillary</span></span>
+                        <span data-testid="gas-sample" className="flex flex-wrap gap-x-2"><span className="whitespace-nowrap">{box(!arterial && !capillary)}Venous</span><span className="whitespace-nowrap">{box(arterial)}Arterial</span><span className="whitespace-nowrap">{box(capillary)}Capillary</span></span>
                         <span>T</span><span className="tabular-nums">{Number.isFinite(temp) && temp > 0 ? temp.toFixed(1) : '37.0'} °C</span>
                         <span>FO<sub>2</sub>(I)</span><span className="tabular-nums" data-testid="gas-fio2">{Number.isFinite(fio2) && fio2 > 0 ? fio2.toFixed(2) : '–'}</span>
                     </div>
@@ -108,6 +109,83 @@
                     <span>{'↑ ↓'}</span><span>Outside reference range</span>
                     <span>{'↑↑ ↓↓'}</span><span>Outside critical range</span>
                     {anyCalc && <><span className="italic">c</span><span>Calculated value</span></>}
+                    {capillary && shown.some(r => r.k === 'pO2') && <><span>{'pO₂'}</span><span data-testid="gas-capillary-note">Capillary pO{'₂'} under-reads arterial oxygenation: use SpO{'₂'}, not this value.</span></>}
+                </div>
+            </div>
+        );
+    };
+
+    // =========================================================================================
+    // THE FEEDBACK BOARD (Jake, 10 Dec 2026): after Finish, when the facilitator chooses to show it
+    // (data/screens/debrief.js), the patient monitor shows the run's feedback for the team: the
+    // objectives with what was missing, the score, the key moments and the teaching points. Large
+    // type for a room screen; it scrolls on a phone. Nothing assessor-only is sent to it.
+    // =========================================================================================
+    const asList = (v) => Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.keys(v).sort((a, b) => Number(a) - Number(b)).map(k => v[k]) : []);
+    const FeedbackBoard = ({ fb, onRestart }) => {
+        const { Lucide } = window;
+        const objectives = asList(fb.objectives), moments = asList(fb.moments), points = asList(fb.points);
+        const mark = { met: ['\u2713', 'text-emerald-400', 'Met'], partial: ['\u25D0', 'text-amber-400', 'Partly done'], none: ['\u2715', 'text-red-400', 'Not done'] };
+        const card = 'bg-slate-900 border border-slate-700 rounded-lg p-3 md:p-4 min-w-0';
+        return (
+            <div className="h-full w-full bg-black text-white overflow-y-auto p-3 md:p-6 animate-fadeIn" data-testid="monitor-feedback" role="region" aria-label="Simulation feedback">
+                <div className="max-w-6xl mx-auto">
+                    <div className="flex flex-wrap items-end justify-between gap-3 mb-3 md:mb-5 border-b border-slate-700 pb-3">
+                        <div className="min-w-0">
+                            <div className="text-xs md:text-sm uppercase tracking-widest text-emerald-400 font-bold flex items-center gap-2"><Lucide icon="check-circle" className="w-4 h-4" /> Simulation complete: feedback</div>
+                            <h1 className="text-2xl md:text-4xl font-bold leading-tight break-words" data-testid="feedback-title">{fb.title || 'Simulation'}</h1>
+                        </div>
+                        <div className="flex gap-4 md:gap-8 text-right">
+                            {fb.score !== null && fb.score !== undefined && (
+                                <div><div className="text-[10px] md:text-xs uppercase tracking-widest text-slate-400 font-bold">Objectives met</div>
+                                    <div className="text-2xl md:text-4xl font-bold text-sky-300 tabular-nums" data-testid="feedback-score">{fb.met} / {fb.total}</div>
+                                    {Number(fb.partial) > 0 && <div className="text-xs md:text-sm text-amber-300">+ {fb.partial} partly done</div>}</div>
+                            )}
+                            {Number(fb.shocks) > 0 && <div><div className="text-[10px] md:text-xs uppercase tracking-widest text-slate-400 font-bold">Shocks</div><div className="text-2xl md:text-4xl font-bold tabular-nums">{fb.shocks}</div></div>}
+                            <div><div className="text-[10px] md:text-xs uppercase tracking-widest text-slate-400 font-bold">Duration</div><div className="text-2xl md:text-4xl font-bold tabular-nums">{fb.duration}</div></div>
+                        </div>
+                    </div>
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-4">
+                        {objectives.length > 0 && (
+                            <section className={card} data-testid="feedback-objectives">
+                                <h2 className="text-sm md:text-lg font-bold uppercase tracking-wider text-violet-300 mb-2">Learning objectives</h2>
+                                <ul className="space-y-2">
+                                    {objectives.map((o, i) => { const m = mark[o.status] || mark.none; return (
+                                        <li key={i} className="flex gap-2 text-base md:text-xl leading-snug">
+                                            <span className={`flex-none w-7 text-center font-bold text-xl md:text-2xl leading-none ${m[1]}`} aria-label={m[2]} title={m[2]}>{m[0]}</span>
+                                            <span className="min-w-0">{o.text}{o.status !== 'met' && o.missing ? <span className="block text-sm md:text-base text-slate-400">Not done: {o.missing}</span> : null}</span>
+                                        </li>); })}
+                                </ul>
+                            </section>
+                        )}
+                        <div className="space-y-3 md:space-y-4 min-w-0">
+                            {points.length > 0 && (
+                                <section className={card} data-testid="feedback-points">
+                                    <h2 className="text-sm md:text-lg font-bold uppercase tracking-wider text-amber-300 mb-2">Teaching points</h2>
+                                    <ul className="space-y-1.5">
+                                        {points.map((p, i) => (
+                                            <li key={i} className="text-base md:text-xl leading-snug"><span className="font-mono text-slate-400 mr-2 text-sm md:text-base">{p.t}</span>{p.what}{p.missing ? <span className="text-slate-300">: without {p.missing}</span> : null}</li>
+                                        ))}
+                                    </ul>
+                                </section>
+                            )}
+                            <section className={card} data-testid="feedback-moments">
+                                <h2 className="text-sm md:text-lg font-bold uppercase tracking-wider text-sky-300 mb-2">Key moments</h2>
+                                {moments.length ? (
+                                    <ol className="space-y-1">
+                                        {moments.map((m, i) => (
+                                            <li key={i} className={`flex gap-2 text-sm md:text-lg leading-snug ${m.rhythm ? 'text-red-300' : 'text-slate-100'}`}>
+                                                <span className="flex-none font-mono text-slate-400 w-12 md:w-16">{m.t}</span><span className="min-w-0">{m.msg}</span>
+                                            </li>
+                                        ))}
+                                        {Number(fb.more) > 0 && <li className="text-xs md:text-sm text-slate-400 pl-14 md:pl-[4.5rem]">({fb.more} more in the facilitator's log)</li>}
+                                    </ol>
+                                ) : <div className="text-slate-400">No team actions were recorded.</div>}
+                            </section>
+                        </div>
+                    </div>
+                    <p className="mt-4 text-center text-xs md:text-sm text-slate-400">Talk it through with your facilitator. The full debrief and report are on the controller.</p>
+                    <div className="text-center"><FinishedActions onRestart={onRestart} /></div>
                 </div>
             </div>
         );
@@ -574,7 +652,9 @@
                 const type = monitorPopup.type;
                 // The patient picture is drawn over the whole screen by MonitorContainer, not as a result card.
                 if (type === 'Patient picture') { setInvToast(null); setViewImage(null); return; }
-                let title = type;
+                // The end-of-run feedback board is drawn by the finished screen below, not as a result card.
+                if (type === 'Feedback') { setInvToast(null); setViewImage(null); return; }
+                let title = type === 'CBG' ? 'Capillary gas' : type;
                 let content = "No findings recorded.";
 
                 const ct = monitorPopup.customText;
@@ -656,7 +736,11 @@
         // ASSESSOR-ONLY BOUNDARY (Wave 3 / B4). This card is PATIENT-FACING. It deliberately shows
         // no outcome, no diagnosis, no score, no rhythm and no conversion history — exactly like the
         // rest of the monitor, which never receives rhythmEvent/lastConversion at all. It says only
-        // that the session has ended and to turn to the facilitator for the debrief.
+        // that the session has ended and to turn to the facilitator for the debrief. The one exception is
+        // the feedback board, which the facilitator chooses to show (data/screens/debrief.js).
+        if (state.isFinished && monitorPopup && monitorPopup.type === 'Feedback' && monitorPopup.feedback) {
+            return <FeedbackBoard fb={monitorPopup.feedback} onRestart={onRestart} />;
+        }
         if (state.isFinished) {
             return (
                 <div className="h-full w-full bg-black text-white flex items-center justify-center p-6" role="status" aria-live="polite">
@@ -1114,7 +1198,16 @@
         return (
             <div className="h-full w-full relative">
                 {parts.includes('monitor')
-                    ? <MonitorScreen key="monitor" sim={sim} sessionID={sessionID} parts={parts} onShows={setShows} onHost={setHost} onRestart={() => setRestarted(true)} />
+                    ? (
+                        // The patient picture beside the monitor, when the facilitator has it on
+                        // (data/screens/patientstatus.js SidePicture; hidden on phones by its own media rule).
+                        <div className="h-full w-full flex">
+                            <div className="flex-1 min-w-0 h-full relative">
+                                <MonitorScreen key="monitor" sim={sim} sessionID={sessionID} parts={parts} onShows={setShows} onHost={setHost} onRestart={() => setRestarted(true)} />
+                            </div>
+                            {showsNow === 'monitor' && !sim.state.isFinished && window.PatientStatus && window.PatientStatus.SidePicture && <window.PatientStatus.SidePicture state={sim.state} />}
+                        </div>
+                    )
                     : <DeviceScreen key="devices" sim={sim} sessionID={sessionID} parts={parts} onShows={setShows} onHost={setHost} onRestart={() => setRestarted(true)} />}
                 {['defib', 'vent'].map(k => host.includes(k) && parts.includes(k) && !sim.state.isFinished
                     ? <DeviceLayer key={k} kind={k} sessionID={sessionID} shown={showsNow === k} /> : null)}

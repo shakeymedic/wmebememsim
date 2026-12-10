@@ -387,6 +387,20 @@ window.liveAbg = (scenario, vitals, activeInterventions, timeSeconds, fio2) => {
     return a;
 };
 
+// THE CAPILLARY GAS (Jake, 10 Dec 2026). An arterialised capillary sample (earlobe in adults; heel
+// or finger in children). UK practice uses it for pH and pCO2, which track the arterial values
+// closely, so those (and the bicarbonate) are the arterial ones (window.liveAbg). The capillary pO2
+// under-reads the arterial pO2 (the BTS oxygen guideline gives about 0.5 to 1 kPa from the earlobe;
+// heel samples in children are less reliable still), so it is printed 1 kPa below the arterial
+// value with no reference range, and the printout says it is not to be used for oxygenation.
+// Lactate, glucose and electrolytes are carried through from the same gas.
+window.liveCbg = (scenario, vitals, activeInterventions, timeSeconds, fio2) => {
+    const a = window.liveAbg(scenario, vitals, activeInterventions, timeSeconds, fio2);
+    const c = Object.assign({}, a);
+    if (Number.isFinite(a.pO2)) c.pO2 = Math.round(Math.max(2, a.pO2 - 1.0) * 10) / 10;
+    return c;
+};
+
 window.generateUrine = (type = "normal") => {
     const base = { leuks: "-", nitrites: "-", blood: "-", ketones: "-", protein: "-", glucose: "-", bhcg: "Negative" };
     if(type === "uti") return { ...base, leuks: "+++", nitrites: "+" };

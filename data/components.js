@@ -116,7 +116,7 @@
     // `type` is threaded through so a Button can be a real form submit control (the
     // account sign-in form). Default stays 'button' so no existing Button inside a form can
     // accidentally start submitting.
-    const Button = ({ children, onClick, variant = 'primary', className = '', disabled = false, size = 'md', href = null, target = null, ariaLabel = null, type = 'button' }) => {
+    const Button = ({ children, onClick, variant = 'primary', className = '', disabled = false, size = 'md', href = null, target = null, ariaLabel = null, type = 'button', title = undefined, 'data-testid': testId = undefined }) => {
         const baseClass = "rounded font-bold transition-all active:scale-95 flex items-center justify-center gap-1.5";
         const variants = {
             primary: "bg-sky-700 hover:bg-sky-600 text-white shadow-lg shadow-sky-900/50 border border-sky-500",
@@ -156,6 +156,8 @@
                 disabled={disabled}
                 className={classes}
                 aria-label={ariaLabel || undefined}
+                title={title}
+                data-testid={testId}
             >
                 {children}
             </button>

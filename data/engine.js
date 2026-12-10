@@ -670,6 +670,11 @@
                 return;
             }
 
+            // A point-of-care gas still waiting on the analyser: pressing it again releases the result
+            // to the monitor now, rather than taking a second sample (requestGas, below).
+            const POC_GAS = { CheckVBG: 'VBG', CheckCBG: 'CBG' };
+            if (POC_GAS[key] && isGasWaiting(POC_GAS[key])) { requestGas(POC_GAS[key]); return; }
+
             if (key === 'ToggleETCO2') { dispatch({ type: 'TOGGLE_ETCO2' }); addLogEntry(cur.etco2Enabled ? 'ETCO2 Disconnected' : 'ETCO2 Connected', 'action'); return; }
 
             const action = INTERVENTIONS[key];
@@ -696,19 +701,26 @@
             // as it is right now, timestamped, and then stop tracking. Repeating the check takes a
             // fresh sample. (A continuous sensor, by contrast, keeps updating.) Fully permissive: a
             // VBG with no IV access has already raised its amber flag above and still proceeds.
-            if (key === 'CheckGlucose' || key === 'CheckVBG') {
+            if (key === 'CheckGlucose' || key === 'CheckVBG' || key === 'CheckCBG') {
                 const v = cur.vitals || {};
                 const clock = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
                 if (key === 'CheckGlucose') {
                     dispatch({ type: 'RECORD_POC', payload: { key: 'bm', value: Number.isFinite(v.bm) ? v.bm : null, at: cur.time, clock } });
                     addLogEntry(`Capillary glucose ${Number.isFinite(v.bm) ? v.bm.toFixed(1) : '--'} mmol/L (POC, ${clock}).`, 'action');
-                } else {
+                } else if (key === 'CheckVBG') {
                     // The VBG reports pH and potassium at the moment the sample was taken: the same
                     // gas the monitor's VBG button gives (window.liveVbg).
                     const gas = window.liveVbg ? window.liveVbg(cur.scenario, v, cur.activeInterventions, cur.time) : { pH: v.ph, K: v.k };
                     dispatch({ type: 'RECORD_POC', payload: { key: 'vbg', value: Number.isFinite(gas.pH) ? gas.pH : null, value2: Number.isFinite(gas.K) ? gas.K : null, at: cur.time, clock } });
                     addLogEntry(`VBG: pH ${Number.isFinite(gas.pH) ? gas.pH.toFixed(2) : '--'}, K+ ${Number.isFinite(gas.K) ? gas.K.toFixed(1) : '--'} mmol/L (POC, ${clock}).`, 'action');
+                } else {
+                    // The capillary gas: pH and pCO2 are what it is used for (window.liveCbg).
+                    const gas = buildGas('CBG') || {};
+                    dispatch({ type: 'RECORD_POC', payload: { key: 'cbg', value: Number.isFinite(gas.pH) ? gas.pH : null, value2: Number.isFinite(gas.pCO2) ? gas.pCO2 : null, at: cur.time, clock } });
+                    addLogEntry(`Capillary gas: pH ${Number.isFinite(gas.pH) ? gas.pH.toFixed(2) : '--'}, pCO2 ${Number.isFinite(gas.pCO2) ? gas.pCO2.toFixed(1) : '--'} kPa (POC, ${clock}).`, 'action');
                 }
+                // The full printout goes to the patient monitor once the analyser has run (requestGas).
+                if (key !== 'CheckGlucose') requestGas(key === 'CheckVBG' ? 'VBG' : 'CBG');
                 // Execution deliberately CONTINUES into the normal intervention path below, so the
                 // check is counted and logged by exactly the same machinery as everything else.
             }
@@ -1457,6 +1469,46 @@
             notStarted, simTimeout, state, stateRef, triggerArrest, triggerROSC
         });
 
+        // The three blood gases. Each is worked out from the patient as they are at the moment the
+        // sample is taken (buildGas), so a gas released later still shows the values it was taken at.
+        const GAS_TYPES = ['VBG', 'ABG', 'CBG'];
+        const buildGas = (type, opts = {}) => {
+            const cur = stateRef.current;
+            if (!(cur.scenario && window.calculateDynamicVbg)) return null;
+            // window.liveVbg (data/generators.js) does exactly that, then reports the
+            // patient's own modelled pH and K+ in the gas (they are not shown as obs). The ABG
+            // is derived from the same gas (window.liveAbg).
+            // Pass the structured object — monitor.js will detect and render the printout,
+            // with what the analyser prints at the top: the sample type, when it was run, and
+            // the inspired oxygen (the ventilator's setting when one is breathing for the
+            // patient; room air when no oxygen is on; otherwise not entered).
+            const vd = window.VENT_ENGINE && window.VENT_ENGINE.driverFor ? window.VENT_ENGINE.driverFor(cur) : null;
+            const ventO2 = vd ? (Number(vd.phys && vd.phys.fio2) || (Number(vd.o2) > 0 ? Number(vd.o2) / 100 : null)) : null;
+            const OXYGEN = ['Oxygen', 'Preoxygenation', 'ApnoeicOxygenation', 'Bagging', 'NIV', 'CPAP', 'RSI', 'i-gel'];
+            const onOxygen = OXYGEN.some(k => cur.activeInterventions && cur.activeInterventions.has && cur.activeInterventions.has(k));
+            const sid = String((cur.scenario && (cur.scenario.id || cur.scenario.title || cur.scenario.patientName)) || 'SIM');
+            let h = 0; for (let i = 0; i < sid.length; i++) h = (h * 31 + sid.charCodeAt(i)) % 9000;
+            const fio2 = ventO2 ? Math.min(1, Math.max(0.21, ventO2)) : (onOxygen ? null : 0.21);
+            // The ABG's pO2 needs an FiO2 even when none is printed: on oxygen without a
+            // ventilator, take about 0.6 (a high-flow mask; NIV, CPAP and a bag are similar).
+            // opts.normal (the controller's Normal button): a normal gas for this patient, with
+            // the live oxygenation but none of the scenario's derangement.
+            const normal = !!(opts && opts.normal);
+            const gScen = normal ? Object.assign({}, cur.scenario, { vbg: window.generateVbg ? window.generateVbg('normal') : null }) : cur.scenario;
+            const gVitals = normal ? Object.assign({}, cur.vitals, { ph: 7.4, k: 4.2, bm: cur.scenario.quickSim ? cur.vitals.bm : null }) : cur.vitals;
+            const gAi = normal ? new Set() : cur.activeInterventions;
+            // CBG (capillary): window.liveCbg, arterialised values (see data/generators.js).
+            const dynamic = type === 'ABG'
+                ? window.liveAbg(gScen, gVitals, gAi, normal ? 0 : cur.time, fio2 || (onOxygen ? 0.6 : 0.21))
+                : type === 'CBG'
+                    ? window.liveCbg(gScen, gVitals, gAi, normal ? 0 : cur.time, fio2 || (onOxygen ? 0.6 : 0.21))
+                    : window.liveVbg(gScen, gVitals, gAi, normal ? 0 : cur.time);
+            return { __vbg: true, ...dynamic, sample: type === 'ABG' ? 'Arterial' : type === 'CBG' ? 'Capillary' : 'Venous', takenAt: Date.now(),
+                temp: 37.0,   // run at 37 °C, as an ED gas is unless the patient's temperature is entered
+                fio2,
+                patientId: 'SIM-' + String(1000 + h) };
+        };
+
         // `opts.image` is an image key from data/investigations.js; `opts.hideReport` shows the image
         // without its written report (the team interprets it). With no custom text, the monitor
         // shows the scenario's own result and its image.
@@ -1476,44 +1528,69 @@
                 // scenario.investigations.vbg  >  generateVbg('normal'). calculateDynamicVbg then
                 // applies TIME/TREATMENT DELTAS on top of that baseline; every key it does not
                 // model (pO2, Na, Ca) is carried through from the authored block untouched.
-                if ((type === 'VBG' || type === 'ABG') && !customText && cur.scenario && window.calculateDynamicVbg) {
-                    // window.liveVbg (data/generators.js) does exactly that, then reports the
-                    // patient's own modelled pH and K+ in the gas (they are not shown as obs). The ABG
-                    // is derived from the same gas (window.liveAbg).
-                    // Pass the structured object — monitor.js will detect and render the printout,
-                    // with what the analyser prints at the top: the sample type, when it was run, and
-                    // the inspired oxygen (the ventilator's setting when one is breathing for the
-                    // patient; room air when no oxygen is on; otherwise not entered).
-                    const vd = window.VENT_ENGINE && window.VENT_ENGINE.driverFor ? window.VENT_ENGINE.driverFor(cur) : null;
-                    const ventO2 = vd ? (Number(vd.phys && vd.phys.fio2) || (Number(vd.o2) > 0 ? Number(vd.o2) / 100 : null)) : null;
-                    const OXYGEN = ['Oxygen', 'Preoxygenation', 'ApnoeicOxygenation', 'Bagging', 'NIV', 'CPAP', 'RSI', 'i-gel'];
-                    const onOxygen = OXYGEN.some(k => cur.activeInterventions && cur.activeInterventions.has && cur.activeInterventions.has(k));
-                    const sid = String((cur.scenario && (cur.scenario.id || cur.scenario.title || cur.scenario.patientName)) || 'SIM');
-                    let h = 0; for (let i = 0; i < sid.length; i++) h = (h * 31 + sid.charCodeAt(i)) % 9000;
-                    const fio2 = ventO2 ? Math.min(1, Math.max(0.21, ventO2)) : (onOxygen ? null : 0.21);
-                    // The ABG's pO2 needs an FiO2 even when none is printed: on oxygen without a
-                    // ventilator, take about 0.6 (a high-flow mask; NIV, CPAP and a bag are similar).
-                    // opts.normal (the controller's Normal button): a normal gas for this patient, with
-                    // the live oxygenation but none of the scenario's derangement.
-                    const normal = !!(opts && opts.normal);
-                    const gScen = normal ? Object.assign({}, cur.scenario, { vbg: window.generateVbg ? window.generateVbg('normal') : null }) : cur.scenario;
-                    const gVitals = normal ? Object.assign({}, cur.vitals, { ph: 7.4, k: 4.2, bm: cur.scenario.quickSim ? cur.vitals.bm : null }) : cur.vitals;
-                    const gAi = normal ? new Set() : cur.activeInterventions;
-                    const dynamic = type === 'ABG'
-                        ? window.liveAbg(gScen, gVitals, gAi, normal ? 0 : cur.time, fio2 || (onOxygen ? 0.6 : 0.21))
-                        : window.liveVbg(gScen, gVitals, gAi, normal ? 0 : cur.time);
-                    finalCustomText = { __vbg: true, ...dynamic, sample: type === 'ABG' ? 'Arterial' : 'Venous', takenAt: Date.now(),
-                        temp: 37.0,   // run at 37 °C, as an ED gas is unless the patient's temperature is entered
-                        fio2,
-                        patientId: 'SIM-' + String(1000 + h) };
+                if (GAS_TYPES.indexOf(type) !== -1 && !customText) {
+                    const g = buildGas(type, opts);
+                    if (g) finalCustomText = g;
                 }
 
                 dispatch({ type: 'REVEAL_INVESTIGATION', payload: type });
                 dispatch({ type: 'TRIGGER_POPUP', payload: { type, customText: finalCustomText, image: (opts && opts.image) || null, hideReport: !!(opts && opts.hideReport), normal: !!(opts && opts.normal) } });
-                addLogEntry(`${type} Result Available`, 'success');
+                addLogEntry(`${type === 'CBG' ? 'Capillary gas' : type} Result Available`, 'success');
             }, 100);
         };
         const clearInvestigation = () => { dispatch({ type: 'CLEAR_POPUP' }); };
+
+        // TIMED GAS RESULTS (Jake, 10 Dec 2026: "make it show up on the monitor after 2 minutes, but
+        // let me make it appear immediately if I click again"). A gas the facilitator sends is
+        // worked out now, from the patient as they are when the sample is taken, and reaches the
+        // patient screens when the analyser would have finished: GAS_DELAY_KEY in this browser's
+        // storage, 120 s unless the facilitator chose otherwise (0 = at once). Pressing the same gas
+        // again while it is waiting releases it at once. The wait is on the wall clock, not the
+        // scenario clock, so a gas still arrives while the scenario is paused or before START.
+        const GAS_DELAY_KEY = 'emsim_gas_delay_s';
+        const GAS_NAMES = { VBG: 'Venous gas', ABG: 'Arterial gas', CBG: 'Capillary gas' };
+        const gasDelaySeconds = () => {
+            try { const v = Number(localStorage.getItem(GAS_DELAY_KEY)); if (localStorage.getItem(GAS_DELAY_KEY) !== null && Number.isFinite(v) && v >= 0) return v; } catch (e) {}
+            return 120;
+        };
+        const setGasDelaySeconds = (s) => { try { localStorage.setItem(GAS_DELAY_KEY, String(Math.max(0, Number(s) || 0))); } catch (e) {} };
+        const gasTimersRef = useRef({});
+        const releaseGas = (type) => {
+            const t = gasTimersRef.current[type];
+            delete gasTimersRef.current[type];
+            dispatch({ type: 'SET_PENDING_GAS', payload: { type, due: null } });
+            if (!t) return false;
+            clearTimeout(t.timer);
+            revealInvestigation(type, t.result, t.opts);
+            return true;
+        };
+        // Returns 'released' (it was waiting and is now shown), 'waiting' or 'sent' (no delay).
+        const requestGas = (type, customText = null, opts = {}) => {
+            if (gasTimersRef.current[type]) {
+                releaseGas(type);
+                addLogEntry(`${GAS_NAMES[type] || type} result released to the monitor early (facilitator)`, 'system');
+                return 'released';
+            }
+            const result = customText || buildGas(type, opts);
+            const delay = gasDelaySeconds();
+            if (!(delay > 0) || isMonitorMode) { revealInvestigation(type, result, opts); return 'sent'; }
+            const due = Date.now() + delay * 1000;
+            gasTimersRef.current[type] = { timer: setTimeout(() => releaseGas(type), delay * 1000), result, opts };
+            dispatch({ type: 'SET_PENDING_GAS', payload: { type, due } });
+            const mins = delay % 60 === 0 ? `${delay / 60} min` : `${delay} s`;
+            addLogEntry(`${GAS_NAMES[type] || type} sample sent; the result reaches the monitor in ${mins} (press it again to show it now)`, 'system');
+            return 'waiting';
+        };
+        const isGasWaiting = (type) => !!gasTimersRef.current[type];
+        const cancelGases = () => {
+            Object.keys(gasTimersRef.current).forEach(k => clearTimeout(gasTimersRef.current[k].timer));
+            gasTimersRef.current = {};
+            dispatch({ type: 'SET_PENDING_GAS', payload: { all: true } });
+        };
+        // A new scenario (or a re-run) drops any gas still waiting from the last one.
+        useEffect(() => { if (Object.keys(gasTimersRef.current).length) cancelGases(); }, [state.runId]);
+        // A reload loses the timers, so nothing can be left showing as waiting.
+        useEffect(() => { dispatch({ type: 'SET_PENDING_GAS', payload: { all: true } }); return () => { Object.keys(gasTimersRef.current).forEach(k => clearTimeout(gasTimersRef.current[k].timer)); }; }, []);
         // 2-minute ALS cycle. Wired to a real button on the assessor's defib panel in Wave 3
         // (it previously existed but nothing could reach it).
         const nextCycle = () => {
@@ -1841,8 +1918,8 @@
             }
         };
         const pause = () => { dispatch({ type: 'PAUSE_SIM' }); };
-        const stop = () => { dispatch({ type: 'STOP_SIM' }); };
-        const reset = () => { clearSimTimers(); refibTimerRef.current = null; dispatch({ type: 'CLEAR_SESSION' }); };
+        const stop = () => { cancelGases(); dispatch({ type: 'STOP_SIM' }); };
+        const reset = () => { cancelGases(); clearSimTimers(); refibTimerRef.current = null; dispatch({ type: 'CLEAR_SESSION' }); };
         // The controller has no scenario loaded (a fresh start, a reload before Resume, or after
         // Finish): take the last patient off the session so every patient screen goes back to
         // WAITING FOR CONTROLLER instead of showing a stale or default patient. The diff base is
@@ -2054,7 +2131,7 @@
         const attachStandardMonitoring = () => attachSensors(['Obs']);
         const attachInvasiveMonitoring = () => attachSensors(INVASIVE_SENSOR_KEYS);
 
-        return { state, dispatch, start, pause, stop, reset, clearLivePatient, notStarted: () => notStarted(stateRef.current), applyIntervention, setUpIntervention, addLogEntry, manualUpdateVital, manualUpdateVitals, triggerArrest, triggerROSC, revealInvestigation, clearInvestigation, nextCycle, enableAudio, speak, playSound, toggleAudioLoop, startTrend, triggerNIBP, stopNIBP, toggleNIBPMode, triggerAction, initCharge, deliverShock, playAlertTone,
+        return { state, dispatch, start, pause, stop, reset, clearLivePatient, notStarted: () => notStarted(stateRef.current), applyIntervention, setUpIntervention, addLogEntry, manualUpdateVital, manualUpdateVitals, triggerArrest, triggerROSC, revealInvestigation, clearInvestigation, requestGas, releaseGas, isGasWaiting, cancelGases, gasDelaySeconds, setGasDelaySeconds, nextCycle, enableAudio, speak, playSound, toggleAudioLoop, startTrend, triggerNIBP, stopNIBP, toggleNIBPMode, triggerAction, initCharge, deliverShock, playAlertTone,
         // Wave 3 surface
         changeRhythm, applyCardioversion: (o) => applyCardioversion(stateRef.current, o || {}),
         setDefibMode, setDefibEnergy, toggleDefibSync, analyseRhythm, setQueuedRhythm, toggleCPR,
