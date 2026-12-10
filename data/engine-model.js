@@ -136,6 +136,8 @@
         screenFront: null,
         // The patient picture beside the monitor on the patient screens (Jake, 10 Dec 2026). Kept across scenarios.
         sidePicture: false,
+        // WETFLAG card chosen by the facilitator for any scenario (age + weight), shown when showWetflag is on.
+        wetflagCard: null,
         vent: null,
         // The facilitator's switch: true = a ventilating transport ventilator drives SpO2, RR and ETCO2
         // (and nudges HR and BP); false = the facilitator sets the obs by hand.

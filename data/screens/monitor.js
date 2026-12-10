@@ -766,6 +766,11 @@
         };
         enableAudioRef.current = audioEnabled ? null : handleEnableAudio;
         const isPaeds = scenario && (scenario.ageRange === 'Paediatric' || scenario.wetflag);
+        // The WETFLAG card: the facilitator's own (any scenario, any age: state.wetflagCard on the
+        // controller, defib.wetflagCard on a patient screen) or a child scenario's own WETFLAG.
+        const wfCard = state.wetflagCard || (state.defib && state.defib.wetflagCard) || null;
+        const wf = showWetflag ? (wfCard || (isPaeds && scenario && scenario.wetflag) || null) : null;
+        const wfAge = wfCard ? wfCard.age : (scenario ? scenario.patientAge : null);
         const thresholds = (window.getAlarmThresholds && window.getAlarmThresholds(scenario?.patientAge ?? 40)) || { hr: {low:40,high:130}, rr:{low:8,high:30}, spO2:90 };
 
         const tileCount = 4 + (hasArtLine ? 1 : 0) + (etco2Enabled ? 1 : 0);
@@ -973,7 +978,7 @@
                     </div>
                 )}
 
-                <div className={`flex-grow flex flex-col p-2 md:p-3 gap-2 h-full relative z-10 ${isPaeds && showWetflag && scenario?.wetflag ? 'md:pr-52' : ''}`}>
+                <div className={`flex-grow flex flex-col p-2 md:p-3 gap-2 h-full relative z-10 ${wf ? 'md:pr-52' : ''}`}>
                     <div className="flex-grow relative border border-slate-800 rounded overflow-hidden flex flex-col min-h-0 bg-black">
                         {hasMonitoring ? (
                             <ECGMonitor noise={state.noise} rhythmType={rhythm} hr={vitals.hr} rr={vitals.rr} spO2={vitals.spO2} etco2={vitals.etco2}
@@ -1094,20 +1099,20 @@
                     </div>
                 </div>
 
-                {isPaeds && showWetflag && scenario.wetflag && (
-                    <div className="absolute top-0 right-0 h-full w-48 bg-slate-900/95 backdrop-blur border-l border-slate-700 p-2 flex flex-col gap-2 shadow-2xl z-40">
+                {wf && (
+                    <div data-testid="monitor-wetflag" className="absolute top-0 right-0 h-full w-48 bg-slate-900/95 backdrop-blur border-l border-slate-700 p-2 flex flex-col gap-2 shadow-2xl z-40">
                          <div className="bg-purple-900/40 border border-purple-500/50 p-2 rounded mb-2">
                              <h3 className="text-purple-400 font-bold text-center text-sm">WETFLAG</h3>
-                             <div className="text-center text-white font-mono text-xl font-bold">{scenario.wetflag.weight}kg</div>
-                             <div className="text-center bg-slate-800 text-white font-bold text-sm mt-1 py-1 rounded">Age: {window.shortAge ? window.shortAge(scenario.patientAge) : (window.formatAge ? window.formatAge(scenario.patientAge) : `${scenario.patientAge} yrs`)}</div>
+                             <div className="text-center text-white font-mono text-xl font-bold">{wf.weight}kg</div>
+                             <div className="text-center bg-slate-800 text-white font-bold text-sm mt-1 py-1 rounded">Age: {Number(wfAge) < 1 / 12 ? '< 1 month' : (window.shortAge ? window.shortAge(wfAge) : (window.formatAge ? window.formatAge(wfAge) : `${wfAge} yrs`))}</div>
                          </div>
                          <div className="flex-1 flex flex-col gap-1 overflow-y-auto">
-                             <WetFlagItem label="Energy" value={`${scenario.wetflag.energy}J`} />
-                             <WetFlagItem label="Tube" value={scenario.wetflag.tube} />
-                             <WetFlagItem label="Fluids" value={`${scenario.wetflag.fluids}ml`} />
-                             <WetFlagItem label="Loraz" value={`${scenario.wetflag.lorazepam}mg`} />
-                             <WetFlagItem label="Adren" value={`${scenario.wetflag.adrenaline}mcg`} />
-                             <WetFlagItem label="Gluc" value={`${scenario.wetflag.glucose}ml`} />
+                             <WetFlagItem label="Energy" value={`${wf.energy}J`} />
+                             <WetFlagItem label="Tube" value={wf.tube} />
+                             <WetFlagItem label="Fluids" value={`${wf.fluids}ml`} />
+                             <WetFlagItem label="Loraz" value={`${wf.lorazepam}mg`} />
+                             <WetFlagItem label="Adren" value={`${wf.adrenaline}mcg`} />
+                             <WetFlagItem label="Gluc 10%" value={`${wf.glucose}ml`} />
                          </div>
                     </div>
                 )}

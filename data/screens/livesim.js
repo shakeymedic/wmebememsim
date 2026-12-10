@@ -4,6 +4,75 @@
     // so the Active Drugs panel always agrees with the physiology.
     const PKI = window.__pkInternals || {};
 
+    // ---- WETFLAG for any age (Jake, 10 Dec 2026) ------------------------------------------------
+    // The values come from window.calculateWetflag (generators.js), i.e. the RCUK Paediatric
+    // emergency drug chart 2025: adrenaline 10 mcg/kg (1:10,000), fluid 10 mL/kg, 10% glucose
+    // 2 mL/kg, lorazepam 100 mcg/kg (max 4 mg), defibrillation 4 J/kg, tube by age. The weight
+    // starts at the chart's weight for the age and can be changed.
+    const WETFLAG_AGES = [[0, 'Under 1 month'], [1 / 12, '1 month'], [0.25, '3 months'], [0.5, '6 months'],
+        ...Array.from({ length: 17 }, (_, i) => [i + 1, `${i + 1} year${i ? 's' : ''}`])];
+    const nearestWetflagAge = (age) => {
+        const a = Number(age);
+        if (!Number.isFinite(a)) return 1;
+        let best = WETFLAG_AGES[0][0];
+        WETFLAG_AGES.forEach(([v]) => { if (v <= a + 1e-6) best = v; });
+        return best;
+    };
+    const WetflagPicker = ({ onClose, onShow, onHide, scenarioWf, card, shown, defaultAge }) => {
+        const { Button, Lucide, Modal } = window;
+        const startAge = card ? card.age : nearestWetflagAge(defaultAge);
+        const [age, setAge] = useState(startAge);
+        const [weightStr, setWeightStr] = useState(String(card ? card.weight : (window.estimateWeight(startAge) || '')));
+        const pickAge = (v) => { const a = Number(v); setAge(a); setWeightStr(String(window.estimateWeight(a) || '')); };
+        const w = parseFloat(weightStr);
+        const weightOk = Number.isFinite(w) && w >= 0.5 && w <= 150;
+        const wf = weightOk ? window.calculateWetflag(age, w) : null;
+        const row = (label, value, note) => (
+            <div className="flex justify-between gap-2 py-0.5 border-b border-slate-700/60"><span className="text-slate-400">{label}</span><span className="text-white font-bold text-right">{value}{note ? <span className="block text-[10px] font-normal text-slate-400">{note}</span> : null}</span></div>
+        );
+        return (
+            <Modal label="WETFLAG on the patient monitor" onClose={onClose}>
+                <div data-testid="wetflag-picker" className="bg-slate-800 p-5 rounded-lg border border-purple-600/60 w-full max-w-sm shadow-2xl">
+                    <div className="flex justify-between items-center mb-3">
+                        <h3 className="text-lg font-bold text-purple-300 uppercase tracking-wider">WETFLAG on the monitor</h3>
+                        <button aria-label="Close WETFLAG" onClick={onClose} className="text-slate-400 hover:text-white"><Lucide icon="x" className="w-5 h-5"/></button>
+                    </div>
+                    {scenarioWf && (
+                        <Button variant="outline" onClick={() => onShow(null)} data-testid="wetflag-use-patient" className="w-full mb-3 text-purple-300 border-purple-600 text-sm">
+                            Use this patient ({scenarioWf.weight} kg)
+                        </Button>
+                    )}
+                    <div className="grid grid-cols-2 gap-2 mb-3">
+                        <label className="text-xs text-slate-400 font-bold uppercase">Age
+                            <select id="wetflag-age" value={String(age)} onChange={e => pickAge(e.target.value)} className="mt-1 w-full bg-slate-900 border border-slate-500 rounded p-2 text-white text-sm normal-case font-normal">
+                                {WETFLAG_AGES.map(([v, l]) => <option key={l} value={String(v)}>{l}</option>)}
+                            </select>
+                        </label>
+                        <label className="text-xs text-slate-400 font-bold uppercase">Weight (kg)
+                            <input id="wetflag-weight" type="number" min="0.5" max="150" step="0.5" value={weightStr} onChange={e => setWeightStr(e.target.value)}
+                                   className={`mt-1 w-full bg-slate-900 border rounded p-2 text-white text-sm font-mono ${weightOk ? 'border-slate-500' : 'border-red-500'}`} />
+                        </label>
+                    </div>
+                    {wf ? (
+                        <div className="text-sm mb-3" data-testid="wetflag-preview">
+                            {row('Energy', `${wf.energy} J`, Math.round(w * 4) === wf.energy ? '4 J/kg' : `4 J/kg = ${Math.round(w * 4)} J; nearest setting on the sim defib`)}
+                            {row('Tube', wf.tube || '--')}
+                            {row('Fluids', `${wf.fluids} mL`, '10 mL/kg')}
+                            {row('Lorazepam', `${wf.lorazepam} mg`, '100 mcg/kg, max 4 mg')}
+                            {row('Adrenaline', `${wf.adrenaline} mcg`, `${(wf.adrenaline / 100).toFixed(1)} mL of 1:10,000`)}
+                            {row('Glucose 10%', `${wf.glucose} mL`, age < 1 / 12 ? '2 mL/kg (RCUK: 2.5 mL/kg for newborns)' : '2 mL/kg')}
+                        </div>
+                    ) : <p className="text-red-300 text-sm mb-3">Enter a weight between 0.5 and 150 kg.</p>}
+                    <p className="text-[10px] text-slate-400 mb-3">RCUK Paediatric emergency drug chart 2025. Shown on the monitor only: it does not change the patient.</p>
+                    <div className="flex gap-2">
+                        {shown && <Button variant="outline" onClick={onHide} className="flex-1 text-sm">Hide from monitor</Button>}
+                        <Button variant="primary" disabled={!wf} onClick={() => onShow({ ...wf, age })} data-testid="wetflag-show" className="flex-1 text-sm">Show on monitor</Button>
+                    </div>
+                </div>
+            </Modal>
+        );
+    };
+
     const PREDEFINED_FINDINGS = {
         'CT': [
             'Normal Head CT',
@@ -366,6 +435,8 @@
         const [searchTerm, setSearchTerm] = useState("");
         const [speechText, setSpeechText] = useState(""); 
         const [showVolume, setShowVolume] = useState(false);
+        const [showWetflagModal, setShowWetflagModal] = useState(false);
+        const toggleWetflagRef = useRef(() => {});   // the W shortcut (its handler is set up above toggleWetflag)
         const volumePct = (Number.isFinite(state.volume) ? state.volume : 1) * 100;
         const lastVolumeRef = useRef(1);
         const setVolume = (v) => { if (v > 0) lastVolumeRef.current = v; sim.dispatch({ type: 'SET_VOLUME', payload: v }); };
@@ -625,9 +696,10 @@
                 // D, T and ? close their own window again, as the shortcut help says ("Toggle").
                 if ((e.key === 'd' || e.key === 'D') && showDrugCalc) { setShowDrugCalc(false); return; }
                 if ((e.key === 't' || e.key === 'T') && showTimerModal) { setShowTimerModal(false); return; }
+                if ((e.key === 'w' || e.key === 'W') && showWetflagModal) { setShowWetflagModal(false); return; }
                 if (e.key === '?' && showKeyHelp) { setShowKeyHelp(false); return; }
                 // Arrest View is a layout on the team's monitor, not a window here, so it does not block.
-                const modalOpen = showJoin || modalVital || showDrugCalc || showTimerModal || invModal || showNIBPModal || showLogModal || showRhythmModal || showKeyHelp || showFlagsModal || showArrestMenu || showROSCMenu || showSetup || showMarkSheet || showVolume;
+                const modalOpen = showJoin || modalVital || showDrugCalc || showTimerModal || invModal || showNIBPModal || showLogModal || showRhythmModal || showKeyHelp || showFlagsModal || showArrestMenu || showROSCMenu || showSetup || showMarkSheet || showVolume || showWetflagModal;
                 if (modalOpen) return;
                 if (e.key === ' ') {
                     if (active?.matches?.('button, a, [role="button"]')) return;
@@ -636,11 +708,12 @@
                 if (e.key === 'f' || e.key === 'F') confirmFinish();
                 if (e.key === 'd' || e.key === 'D') setShowDrugCalc(v => !v);
                 if (e.key === 't' || e.key === 'T') setShowTimerModal(v => !v);
+                if (e.key === 'w' || e.key === 'W') toggleWetflagRef.current();
                 if (e.key === '?') setShowKeyHelp(v => !v);
             };
             window.addEventListener('keydown', handler);
             return () => window.removeEventListener('keydown', handler);
-        }, [isRunning, showJoin, modalVital, showDrugCalc, showTimerModal, invModal, showNIBPModal, showLogModal, showRhythmModal, showKeyHelp, showFlagsModal, showArrestMenu, showROSCMenu, showSetup, showMarkSheet, showVolume]);
+        }, [isRunning, showJoin, modalVital, showDrugCalc, showTimerModal, invModal, showNIBPModal, showLogModal, showRhythmModal, showKeyHelp, showFlagsModal, showArrestMenu, showROSCMenu, showSetup, showMarkSheet, showVolume, showWetflagModal]);
 
         // A blank entry is never logged (Enter or a stray click on an empty box used to add empty
         // lines to the log and the debrief timeline).
@@ -826,6 +899,25 @@
         const showArt = activeInterventions.has('ArtLine');
         // A weight entered for an adult Quick Sim patient is not a child (it made a 40-year-old "paeds").
         const isPaeds = scenario.ageRange === 'Paediatric' || (!!scenario.wetflag && !(Number(scenario.patientAge) >= 18));
+        // WETFLAG on the patient monitor at any point (Jake, 10 Dec 2026): a child scenario's own WETFLAG,
+        // or, for any other scenario, one the facilitator makes from an age and weight (state.wetflagCard,
+        // display only: it never changes the patient's doses or defib energy).
+        const scenarioWf = isPaeds && scenario.wetflag ? scenario.wetflag : null;
+        const shownWf = state.wetflagCard || scenarioWf;
+        const showWetflagNow = (wf) => {
+            sim.dispatch({ type: 'SET_WETFLAG_VISIBILITY', payload: true });
+            addLogEntry(`WETFLAG shown on the patient monitor (${wf.weight} kg)`, 'system');
+        };
+        const hideWetflag = () => {
+            sim.dispatch({ type: 'SET_WETFLAG_VISIBILITY', payload: false });
+            addLogEntry('WETFLAG taken off the patient monitor', 'system');
+        };
+        const toggleWetflag = () => {
+            if (showWetflag && shownWf) hideWetflag();
+            else if (shownWf) showWetflagNow(shownWf);
+            else setShowWetflagModal(true);
+        };
+        toggleWetflagRef.current = toggleWetflag;
 
         const cycleAudioOutput = () => {
              const next = audioOutput === 'controller' ? 'monitor' : (audioOutput === 'monitor' ? 'both' : 'controller');
@@ -1388,6 +1480,8 @@
                                 !panel.isWide && { label: simple ? 'View: Simple (switch to Full)' : 'View: Full (switch to Simple)', icon: 'sliders', onClick: () => setViewMode(simple ? 'full' : 'simple') },
                                 { label: 'Drug calculator', icon: 'pill', hint: 'D', onClick: () => setShowDrugCalc(true) },
                                 { label: 'Timer alerts', icon: 'bell', hint: 'T', onClick: () => setShowTimerModal(true) },
+                                { label: showWetflag && shownWf ? 'Hide WETFLAG on monitor' : 'Show WETFLAG on monitor', icon: 'baby', hint: 'W', onClick: toggleWetflag },
+                                { label: 'WETFLAG: choose age and weight', icon: 'baby', onClick: () => setShowWetflagModal(true) },
                                 { label: 'Full simulation log', icon: 'list', onClick: () => setShowLogModal(true) },
                                 { label: `Sound plays on: ${audioOutput === 'both' ? 'both' : (audioOutput === 'controller' ? 'this controller' : 'room monitor')}`, icon: 'volume-2', hint: 'change', onClick: cycleAudioOutput },
                                 { label: `Patient screen volume: ${Math.round(volumePct)}%`, icon: 'volume-2', onClick: () => setShowVolume(true) },
@@ -1750,11 +1844,17 @@
                         </div>
                         </div>
 
-                        {isPaeds && (
-                            <Button variant="outline" onClick={() => sim.dispatch({type: 'SET_WETFLAG_VISIBILITY', payload: !showWetflag})} className={`w-full flex-none mt-1 ${!showWetflag ? 'text-slate-400 border-slate-600' : 'text-purple-400 border-purple-500/50 bg-purple-900/20'}`}>
-                                <Lucide icon="baby" className="w-4 h-4 mr-1"/> {showWetflag ? 'Hide WETFLAG on Monitor' : 'Show WETFLAG on Monitor'}
+                        {/* Any scenario, any time (Jake, 10 Dec 2026): a scenario without a child's WETFLAG
+                            asks for an age and weight first. */}
+                        <div className="flex gap-1 flex-none mt-1">
+                            <Button variant="outline" onClick={toggleWetflag} data-testid="wetflag-toggle" className={`flex-1 ${!(showWetflag && shownWf) ? 'text-slate-400 border-slate-600' : 'text-purple-400 border-purple-500/50 bg-purple-900/20'}`}>
+                                <Lucide icon="baby" className="w-4 h-4 mr-1"/> {showWetflag && shownWf ? 'Hide WETFLAG on Monitor' : 'Show WETFLAG on Monitor'}
                             </Button>
-                        )}
+                            {shownWf && (
+                                <Button variant="outline" onClick={() => setShowWetflagModal(true)} ariaLabel="WETFLAG: choose age and weight" title="Choose the age and weight the WETFLAG is worked out from"
+                                        className="flex-none !px-2 text-slate-400 border-slate-600 text-xs">{shownWf.weight} kg</Button>
+                            )}
+                        </div>
 
                         {/* ================= B3 / B5: PERSISTENT RHYTHM + DEFIB STRIP =================
                             Always visible while the sim runs, styled to match the CPR-timer row it
@@ -2752,6 +2852,12 @@
                 )}
 
                 {showMarkSheet && hasMarkSheet && <window.MarkScheme.MarkSheetModal scenario={scenario} onClose={() => setShowMarkSheet(false)} onShowImage={showCourseImage} onClearImage={clearInvOnMonitor} />}
+                {showWetflagModal && (
+                    <WetflagPicker onClose={() => setShowWetflagModal(false)} scenarioWf={scenarioWf} card={state.wetflagCard} shown={showWetflag && !!shownWf}
+                        defaultAge={Number(scenario.patientAge) < 18 ? Number(scenario.patientAge) : 1}
+                        onShow={(card) => { sim.dispatch({ type: 'SET_WETFLAG_CARD', payload: card }); showWetflagNow(card || scenarioWf); setShowWetflagModal(false); }}
+                        onHide={() => { hideWetflag(); setShowWetflagModal(false); }} />
+                )}
                 {showKeyHelp && (
                     <Modal label="Keyboard shortcuts" onClose={()=>setShowKeyHelp(false)}>
                         <div className="bg-slate-800 p-6 rounded-lg border border-slate-600 w-full max-w-sm shadow-2xl">
@@ -2760,7 +2866,7 @@
                                 <button aria-label="Close keyboard shortcuts" onClick={() => setShowKeyHelp(false)} className="text-slate-400 hover:text-white"><Lucide icon="x" className="w-5 h-5"/></button>
                             </div>
                             <div className="space-y-2">
-                                {[['Space', 'Play / Pause sim'], ['F', 'Finish sim'], ['D', 'Toggle Drug Calculator'], ['T', 'Toggle Timer Alerts'], ['?', 'Show this help']].map(([key, desc]) => (
+                                {[['Space', 'Play / Pause sim'], ['F', 'Finish sim'], ['D', 'Toggle Drug Calculator'], ['T', 'Toggle Timer Alerts'], ['W', 'Show / hide WETFLAG on the monitor'], ['?', 'Show this help']].map(([key, desc]) => (
                                     <div key={key} className="flex items-center justify-between p-2 bg-slate-900 rounded border border-slate-700">
                                         <kbd className="bg-slate-700 border border-slate-500 text-white text-xs font-mono px-3 py-1 rounded">{key}</kbd>
                                         <span className="text-slate-300 text-sm">{desc}</span>

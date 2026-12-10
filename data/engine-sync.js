@@ -298,6 +298,8 @@
                     // and age it is drawn from, or null when the facilitator has it off.
                     defib: { ...(cur.defib || {}), runId: cur.runId || null, screenFront: cur.screenFront || null,
                              sidePicture: cur.sidePicture && window.PatientStatus && window.PatientStatus.pictureOf ? window.PatientStatus.pictureOf(cur) : false,
+                             // The facilitator's own WETFLAG card (any scenario); false, not null, so Firebase clears it.
+                             wetflagCard: cur.wetflagCard || false,
                              volume: Number.isFinite(cur.volume) ? cur.volume : 1,
                              ventSimple: !!(cur.vent && cur.vent.simple),
                              started: !!(cur.isRunning || cur.isFinished || (cur.pausedAt !== null && cur.pausedAt !== undefined)) },
@@ -405,7 +407,7 @@
             state.isRunning, state.isMuted, state.volume, state.activeLoops, state.isParalysed,
             state.activeDrugs, state.deteriorationMode,
             state.defibPanelOpen, state.defib, state.pacing, state.metronomeOn,
-            state.ventPanelOpen, state.vent, state.screenFront, state.sidePicture
+            state.ventPanelOpen, state.vent, state.screenFront, state.sidePicture, state.wetflagCard
         ]);
 
         useEffect(() => {
@@ -726,7 +728,7 @@
                         // The debrief's obs graph (one sample per 5 s; about 2.8 h kept).
                         history: (cur.history || []).slice(-2000),
                         nibp: cur.nibp, etco2Enabled: cur.etco2Enabled, isParalysed: cur.isParalysed, paralysis: cur.paralysis,
-                        showWetflag: cur.showWetflag, icp: cur.icp,
+                        showWetflag: cur.showWetflag, wetflagCard: cur.wetflagCard || null, icp: cur.icp,
                         // Obs the facilitator set by hand, and point-of-care readings, must survive a
                         // resume: without them a held HR went back under AUTO and the BM vanished.
                         manualHold: cur.manualHold || {}, pocReadings: cur.pocReadings || {},
