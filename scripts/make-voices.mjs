@@ -27,9 +27,11 @@ const flag = (f) => args.includes(f);
 const opt = (f) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : null; };
 
 const TTS_MODEL = opt('--model') || 'gemini-3.8-flash-tts';
-const CHECK_MODEL = 'gemini-3.1-flash-lite';
-// Google's list price for TTS_MODEL (checked 15 Oct 2026; doubles from 1 Jan 2027): $9 per million audio tokens, 25 tokens a second.
-const USD_PER_AUDIO_TOKEN = 9 / 1e6, TOKENS_PER_SECOND = 25;
+// gemini-3.1-flash-lite shuts down on 7 May 2027 (Google deprecations page, checked 13 Dec 2026).
+const CHECK_MODEL = 'gemini-3.5-flash-lite';
+// Google's list price for gemini-3.8-flash-tts (checked 13 Dec 2026): $9 per million audio tokens until
+// 31 Dec 2026, $18 from 1 Jan 2027; 25 tokens a second.
+const USD_PER_AUDIO_TOKEN = (new Date().getUTCFullYear() <= 2026 ? 9 : 18) / 1e6, TOKENS_PER_SECOND = 25;
 
 const sandbox = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'data', 'voices.js'), 'utf8'), sandbox);
