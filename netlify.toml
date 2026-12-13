@@ -12,10 +12,15 @@
   # value is exempted. Scanning stays on for everything else.
   SECRETS_SCAN_SMART_DETECTION_OMIT_VALUES = "AIzaSyBz77EHl9QhFJ0k2ZFODydChuGeCAXq1II"
 
-# Two low-risk security headers on every page (full check, 14 Nov 2026). There is deliberately no
-# X-Frame-Options or frame-ancestors rule: emevidence.org shows the simulator inside its tool viewer.
+# Low-risk security headers on every page (full check, 14 Nov 2026; frame rule added 13 Dec 2026).
+# Only the simulator itself (the defib and ventilator sit in frames on the monitor) and
+# emevidence.org (whose tool viewer can show the simulator in a frame) may embed it. Any other
+# site trying to frame it is blocked, so a signed-in facilitator cannot be tricked into clicking
+# on a hidden copy of the controller. Same rule as QIP Assist. This is the only CSP directive:
+# scripts and connections are not restricted (inline scripts, Firebase, App Check, Google sign-in).
 [[headers]]
   for = "/*"
   [headers.values]
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
+    Content-Security-Policy = "frame-ancestors 'self' https://emevidence.org https://www.emevidence.org"
