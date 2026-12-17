@@ -29,6 +29,7 @@ function check(expr, v, key) {
   if (expr === false || expr === 'false') return false;
   return String(expr).split('&&').map(t => t.trim()).every(t => {
     let m;
+    if ((m = t.match(/^!newData\.isString\(\) \|\| newData\.val\(\)\.length <= (\d+)$/))) return typeof v !== 'string' || v.length <= Number(m[1]);
     if ((m = t.match(/^newData\.val\(\) (>=|<=) (-?[\d.]+)$/))) return typeof v === 'number' && (m[1] === '>=' ? v >= Number(m[2]) : v <= Number(m[2]));
     if ((m = t.match(/^\$\w+\.matches\(\/(.*)\/\)$/))) return new RegExp(m[1]).test(String(key));
     if (t === 'newData.isString()') return typeof v === 'string';

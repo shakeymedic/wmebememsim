@@ -69,6 +69,25 @@ test('the controller numbers patient screens and chooses what they show', async 
   await assertSucceeds(anon().ref(`sessions/${CODE}/screenIdentify`).remove());
 });
 
+test('size limits: very long text and very deep nesting are refused; real shapes still pass', async () => {
+  const live = anon().ref(`sessions/${CODE}/live`);
+  // What the app really writes: the deepest field (activeDrugs) and ordinary text
+  await assertSucceeds(live.update({ activeDrugs: { AdrenalineIV: { doses: [{ at: 12, note: 'x'.repeat(49) }] } }, notification: { msg: 'm'.repeat(400), type: 'info', id: 3 }, patientName: 'A'.repeat(120), updatedAt: Date.now() }));
+  await assertSucceeds(live.child('investigations').set({ ecg: { type: 'Sinus Rhythm', findings: 'f'.repeat(20000) } }));
+  // Too long, at the top of a field and inside it
+  await assertFails(live.child('patientName').set('A'.repeat(20001)));
+  await assertFails(live.child('investigations').set({ ecg: { findings: 'f'.repeat(20001) } }));
+  await assertFails(live.update({ rhythm: 'VF', notification: { msg: 'm'.repeat(50000) } }));
+  // Six levels of nesting pass, seven do not
+  await assertSucceeds(live.child('trends').set({ a: { b: { c: { d: { e: { f: 1 } } } } } }));
+  await assertFails(live.child('trends').set({ a: { b: { c: { d: { e: { f: { g: 1 } } } } } } }));
+  // What joined screens send: shorter limits
+  await assertSucceeds(anon().ref(`sessions/${CODE}/deviceEvents`).push({ type: 'VENT_LOG', payload: { msg: 'x'.repeat(2000) }, ts: Date.now() }));
+  await assertFails(anon().ref(`sessions/${CODE}/deviceEvents`).push({ type: 'VENT_LOG', payload: { msg: 'x'.repeat(2001) }, ts: Date.now() }));
+  await assertFails(anon().ref(`sessions/${CODE}/command`).set({ type: 'TRIGGER_ACTION', payload: 'x'.repeat(2001), ts: Date.now() }));
+  await assertFails(anon().ref(`sessions/${CODE}/command`).set({ type: 'TRIGGER_ACTION', payload: { a: { b: { c: { d: { e: 1 } } } } }, ts: Date.now() }));
+});
+
 test('defib presses, the defib mirror and monitor commands', async () => {
   await assertSucceeds(anon().ref(`sessions/${CODE}/deviceEvents`).push({ type: 'SHOCK_DELIVERED', payload: { energy: 150, sync: true }, ts: Date.now(), from: 'k5rzc2xy', device: 'standalone-defib' }));
   await assertFails(anon().ref(`sessions/${CODE}/deviceEvents`).push({ payload: {}, ts: Date.now() }));
