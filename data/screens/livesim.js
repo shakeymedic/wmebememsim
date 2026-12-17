@@ -335,6 +335,21 @@
     );
 
     const LiveSimScreen = ({ sim, onFinish, onBack, sessionID }) => {
+        // Keep the controller awake during a session: a phone or tablet that dims mid-scenario
+        // costs the faculty a tap and a pause. Browsers drop the lock when the tab is hidden, so
+        // it is asked for again on return and on the next touch. Unsupported browsers carry on.
+        useEffect(() => {
+            if (!('wakeLock' in navigator)) return;
+            let lock = null, gone = false;
+            const req = async () => {
+                if (gone || document.visibilityState !== 'visible' || (lock && !lock.released)) return;
+                try { lock = await navigator.wakeLock.request('screen'); } catch (e) {}
+            };
+            req();
+            document.addEventListener('visibilitychange', req);
+            document.addEventListener('pointerdown', req);
+            return () => { gone = true; document.removeEventListener('visibilitychange', req); document.removeEventListener('pointerdown', req); try { if (lock) lock.release(); } catch (e) {} };
+        }, []);
         const { INTERVENTIONS, Button, Lucide, Card, VitalDisplay, ECGMonitor, HumanFactorBadge, formatProfileTemplate, Modal, Section, MenuButton, ViewModeToggle } = window;
         const { state, start, pause, applyIntervention, addLogEntry, manualUpdateVital, triggerArrest, triggerROSC, startTrend, speak, revealInvestigation, clearInvestigation, triggerNIBP, toggleNIBPMode, initCharge, deliverShock } = sim;
         // WAVE 8 / FINDINGS 3 + 4. Two-way sensor toggles and the two honest fast paths. Fall back to
@@ -1313,7 +1328,7 @@
 
         return (
             <div className={`h-full overflow-hidden max-md:h-auto max-md:overflow-visible flex flex-col p-2 bg-slate-900 relative ${flash === 'red' ? 'flash-red' : (flash === 'green' ? 'flash-green' : '')}`}>
-                <div className={`fixed bottom-3 max-md:w-[92vw] md:max-w-2xl left-1/2 -translate-x-1/2 z-50 bg-slate-800 border-l-4 rounded shadow-2xl px-6 py-3 transition-all duration-300 ${showToast ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0 pointer-events-none'} ${notification?.type === 'danger' ? 'border-red-500' : notification?.type === 'success' ? 'border-emerald-500' : notification?.type === 'warning' ? 'border-amber-500' : 'border-sky-500'}`}>
+                <div data-testid="controller-toast" className={`fixed bottom-3 max-md:w-[92vw] md:max-w-2xl left-1/2 -translate-x-1/2 z-50 pointer-events-none bg-slate-800 border-l-4 rounded shadow-2xl px-6 py-3 transition-all duration-300 ${showToast ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'} ${notification?.type === 'danger' ? 'border-red-500' : notification?.type === 'success' ? 'border-emerald-500' : notification?.type === 'warning' ? 'border-amber-500' : 'border-sky-500'}`}>
                     <div className="flex items-center gap-3">
                         <Lucide icon={notification?.type === 'danger' || notification?.type === 'warning' ? 'alert-triangle' : notification?.type === 'success' ? 'check-circle' : 'info'} className={`w-5 h-5 ${notification?.type === 'danger' ? 'text-red-500' : notification?.type === 'warning' ? 'text-amber-500' : notification?.type === 'success' ? 'text-emerald-500' : 'text-sky-500'}`} />
                         <span className="font-bold text-white">{notification?.msg}</span>
@@ -1325,7 +1340,7 @@
                     payload (unlike `notification`, which IS synced and IS rendered on the student
                     monitor). Nothing about a conversion can therefore reach the team's screen. */}
                 {rhythmEvent && (
-                    <div role="status" className={`fixed bottom-20 max-md:w-[92vw] md:max-w-2xl left-1/2 -translate-x-1/2 z-50 rounded shadow-2xl px-6 py-3 border-l-4 animate-fadeIn ${rhythmEvent.converted ? 'bg-slate-800 border-amber-400' : 'bg-slate-800/90 border-slate-500'}`}>
+                    <div role="status" data-testid="rhythm-toast" className={`fixed bottom-20 max-md:w-[92vw] md:max-w-2xl left-1/2 -translate-x-1/2 z-50 pointer-events-none rounded shadow-2xl px-6 py-3 border-l-4 animate-fadeIn ${rhythmEvent.converted ? 'bg-slate-800 border-amber-400' : 'bg-slate-800/90 border-slate-500'}`}>
                         <div className="flex items-center gap-3">
                             <Lucide icon="activity" className={`w-5 h-5 ${rhythmEvent.converted ? 'text-amber-400' : 'text-slate-400'}`} />
                             <div>

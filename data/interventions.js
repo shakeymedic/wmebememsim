@@ -159,6 +159,7 @@ window.INTERVENTIONS = {
     // change inside a simulation, which is the clinically honest answer.
     'Hydrocortisone': { label: 'Hydrocortisone', route: 'IV', effect: { BP: 3 }, category: 'Drugs', log: 'IV Hydrocortisone administered. Haemodynamic effect takes hours, not minutes.', type: 'bolus', duration: 10, pk: { onset: 900, peak: 3600, offset: 0, maxDoses: 1 }, expects: ['IV Access'] },
     'Dexamethasone': { label: 'Dexamethasone', route: 'IV', effect: { RR: -3 }, category: 'Drugs', log: 'IV Dexamethasone administered.', type: 'bolus', duration: 10, expects: ['IV Access'], pk: { onset: 1800, peak: 7200, offset: 0, maxDoses: 1 } },
+    'Prednisolone': { label: 'Prednisolone', route: 'PO', effect: {}, category: 'Drugs', log: 'Prednisolone PO administered. Effect takes hours, not minutes.', type: 'bolus', duration: 10 },
     'Aspirin': { label: 'Aspirin (adult 300 mg)', route: 'PO', effect: {}, category: 'Drugs', log: 'Aspirin PO administered.', type: 'bolus', duration: 10 },
     'Clopidogrel': { label: 'Clopidogrel', route: 'PO', effect: {}, category: 'Drugs', log: 'Clopidogrel PO administered.', type: 'bolus', duration: 10 },
     'Ticagrelor': { label: 'Ticagrelor', route: 'PO', effect: {}, category: 'Drugs', log: 'Ticagrelor PO administered.', type: 'bolus', duration: 10 },

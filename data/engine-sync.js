@@ -485,7 +485,7 @@
                 ref.update({
                     role: presenceNowRef.current.role,
                     display: presenceNowRef.current.display,
-                    ua: (navigator.userAgent || '').slice(0, 120),
+                    ua: ((u) => /iPad/.test(u) ? 'iPad' : /iPhone|iPod/.test(u) ? 'iPhone' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Macintosh|Mac OS/.test(u) ? 'Mac' : /CrOS/.test(u) ? 'Chromebook' : /Linux/.test(u) ? 'Linux' : 'Other')(navigator.userAgent || ''),
                     ts: Date.now()
                 }).catch(e => console.warn('Presence write failed', e));
             };

@@ -2559,7 +2559,7 @@ function fbStart(code) {
     publishMirror();
   }, err => setLinkState(false, 'Session ' + code + ' could not be read: ' + (err && err.message ? err.message : 'permission or network error') + '.', 'never'));
   const pres = fb.db.ref('sessions/' + code + '/presence/' + fb.presenceId);
-  const write = () => pres.update({role:EMBEDDED ? 'monitor-vent' : 'vent', display:'ventilator', ua:(navigator.userAgent || '').slice(0, 120), ts:Date.now()}).catch(() => {});
+  const write = () => pres.update({role:EMBEDDED ? 'monitor-vent' : 'vent', display:'ventilator', ua:((u) => /iPad/.test(u) ? 'iPad' : /iPhone|iPod/.test(u) ? 'iPhone' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Macintosh|Mac OS/.test(u) ? 'Mac' : /CrOS/.test(u) ? 'Chromebook' : /Linux/.test(u) ? 'Linux' : 'Other')(navigator.userAgent || ''), ts:Date.now()}).catch(() => {});
   write();
   setInterval(write, 10000);
   listenForCommands(code);
@@ -2880,6 +2880,19 @@ if (urlSession) fbStart(urlSession);
 else setLinkState(false, 'No session was supplied. Enter the session code shown on the controller to link this ventilator.', 'never');
 window.__vent = {V, get P() { return P; }, B, M, LIVE, fb, ventStateNow, remoteCommand, leakK, maskWrong, fightChance, sgaOver, SIMPLE, setSimple};
 
+
+  // Keep this screen awake while it is showing (asked for again after the tab was hidden).
+  (function () {
+    if (!('wakeLock' in navigator)) return;
+    let lock = null;
+    const req = async () => {
+      if (document.visibilityState !== 'visible' || (lock && !lock.released)) return;
+      try { lock = await navigator.wakeLock.request('screen'); } catch (e) {}
+    };
+    req();
+    document.addEventListener('visibilitychange', req);
+    document.addEventListener('pointerdown', req);
+  })();
 </script>
 </body>
 </html>

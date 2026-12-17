@@ -82,6 +82,10 @@ test('temporal arteritis: one steroid meets "Steroid urgency"', async ({ page })
   await openController(page);
   expect((await progress(page, 'EL007', { Dexamethasone: 1 })).rows['Steroid urgency'].status).toBe('met');
   expect((await progress(page, 'EL007', { Hydrocortisone: 1 })).rows['Steroid urgency'].status).toBe('met');
+  expect((await progress(page, 'EL007', { Prednisolone: 1 })).rows['Steroid urgency'].status).toBe('met');
+  const scen = await page.evaluate(() => window.ALL_SCENARIOS.find(s => s.id === 'EL007'));
+  expect(scen.recommendedActions).toContain('Prednisolone');
+  expect(await page.evaluate(() => window.INTERVENTIONS.Prednisolone.route)).toBe('PO');
   expect((await progress(page, 'EL007', { Analgesia: 1 })).rows['Steroid urgency'].status).toBe('none');
 });
 
