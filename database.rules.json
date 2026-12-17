@@ -388,7 +388,7 @@
       "appCheck": {
         "$day": {
           "$counter": {
-            ".write": "$day.matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) && $counter.matches(/^(controller|monitor|defib|vent)_(ok|nosdk|recaptcha_error|fetch_status_error|fetch_network_error|fetch_parse_error|throttled|storage_open|storage_get|storage_set|other)$/)",
+            ".write": "newData.exists() && $day.matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) && $counter.matches(/^(controller|monitor|defib|vent)_(ok|nosdk|recaptcha_error|fetch_status_error|fetch_network_error|fetch_parse_error|throttled|storage_open|storage_get|storage_set|other)$/)",
             ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || newData.val() === data.val() + 1)"
           }
         }
