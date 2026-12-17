@@ -42,7 +42,13 @@
         const ty = at(b.neck)[1] - ky * mAt(M.neck)[1];
         const T = (q) => [95 + (q[0] - 95) * kx, ty + q[1] * ky];
         const matrix = `matrix(${kx} 0 0 ${ky} ${95 - 95 * kx} ${ty})`;
-        return { body: p.body, tone: toneOf(p.tone), S, ox, oy, at, T, kx, ky, matrix, art: b };
+        // Kit that goes round a limb (cuff, tourniquet, splint) is sized for an average arm or leg:
+        // on a bariatric body it is drawn wider by as much as that body's upper arm and thigh are
+        // wider than the average body of the same sex. 1 for every other body.
+        const ref = p.body === 'bmale' ? BODY.male : p.body === 'bfemale' ? BODY.female : null;
+        const armK = ref ? b.pieces.Rarm1[2] / ref.pieces.Rarm1[2] : 1;
+        const legK = ref ? b.pieces.Rleg1[2] / ref.pieces.Rleg1[2] : 1;
+        return { body: p.body, tone: toneOf(p.tone), S, ox, oy, at, T, kx, ky, armK, legK, matrix, art: b };
     }
 
     // A piece of the body as an <image>, placed in figure units.

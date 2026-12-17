@@ -302,7 +302,7 @@
                     const p = at(nibpSide, 1);
                     return <g data-part="nibp">
                         <path d={`M${p[0]} ${p[1] - 4} C${p[0] - 14} ${p[1] - 8} 44 10 60 6 C80 1 120 1 136 6 C148 12 146 50 152 60`} stroke="#64748b" {...cable} strokeWidth="1.6" />
-                        <S name="cuff" c={p} w={12 * z} h={15 * z} rot={nibpSide === 'R' ? 8 : -8} />
+                        <S name="cuff" c={p} w={12 * z * g.F.armK} h={15 * z} rot={nibpSide === 'R' ? 8 : -8} />
                     </g>;
                 })()}
                 {/* IV cannula in the forearm, the giving set up to the drip */}

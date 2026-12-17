@@ -612,14 +612,14 @@
                     if (k.type === 'splint' || k.type === 'plaster') {
                         const [a, b] = segFor(k.region, k.side, g);
                         const leg = !(ARM_REGIONS.has(k.region) || k.region === 'arm');
-                        return <g key={n} data-part={k.type}><Along name={k.type === 'splint' ? 'vacsplint' : 'plaster'} a={a} b={b} w={(leg ? 16 : 12) * z} extra={6 * z} /></g>;
+                        return <g key={n} data-part={k.type}><Along name={k.type === 'splint' ? 'vacsplint' : 'plaster'} a={a} b={b} w={(leg ? 16 * g.F.legK : 12 * g.F.armK) * z} extra={6 * z} /></g>;
                     }
                     if (k.type === 'tourniquet') {
                         const P = k.limb === 'leg' ? g[k.side].leg.pts : g[k.side].arm.pts;
                         const cut = (k.limb === 'leg' ? g[k.side].leg : g[k.side].arm).cut;
                         // above the wound: high on the thigh or upper arm, higher still above a stump there
                         const p = lerp(P[0], P[1], k.limb === 'leg' ? (cut === 1 ? 0.3 : 0.62) : 0.5);
-                        const w = (k.limb === 'leg' ? 24 : 17) * z;
+                        const w = (k.limb === 'leg' ? 24 * g.F.legK : 17 * g.F.armK) * z;
                         return <g key={n} data-part="tourniquet"><Sprite name="tourniquet" c={p} w={w} h={w * 0.32} rot={angle(P[0], P[1]) - 90} /></g>;
                     }
                     if (k.type === 'chestseal') return <g key={n} data-part="chestseal"><Sprite name="chestseal" c={T(POINT.chest(k.side))} w={15 * z} /></g>;
