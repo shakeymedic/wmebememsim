@@ -22,6 +22,7 @@
         // does not leave every event in the log at 00:00. Not after a deliberate facilitator pause
         // (pausedAt is set only by PAUSE_SIM), and not for display-only presses.
         // The ventilator's log lines are reports, not presses on the defib.
+        const DEVICE_MODES = ['off', 'monitor', 'defib', 'pacer', 'aed'];
         const PASSIVE_DEVICE_EVENTS = ['LEAD_CHANGE', 'SIZE_CHANGE', 'ALARM_SILENCE', 'REQUEST_SYNC', 'VENT_LOG', 'CHARGE_CANCEL', 'INVESTIGATION'];
         const autoStartClock = (type, p) => {
             const cur = stateRef.current;
@@ -46,12 +47,22 @@
             // After Finish the debrief is frozen: a press on a tablet (or a tablet closing) no
             // longer changes the shocks, rhythm or log.
             if (cur.isFinished) return;
-            p = p || {};
+            // A press arrives from a device that joined with only the session code, so nothing in it
+            // is trusted: the payload must be a plain object, the mode one the device has, and an
+            // energy or pacer setting a number the device can show. (An object as the mode used to
+            // reach the Defib Sim panel, which cannot draw it; an absurd energy reached the debrief.)
+            p = (p && typeof p === 'object' && !Array.isArray(p)) ? p : {};
+            if (typeof type !== 'string') return;
             const src = `student (${where})`;
+            if (type === 'DEVICE_MODE' && DEVICE_MODES.indexOf(p.mode) === -1) return;
+            if (p.energy !== undefined) {
+                const j = Number(p.energy);
+                p = { ...p, energy: Number.isFinite(j) ? Math.max(1, Math.min(360, Math.round(j))) : undefined };
+            }
             autoStartClock(type, p);
             switch (type) {
                 case 'DEVICE_MODE': setDefibMode(p.mode, src); break;
-                case 'ENERGY_SELECT': setDefibEnergy(p.energy, src); break;
+                case 'ENERGY_SELECT': if (p.energy !== undefined) setDefibEnergy(p.energy, src); break;
                 case 'SYNC_TOGGLE': dispatch({ type: 'SET_DEFIB_STATE', payload: { syncMode: !!p.sync } });
                     addLogEntry(`SYNC ${p.sync ? 'ON' : 'OFF'} (${src})${p.sync && RG.isPulseless(cur.rhythm) ? ' — armed in a pulseless rhythm; the device will not discharge. Flagged.' : ''}`,
                         p.sync && RG.isPulseless(cur.rhythm) ? 'warning' : 'action', !!(p.sync && RG.isPulseless(cur.rhythm)));
@@ -62,7 +73,7 @@
                 case 'SHOCK_DELIVERED': deliverShock(p.energy, src, { sync: !!p.sync }); break;
                 case 'ANALYSE':
                 case 'ANALYSIS_RESULT': analyseRhythm(src); break;       // judged here, from the controller's rhythm
-                case 'PACER_UPDATE': dispatch({ type: 'UPDATE_PACER_STATE', payload: { rate: Number(p.rate) || 0, output: Number(p.output) || 0, demand: p.demand !== false } }); break;
+                case 'PACER_UPDATE': dispatch({ type: 'UPDATE_PACER_STATE', payload: { rate: Math.max(0, Math.min(250, Number(p.rate) || 0)), output: Math.max(0, Math.min(250, Number(p.output) || 0)), demand: p.demand !== false } }); break;
                 case 'CHECK_PULSE': addLogEntry(`Student checked pulse (${where})`, 'action'); break;
                 // The defib's NIBP key. It measures with the session's one cuff, so in a full scenario
                 // the cuff must be attached (Monitoring & access); Defib Sim has no sensor panel, so
@@ -81,7 +92,7 @@
                     break;
                 }
                 case 'LEAD_CHANGE': addLogEntry(`Monitoring lead changed to ${String(p.lead || '?').slice(0, 8)} (${where})`, 'action'); break;
-                case 'SIZE_CHANGE': addLogEntry(`ECG size x${Number(p.gain) || 1} (${where})`, 'info'); break;
+                case 'SIZE_CHANGE': addLogEntry(`ECG size x${Math.max(0.1, Math.min(10, Number(p.gain) || 1))} (${where})`, 'info'); break;
                 // The transport ventilator (vent/index.html): every setting, mode change, test and alarm it
                 // records in its own event log is reported here too, as text. Alarms by priority.
                 case 'VENT_LOG': {

@@ -1240,14 +1240,29 @@
             if (!db || !sessionID || isMonitorMode) return; 
             
             const cmdRef = db.ref(`sessions/${sessionID}/command`);
+            // The command slot is never emptied, so what it holds when this listener attaches is the
+            // LAST press from before (a reload, a resumed session): note it and do not act on it again.
+            // (It used to be replayed on every reload of the controller: a cuff cycle started, or
+            // auto NIBP flipped, by a press made before the reload.) After that, any command that
+            // differs from the last one is new. Not "has a later time": two patient screens whose
+            // clocks disagree would have the slower one's presses ignored.
+            let primed = false;
             const handleCmd = (snap) => {
                 const val = snap.val();
-                if (val && val.ts > lastCmdRef.current) {
+                if (!primed) { primed = true; lastCmdRef.current = val && val.ts !== undefined ? val.ts : null; return; }
+                if (val && typeof val.type === 'string' && val.ts !== lastCmdRef.current) {
                     lastCmdRef.current = val.ts;
                     if (val.type === 'START_NIBP') dispatch({ type: 'START_NIBP' });
                     if (val.type === 'STOP_NIBP') dispatch({ type: 'STOP_NIBP' });
                     if (val.type === 'TOGGLE_NIBP_MODE') dispatch({ type: 'TOGGLE_NIBP_MODE' });
-                    if (val.type === 'TRIGGER_ACTION') { if (applyInterventionRef.current) { applyInterventionRef.current(val.payload); } }
+                    // The room monitor's own buttons send an intervention key. It comes from a screen that
+                    // joined with only the session code, so anything that is not a known key is ignored
+                    // (it used to be written into the event log and shown on every screen, whatever it was).
+                    if (val.type === 'TRIGGER_ACTION') {
+                        const k = val.payload;
+                        const known = typeof k === 'string' && (k === 'ToggleETCO2' || Object.prototype.hasOwnProperty.call(INTERVENTIONS, k));
+                        if (known && applyInterventionRef.current) applyInterventionRef.current(k);
+                    }
                 }
             };
             const handleCommandReadError = (error) => {
