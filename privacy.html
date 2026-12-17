@@ -30,6 +30,7 @@
 <p>You don't need an account to run scenarios. Without one, we collect nothing that identifies you.</p>
 <ul>
     <li>When you link screens (controller, monitor, defibrillator, ventilator), the scenario's live state is kept in Google's Firebase Realtime Database under the session code, so the screens stay in step. It holds the simulated patient and each screen's role, with a random screen identifier. It holds nothing about you. Sessions nobody has used for a day are deleted automatically.</li>
+    <li>To check that requests come from the real simulator and not from a copy or a script, the simulator uses Google reCAPTCHA Enterprise through Firebase App Check, which looks at information about your browser and device. We also keep an anonymous daily count of how often that check succeeds on each kind of screen. The count is a number only and identifies nobody.</li>
     <li>Your device keeps some settings and the current scenario in its own browser storage, so the simulator can resume after a reload. This never leaves your device.</li>
     <li>The site is hosted by Netlify, which processes standard web server data (such as your IP address and browser type) to deliver the pages.</li>
 </ul>

@@ -381,6 +381,22 @@
     "paymentEvents": {
       ".read": false,
       ".write": false
+    },
+
+    // ------------------------------------------------------------------------------------------
+    // Anonymous daily count of whether App Check worked, by kind of screen (data/firebase-config.js,
+    // countAppCheck). Anyone may add one to a counter with a known name; nobody can read them from
+    // a page (look in the Firebase console). Numbers only. Remove once App Check is enforced.
+    // ------------------------------------------------------------------------------------------
+    "stats": {
+      "appCheck": {
+        "$day": {
+          "$counter": {
+            ".write": "newData.exists() && $day.matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) && $counter.matches(/^(controller|monitor|defib|vent)_(ok|nosdk|recaptcha_error|fetch_status_error|fetch_network_error|fetch_parse_error|throttled|storage_open|storage_get|storage_set|other)$/)",
+            ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || newData.val() === data.val() + 1)"
+          }
+        }
+      }
     }
 
     // Anything not listed above is denied: as soon as any rule exists, Firebase's default for
