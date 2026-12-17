@@ -3,6 +3,8 @@
 import { test, before, after, beforeEach } from 'node:test';
 import fs from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
+import firebase from 'firebase/compat/app';
+import 'firebase/compat/database';
 
 const RULES = fs.readFileSync(new URL('../../database.rules.json', import.meta.url), 'utf8');   // the repository's own file
 const CODE = 'K7PQ3M';
@@ -226,4 +228,21 @@ test('payment events are closed to every client', async () => {
   await seed('users/admin1', { role: 'admin', status: 'approved' });
   await assertFails(user('admin1').ref('paymentEvents/e1').set({ ok: true }));
   await assertFails(user('admin1').ref('paymentEvents').once('value'));
+});
+
+test('the App Check count: add one to a known counter, nothing else', async () => {
+  const day = 'stats/appCheck/2026-12-17';
+  const { ServerValue } = firebase.database;
+  await assertSucceeds(anon().ref(`${day}/controller_ok`).set(ServerValue.increment(1)));
+  await assertSucceeds(anon().ref(`${day}/controller_ok`).set(ServerValue.increment(1)));
+  await assertSucceeds(anon().ref(`${day}/vent_fetch_status_error`).set(1));
+  await assertFails(anon().ref(`${day}/controller_ok`).set(50));                      // not a jump
+  await assertFails(anon().ref(`${day}/controller_ok`).set(ServerValue.increment(5)));
+  await assertFails(anon().ref(`${day}/controller_ok`).remove());
+  await assertFails(anon().ref(`${day}/controller_ok`).set('3'));
+  await assertFails(anon().ref(`${day}/anything_else`).set(1));
+  await assertFails(anon().ref('stats/appCheck/not-a-day/controller_ok').set(1));
+  await assertFails(anon().ref('stats/other').set(1));
+  await assertFails(anon().ref(`${day}/controller_ok`).once('value'));                // not readable from a page
+  await assertFails(anon().ref('stats').once('value'));
 });

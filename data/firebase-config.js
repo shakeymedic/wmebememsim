@@ -55,6 +55,29 @@ window.useFirebaseEmulatorIfAsked = function (db) {
 // App Check metrics show real traffic passing. README.md, "Firebase App Check", has the steps.
 window.APP_CHECK_SITE_KEY = '6LejavotAAAAABzVzU6ToO0X5YtvXOf1MEoOdUz6';
 
+// An anonymous daily count of whether App Check worked, by kind of screen: the console's own
+// figure says how many requests were unverified, not which pages they came from. One count per
+// browser tab; the entry is stats/appCheck/<day>/<screen>_<outcome> and holds a number only (no
+// identifier, no session code). Until the rule for it is published the write is refused and
+// nothing happens. Remove this once App Check is enforced.
+window.APP_CHECK_OUTCOMES = ['ok', 'nosdk', 'recaptcha_error', 'fetch_status_error', 'fetch_network_error', 'fetch_parse_error', 'throttled', 'storage_open', 'storage_get', 'storage_set', 'other'];
+window.countAppCheck = function (code) {
+    try {
+        if (window.sessionStorage.getItem('emsim_ac_counted')) return null;
+        var outcome = String(code || 'other').replace(/^appCheck\//, '').replace(/-/g, '_');
+        if (window.APP_CHECK_OUTCOMES.indexOf(outcome) === -1) outcome = 'other';
+        var path = window.location.pathname, query = window.location.search;
+        var screen = /\/defib\//.test(path) ? 'defib' : /\/vent\//.test(path) ? 'vent' : /[?&]mode=monitor(&|$)/.test(query) ? 'monitor' : 'controller';
+        var SV = window.firebase && window.firebase.database && window.firebase.database.ServerValue;
+        if (!SV || typeof SV.increment !== 'function') return null;
+        var ref = 'stats/appCheck/' + new Date().toISOString().slice(0, 10) + '/' + screen + '_' + outcome;
+        window.sessionStorage.setItem('emsim_ac_counted', '1');
+        var w = window.firebase.database().ref(ref).set(SV.increment(1));
+        if (w && w.catch) w.catch(function () {});
+        return ref;
+    } catch (e) { return null; }
+};
+
 // Call straight after firebase.initializeApp() and before the first firebase.database(), on every
 // page that uses the database. Returns true when App Check was turned on. Never throws: a failure
 // here must not stop the sim (until enforcement is on, the database works without a token anyway).
@@ -65,6 +88,7 @@ window.initFirebaseAppCheck = function () {
         if (window.__appCheckActivated) return true;
         if (!window.firebase || typeof window.firebase.appCheck !== 'function') {
             console.warn('App Check: the App Check SDK did not load, so this page sends no App Check token.');
+            window.countAppCheck('nosdk');
             return false;
         }
         // Testing on this computer: ?appcheck-debug=1 makes the SDK print a debug token in the
@@ -77,6 +101,12 @@ window.initFirebaseAppCheck = function () {
         // true = refresh the token automatically before it expires.
         window.firebase.appCheck().activate(new window.firebase.appCheck.ReCaptchaEnterpriseProvider(key), true);
         window.__appCheckActivated = true;
+        // Did this page get a token? Counted once per tab (see countAppCheck below).
+        try {
+            window.firebase.appCheck().getToken(false).then(
+                function () { window.countAppCheck('ok'); },
+                function (e) { window.countAppCheck(e && e.code); });
+        } catch (e) { window.countAppCheck('other'); }
         return true;
     } catch (e) {
         console.warn('App Check could not start:', e);
