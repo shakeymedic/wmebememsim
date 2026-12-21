@@ -143,6 +143,18 @@
         var tubeOut = hasProb(cfg, 'tubeout');
         if (tubeOut) r = 0.2;
         var det = hasProb(cfg, 'det'), ptx = hasProb(cfg, 'ptx');
+        // The anaesthetic events (the facilitator's one-press buttons): how long each has been in,
+        // kept with the physiology so each comes on over its own time (ANAES_RAMP).
+        var evPrev = (prev && prev.active && prev.ev) || {}, ev = {}, f = {};
+        Object.keys(ANAES_RAMP).forEach(function (id) {
+            // on: one second nearer full effect; off: wears off twice as fast as it came on
+            var lvl = hasProb(cfg, id) ? Math.min(ANAES_RAMP[id], num(evPrev[id], 0) + 1) : Math.max(0, num(evPrev[id], 0) - 2);
+            if (lvl > 0) ev[id] = lvl;
+            f[id] = lvl / ANAES_RAMP[id];
+        });
+        // the temperature of malignant hyperthermia keeps climbing while it is in, and cools once treated
+        var mhT = hasProb(cfg, 'mh') ? Math.min(960, num(evPrev.mhT, 0) + 1) : Math.max(0, num(evPrev.mhT, 0) - 2);
+        if (mhT > 0) ev.mhT = mhT;
         var p = prev && prev.active ? prev : {
             active: true,
             spo2: clamp(num(shown && shown.spO2, 95), 40, 100),
@@ -150,7 +162,7 @@
             applied: { hr: 0, bpSys: 0, bpDia: 0 }
         };
         // Oxygenation: the shunt falls with PEEP; PaO2 from the alveolar gas equation (simplified).
-        var shunt = Math.max(0.05, lung.s0 - lung.sPeep * peep + (det ? 0.05 : 0));
+        var shunt = Math.max(0.05, lung.s0 - lung.sPeep * peep + (det ? 0.05 : 0)) + 0.06 * f.mh + 0.15 * f.embol + 0.1 * f.anaph + (hasProb(cfg, 'laryngo') ? 0.2 : 0);
         var pao2 = Math.max(2, (fio2 * 95 - p.paco2 / 0.8) * (1 - shunt));
         var spo2T = clamp(sev(pao2 * 7.5), 40, 100);
         // True shunt: blood past collapsed lung stays venous (about 65%) whatever the oxygen. A mucus
@@ -169,11 +181,17 @@
         var target = lung.floor + (lung.paco2 - lung.floor) * Math.exp(-0.5 * (r - 1));
         target = Math.min(target, lung.paco2 + 4) * (lung.vco2 || 1);   // CO2 production scales it (the trainer's rule)
         if (det) target += 2.5;
+        // Malignant hyperthermia: CO2 production doubles over five minutes. An exhausted absorber:
+        // the patient breathes their own CO2 back in (the machine reports the inspired CO2).
+        target *= 1 + f.mh;
+        var fico2 = clamp(num(driver.mon && driver.mon.fico2, 0), 0, 5);
+        target += fico2;
         var paco2 = p.paco2 + (target - p.paco2) / CO2_TAU;
         var conn = Number(ph.conn) > 0;
         var rr = clamp(Math.round(num(ph.rr, 0)), 0, 60);
         // No gas through the circuit: nothing to measure at the mouth.
-        var etco2 = conn && rr > 0 && !tubeOut ? clamp(paco2 - gap, 0, 15) : 0;
+        // An embolus: blood no longer reaches ventilated lung, so far less CO2 comes out with each breath.
+        var etco2 = conn && rr > 0 && !tubeOut ? clamp((paco2 - gap) * (1 - 0.55 * f.embol), 0, 15) : 0;
         // HR rises with hypoxia and hypercapnia; air trapping lowers BP (as in the trainer).
         // Only on an invasive ventilator: in NIV the measured AutoPEEP mostly reflects a short
         // expiration from leak and TI max, not a hyperinflated chest.
@@ -183,12 +201,15 @@
         var fight = clamp(num(ph.fight, 0), 0, 1);
         var offsets = {
             // A tension pneumothorax also obstructs venous return (until it is decompressed or fixed).
-            hr: (spo2 < 88 ? (88 - spo2) * 1.5 : 0) + (paco2 > 9 ? 6 : 0) + (ptx ? 25 : 0) + 20 * fight,
-            bpSys: -4 * trap - (ptx ? 35 : 0) + 15 * fight,
-            bpDia: -2.5 * trap - (ptx ? 20 : 0) + 8 * fight
+            hr: (spo2 < 88 ? (88 - spo2) * 1.5 : 0) + (paco2 > 9 ? 6 : 0) + (ptx ? 25 : 0) + 20 * fight
+                + 50 * f.mh + 30 * f.aware + 10 * f.nmb + 40 * f.anaph + 25 * f.embol - 45 * f.brady,
+            bpSys: -4 * trap - (ptx ? 35 : 0) + 15 * fight + 35 * f.aware + 10 * f.nmb - 45 * f.anaph - 35 * f.embol - 25 * f.brady,
+            bpDia: -2.5 * trap - (ptx ? 20 : 0) + 8 * fight + 20 * f.aware + 5 * f.nmb - 25 * f.anaph - 20 * f.embol - 12 * f.brady,
+            // Malignant hyperthermia: about 1 degree every four minutes, to at most 4 degrees above the start.
+            temp: mhT / 240
         };
         return {
-            ventPhys: { active: true, spo2: spo2, paco2: paco2, applied: p.applied },
+            ventPhys: { active: true, spo2: spo2, paco2: paco2, applied: p.applied, ev: ev },
             targets: { spO2: spo2, rr: rr, etco2: etco2 },
             offsets: offsets
         };
@@ -196,7 +217,9 @@
 
     // The keys the ventilator drives directly, and those it nudges.
     var DRIVEN = ['spO2', 'rr', 'etco2'];
-    var NUDGED = ['hr', 'bpSys', 'bpDia'];
+    var NUDGED = ['hr', 'bpSys', 'bpDia', 'temp'];
+    // Seconds for each anaesthetic event to come on fully (the simulator's own choices).
+    var ANAES_RAMP = { mh: 300, aware: 60, nmb: 60, anaph: 90, embol: 30, brady: 15 };
 
     window.VENT_ENGINE = {
         configFor: configFor, airwayFor: airwayFor, awakeFor: awakeFor, interfaceFor: interfaceFor, airwayCode: airwayCode,

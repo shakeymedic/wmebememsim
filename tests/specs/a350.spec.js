@@ -567,3 +567,70 @@ test('the facilitator controls the machine from the controller: start, mode, fre
   expect(errors).toEqual([]);
   expect(devErrors).toEqual([]);
 });
+
+test('one-press events in the machine panel: the machine and the patient follow, and a second press ends them', async ({ page, context }) => {
+  const errors = trackErrors(page);
+  const { dev, devErrors } = await startOnA350(page, context, 'an-lowflow');
+  await expandSection(page, 'vent');
+  const panel = page.getByTestId('vent-remote');
+  const events = panel.getByTestId('mc-events');
+  await expect(events).toContainText('Events (one press)');
+  const W = (fn) => dev.evaluate(fn);
+  const S = (fn) => page.evaluate(fn);
+  const ev = (id) => events.locator(`[data-event="${id}"]`);
+  // every event is a 44 px target
+  for (const b of await events.getByRole('button').all()) { const box = await b.boundingBox(); expect(box.height).toBeGreaterThanOrEqual(43.5); expect(box.width).toBeGreaterThanOrEqual(43.5); }
+  await panel.getByRole('button', { name: 'Switch on' }).click();
+  await expect.poll(() => W(() => window.__vent.ventStateNow().state), { timeout: 10000 }).toBe('standby');
+  await panel.getByRole('button', { name: 'Start therapy' }).click();
+  await panel.getByRole('group', { name: 'Machine mode' }).getByRole('button', { name: 'PC-CMV', exact: true }).click();
+  await expect.poll(() => W(() => window.__vent.V.mode)).toBe('PCV+');
+  await W(() => { window.__vent.ff(40); });
+  // the absorber: inspired CO2 rises at a low flow, the alarm follows, and a high flow hides it
+  await panel.getByRole('group', { name: 'Fresh gas flow quick values' }).getByRole('button', { name: '1', exact: true }).click();
+  await expect.poll(() => W(() => window.__vent.V.set.fgf)).toBe(1);
+  await ev('soda').click();
+  await expect(ev('soda')).toHaveAttribute('aria-pressed', 'true');
+  await expect(events.getByTestId('mc-event-signs')).toContainText('Inspired CO2 rises');
+  await expect.poll(() => W(() => { window.__vent.ff(20); return window.__vent.G.ico2; }), { timeout: 15000 }).toBeGreaterThan(0.8);
+  await expect.poll(() => W(() => window.__vent.alarmIds().includes('inco2'))).toBe(true);
+  expect(await W(() => window.__vent.ventStateNow().mon.fico2)).toBeGreaterThan(0.8);
+  await expect.poll(() => logHas(page, /^Anaesthetic event started: CO2 absorber exhausted/)).toBe(true);
+  await panel.getByRole('button', { name: '100% O2 at 10 L/min' }).click();
+  await expect.poll(() => W(() => { window.__vent.ff(30); return window.__vent.G.ico2; }), { timeout: 15000 }).toBeLessThan(0.3);
+  await ev('soda').click();
+  await expect(ev('soda')).toHaveAttribute('aria-pressed', 'false');
+  // the vaporiser: set to 2% but nothing comes out
+  await panel.getByRole('group', { name: 'Sevoflurane dial quick values' }).getByRole('button', { name: '2', exact: true }).click();
+  await expect.poll(() => W(() => window.__vent.G.fg && window.__vent.G.fg.ag)).toBeGreaterThan(1.5);
+  await ev('vapempty').click();
+  await expect.poll(() => W(() => { window.__vent.ff(1); return window.__vent.G.fg.ag; })).toBe(0);
+  await ev('vapempty').click();
+  // the relaxant wearing off: the patient breathes again
+  expect(await W(() => window.__vent.P.pr.sedated)).toBe(true);
+  await ev('nmb').click();
+  await expect.poll(() => W(() => window.__vent.P.pr.sedated)).toBe(false);
+  await ev('nmb').click();
+  await expect.poll(() => W(() => window.__vent.P.pr.sedated)).toBe(true);
+  // the patient: a sudden bradycardia, then malignant hyperthermia (heart rate, temperature and CO2 climb)
+  const hr0 = await S(() => window.__simEngine.state.vitals.hr);
+  await ev('brady').click();
+  await expect.poll(() => S(() => window.__simEngine.state.vitals.hr), { timeout: 30000 }).toBeLessThan(hr0 - 25);
+  await ev('brady').click();
+  await expect.poll(() => S(() => window.__simEngine.state.vitals.hr), { timeout: 30000 }).toBeGreaterThan(hr0 - 8);
+  const t0 = await S(() => window.__simEngine.state.vitals.temp);
+  await ev('mh').click();
+  await expect.poll(() => S(() => window.__simEngine.state.ventPhys && window.__simEngine.state.ventPhys.ev && window.__simEngine.state.ventPhys.ev.mh), { timeout: 30000 }).toBeGreaterThan(5);
+  expect(await S(() => window.__simEngine.state.vitals.hr)).toBeGreaterThan(hr0 - 8);
+  expect(await S(() => window.__simEngine.state.baseVitals.temp)).toBeGreaterThan(t0);
+  await events.getByRole('button', { name: 'End all events' }).click();
+  await expect(ev('mh')).toHaveAttribute('aria-pressed', 'false');
+  await expect(events.getByTestId('mc-event-signs')).toHaveCount(0);
+  // a disconnection is the session's existing problem under its anaesthetic name
+  await ev('disc').click();
+  await expect(ev('disc')).toContainText('End: Patient disconnection');
+  await expect.poll(() => W(() => window.__vent.P.disc)).toBe(true);
+  await ev('disc').click();
+  expect(errors).toEqual([]);
+  expect(devErrors).toEqual([]);
+});

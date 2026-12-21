@@ -1153,7 +1153,7 @@ function freshGas() {
   const extra = o2ok ? (G.flush ? FLUSH_LPM : 0) + (V.o2sw === 'add' ? V.auxO2 : 0) : 0;
   const total = f + extra;
   if (total <= 0) return {total:0, mixer:0, o2:21, n2o:0, ag:0};
-  return {total, mixer:f, o2:(f * o2 / 100 + extra) / total * 100, n2o:n2o ? f * (100 - o2) / total : 0, ag:f > 0 ? V.vap * f / total : 0};
+  return {total, mixer:f, o2:(f * o2 / 100 + extra) / total * 100, n2o:n2o ? f * (100 - o2) / total : 0, ag:f > 0 && !evOn('vapempty') ? V.vap * f / total : 0};
 }
 /* the APL valve works on the bag in Man/Spon and Standby; in the ventilator modes excess gas leaves through the
    ventilator's own exhaust (simulator's reading) */
@@ -1165,8 +1165,21 @@ function bagDP() {
 }
 /* the Y-piece on the circuit plug: a sealed breathing system, a few millilitres per cmH2O (the system test) */
 function sealedLung() { return {...P.base, C:0.004, R:4, tau:0.016, effort:0, sedated:true, vtBase:0.005}; }
+/* the facilitator's one-press events that act on the machine: an empty vaporiser ('vapempty'), an exhausted CO2
+   absorber ('soda') and the relaxant wearing off ('nmb'). The patient's side of every event is in data/engine-vent.js. */
+const evOn = id => probsNow.includes(id);
+/* An exhausted absorber: the exhaled CO2 comes round again. How much depends on how much of each breath is fresh gas:
+   nothing is rebreathed once the fresh-gas flow reaches the minute volume. Up to 2 kPa at low flows (the simulator's
+   value), reached over about half a minute. */
+function sodaTick(dt) {
+  const fg = G.fg || freshGas(), fresh = clamp(fg.total / Math.max(1, M.mv || 0), 0, 1);
+  const t = evOn('soda') && V.power && !V.standby ? 2 * (1 - fresh) : 0;
+  G.ico2 = (G.ico2 || 0) + (t - (G.ico2 || 0)) * (1 - Math.exp(-dt / 12));
+  if (G.ico2 < 0.01 && t === 0) G.ico2 = 0;
+}
 function gasTick(dt) {
   if (!P) return;
+  sodaTick(dt);
   const fg = freshGas(); G.fg = fg;
   const conn = !P.disc && !G.ySealed;
   const breathing = V.power && !V.standby && B.now - B.lastStart < 12;
@@ -1186,7 +1199,7 @@ function gasTick(dt) {
        Only the fitted vaporiser adds agent; what is left of another agent washes out. */
     const fresh = clamp(fg.total / Math.max(1, M.mv || 0), 0, 1), fitted = agentKey();
     AG_KEYS.forEach(a => { const c = G.ag[a]; const add = a === fitted ? fg.ag : 0; c.fi += (add * fresh + c.et * (1 - fresh) - c.fi) * k; if (!(add > 0) && c.fi < 0.001 && c.et < 0.001) c.fi = 0; });
-    G.used[fitted] += fg.mixer * V.vap / 100 * dt / 60;   /* L of agent vapour */
+    if (!evOn('vapempty')) G.used[fitted] += fg.mixer * V.vap / 100 * dt / 60;   /* L of agent vapour */
   }
   /* uptake: the lungs, the vessel-rich organs and muscle (uptakeStep). End-tidal rises quickly to a knee, then
      slowly as the body fills; when the vaporiser is turned off the body gives the agent back, so it falls the same way. */
@@ -1240,12 +1253,15 @@ function gasTrendTick(dt) {
     mac:moving ? xMAC() : null, mv:M.mv, pip:M.ppeak, cdyn:lp.c});
   if (G.trend.length > 720) G.trend.shift();
 }
-/* the capnogram: CO2 rises to end-tidal through expiration and falls to the inspired CO2 (0 here) on inspiration */
+/* the capnogram: CO2 rises to end-tidal through expiration and falls to the inspired CO2 (0 unless the absorber is exhausted) on inspiration */
 function co2Now() {
   const et = etco2kPa();
   if (et === null || !B.br) return 0;
-  if (B.phase === 'insp') return Math.max(0, (B.co2Last || 0) * Math.exp(-B.t / 0.08));
-  const v = et * (1 - Math.exp(-Math.max(0, B.t - 0.15) / 0.18)) * (1 + 0.03 * Math.min(1, B.t / 2));
+  const ic = Math.min(G.ico2 || 0, et);   /* an exhausted absorber: the trace no longer comes down to zero */
+  if (B.phase === 'insp') return Math.max(ic, (B.co2Last || 0) * Math.exp(-B.t / 0.08));
+  let v = ic + (et - ic) * (1 - Math.exp(-Math.max(0, B.t - 0.15) / 0.18)) * (1 + 0.03 * Math.min(1, B.t / 2));
+  /* the relaxant wearing off: the diaphragm twitches during expiration and draws a notch in the plateau */
+  if (evOn('nmb') && B.t > 0.9 && B.t < 1.35) v *= 1 - 0.3 * Math.sin(Math.PI * (B.t - 0.9) / 0.45);
   B.co2Last = v;
   return v;
 }
@@ -1518,7 +1534,7 @@ function startBreath(kind) {
   }
   Ti = Math.max(0.2, Ti);
   let cough = null;
-  const fightP = P.cough ? 0.55 : fightChance(kind);
+  const fightP = P.cough ? 0.55 : probsNow.includes('nmb') ? Math.max(0.3, fightChance(kind)) : fightChance(kind);
   if (fightP && Math.random() < fightP) cough = {at: Math.min(Ti, 1.5) * rnd(0.25, 0.6), p: target + rnd(18, 26)};
   pushLog(B.fightLog, !!cough && !P.cough);
   B.br = {kind, auto, sigh, Ti, target: peepM + dPeff, base, peepM, dPeff, VT, inspLeak, expLeak, Fp: VT / tau * 60, tau, tauE: tau * 1.8 * (pr.trapX || 1),
@@ -1567,7 +1583,7 @@ function startVCBreath(kind, auto, sigh, mt, base) {
   }
   const plat = peepM + iPeep + VT / C, peak = plat + R * F;
   let cough = null;
-  const fightP = P.cough ? 0.55 : fightChance(kind);
+  const fightP = P.cough ? 0.55 : probsNow.includes('nmb') ? Math.max(0.3, fightChance(kind)) : fightChance(kind);
   if (fightP && Math.random() < fightP) cough = {at: Math.min(Ti, 1.5) * rnd(0.25, 0.6), p: peak + rnd(18, 26)};
   pushLog(B.fightLog, !!cough && !P.cough);
   B.vlimit = false;
@@ -1895,6 +1911,7 @@ const ALARMS = {
   xmaclow2: {t:'xMAC low', p:'med', f:'mac'},
   agent2:   {t:'Second agent detected', p:'low', f:'ag'},
   fglow:    {t:'Fresh gas low or leakage', p:'hi'},
+  inco2:    {t:'Inspiratory CO2 high', p:'med'},
   nofg:     {t:'No fresh-gas flow', p:'hi'},
   o2fail:   {t:'Central O2 supply low', p:'hi'},
   addo2:    {t:'"Add. O2" activated', p:'med'},
@@ -1939,6 +1956,7 @@ const HELP = {
 };
 const PRI_ORDER = {hi:3, med:2, low:1};
 HELP.xmaclow2 = HELP.xmaclow;
+HELP.inco2 = '<ul><li>The patient is breathing CO2 back in.</li><li>Check the CO2 absorber and change it if it is used up. Until then raise the fresh-gas flow above the minute volume.</li><li>Check the valves of the breathing system.</li></ul>';
 const PRI_MARK = {hi:'!!!', med:'!!', low:'!'};
 const active = new Map();
 const inactive = new Map();
@@ -1960,7 +1978,7 @@ let msgCycle = 0;
 function topAlarms() {
   return [...active.keys()].map(id => ({id, ...ALARMS[id]})).sort((a, b) => PRI_ORDER[b.p] - PRI_ORDER[a.p]);
 }
-const PATIENT_ALARMS = ['phigh', 'pcont', 'plow', 'plimit', 'apnea', 'apnea2', 'apvent', 'mvlow', 'mvhigh', 'o2low', 'o2high', 'etco2high', 'etco2low', 'fglow', 'nofg', 'xmachigh', 'xmachigh2', 'xmaclow', 'xmaclow2', 'agent2'];
+const PATIENT_ALARMS = ['phigh', 'pcont', 'plow', 'plimit', 'apnea', 'apnea2', 'apvent', 'mvlow', 'mvhigh', 'o2low', 'o2high', 'etco2high', 'etco2low', 'fglow', 'nofg', 'inco2', 'xmachigh', 'xmachigh2', 'xmaclow', 'xmaclow2', 'agent2'];
 /* The xMAC alarms. From the IFU: the monitoring starts by itself once agent is being given, the inspiratory xMAC is
    above the expiratory and the expiratory reaches about 0.3; its lower limit follows the xMAC up to at most 1.0;
    "xMAC low" is ! and becomes !! after 60 s; ALARM RESET acknowledges it and switches the monitoring off until the
@@ -2003,8 +2021,9 @@ function evalAlarms() {
   if (!(fg.total > 0)) raise('nofg'); else clear('nofg');
   G.fgLowT = G.bag < 0.15 ? G.fgLowT + dt : 0;
   if (G.fgLowT > 5) raise('fglow'); else if (G.bag > 0.5) clear('fglow');
-  /* gas measurement */
+  /* gas measurement. Inspired CO2: a fixed limit of 0.7 kPa here (the machine's own limit can be set) */
   macAlarms(dt);
+  if ((G.ico2 || 0) > 0.7 && etco2kPa() !== null) raise('inco2'); else if ((G.ico2 || 0) < 0.5) clear('inco2');
   if (G.fio2 < L.o2low) raise('o2low'); else clear('o2low');
   if (L.o2high <= ALIM.o2high.max && G.fio2 > L.o2high) raise('o2high'); else clear('o2high');
   const et = etco2kPa();
@@ -2431,7 +2450,7 @@ function renderSMP(pri) {
   if (!V.power || V.selftest > 0) { el.innerHTML = ''; return; }
   const sb = V.standby, et = etco2kPa(), moving = !sb && B.now - B.lastStart < 12 && !G.ySealed && !P.disc;
   const rows = [['O2', '%', G.fio2, moving ? G.eto2 : null, 0, 'o2', 'Oxygen: inspired (in) and end-tidal (et). The end-tidal oxygen shows how well the lungs are filled with oxygen, for example after pre-oxygenation.']];
-  rows.push(['CO2', 'kPa', et === null ? null : 0, et === null || !moving ? null : et, 1, 'co2', 'Carbon dioxide: inspired (in, normally 0) and end-tidal (et). No CO2 while ventilating means no gas exchange: disconnection, oesophageal tube or no cardiac output.']);
+  rows.push(['CO2', 'kPa', et === null ? null : Math.round((G.ico2 || 0) * 10) / 10, et === null || !moving ? null : et, 1, 'co2', 'Carbon dioxide: inspired (in, normally 0) and end-tidal (et). No CO2 while ventilating means no gas exchange: disconnection, oesophageal tube or no cardiac output.']);
   if (G.fin2o > 0.5 || G.etn2o > 0.5) rows.push(['N2O', '%', G.fin2o, moving ? G.etn2o : null, 0, '', 'Nitrous oxide, inspired and end-tidal.']);
   agentsSeen().forEach(a => rows.push([AGENTS[a].short, '%', G.ag[a].fi, moving ? G.ag[a].et : null, 1, 'ag ag-' + a, AGENTS[a].name + ', inspired and end-tidal. The end-tidal value is what the patient\'s brain follows.']));
   const mac = xMAC(), imac = inspMAC();
@@ -3634,7 +3653,7 @@ function ventStateNow() {
     mon.fiag = finiteOr(Math.round(G.fiag * 100) / 100); mon.fin2o = finiteOr(Math.round(G.fin2o * 10) / 10);
     mon.etn2o = finiteOr(Math.round(G.etn2o * 10) / 10);
     mon.eto2 = finiteOr(moving ? Math.round(G.eto2 * 10) / 10 : 0);
-    mon.fico2 = 0;
+    mon.fico2 = finiteOr(Math.round((G.ico2 || 0) * 100) / 100) || 0;
     mon.agk = AG_KEYS.indexOf(agentKey());   /* which agent: 0 sevoflurane, 1 isoflurane, 2 desflurane */
     const lp = loopParams(); if (lp.c !== null) mon.cdyn = finiteOr(Math.round(lp.c));
   }
@@ -4099,14 +4118,14 @@ window.addEventListener('resize', fitDevice);
    PC above PEEP 0 to 120, I:E 1:10.0 to 4.0:1, T insp. rise 0 to 20 %, Trigg. Pressure -20 to 0, Fresh gas flow
    0.3 to 20.0 l/min, O2 conc. 21 to 100 %, agent OFF, 0 and up to the vaporiser's maximum. [UM] pp. 96-100:
    T pause 0 to 30 %, insp. cycle off 1 to 70 %, backup rate. Step sizes and start values are the simulator's. */
-Object.assign(CTRL.vt, {label:'Tidal volume', unit:'ml', min:100, max:2000, step:v => v >= 100 ? 10 : 5});
+Object.assign(CTRL.vt, {label:'Tidal volume', unit:'ml', min:100, max:2000, step:v => infant() ? 1 : 10});
 Object.assign(CTRL.rate, {label:'Resp. rate', unit:'b/min', min:4, max:100});
 Object.assign(CTRL.peep, {label:'PEEP', min:0, max:50, tip:'The pressure kept in the lungs at the end of breathing out.'}); delete CTRL.peep.off0;
 Object.assign(CTRL.ps, {label:'PS above PEEP', min:0, max:120, tip:'Pressure support above PEEP for the breaths the patient triggers.'}); delete CTRL.ps.off0;
 Object.assign(CTRL.ets, {label:'Insp. cycle off', min:1, max:70, step:1, tip:'A supported breath ends when the inspiratory flow has fallen to this percentage of its peak.'});
 Object.assign(CTRL.rrmin, {label:'Backup RR', unit:'b/min', min:4, max:60, tip:'Pressure Support with backup: if the patient breathes more slowly than this, the machine gives pressure-controlled breaths at this rate. Off means no backup.'});
 Object.assign(CTRL.o2, {label:'O2 conc.', tip:'The oxygen concentration of the fresh gas. With O2/N2O it cannot be set below 28%.'});
-Object.assign(CTRL.fgf, {label:'Fresh gas flow', unit:'l/min', min:0.3, max:20, dp:1, step:v => v >= 2 ? 0.5 : 0.1, tip:'The total fresh gas flow into the breathing system. At low flows the patient rebreathes their own gas, so the inspired oxygen and agent change slowly.'}); delete CTRL.fgf.off0;
+Object.assign(CTRL.fgf, {label:'Fresh gas flow', unit:'l/min', min:0.1, max:20, dp:1, step:v => v >= 2 ? 0.5 : 0.1, tip:'The total fresh gas flow into the breathing system. At low flows the patient rebreathes their own gas, so the inspired oxygen and agent change slowly.'}); delete CTRL.fgf.off0;
 Object.assign(CTRL.carrier, {label:'Gas mix', names:['O2/AIR', 'O2/N2O'], tip:'The gas mixture of the fresh gas: oxygen with air, or oxygen with nitrous oxide (N2O).'});
 Object.assign(CTRL.age, {min:1, max:120, tip:"The patient's age, used for the MAC values."});
 Object.assign(CTRL.height, {min:50, max:250});
@@ -4142,20 +4161,35 @@ DEFAULT_LIM.phigh = 40; DEFAULT_LIM.o2low = 21; DEFAULT_LIM.etco2low = 4.0; DEFA
 SAVE_KEYS.push('autoMode', 'agc', 'cat', 'ftab', 'mpage', 'slots', 'wshow');
 Object.assign(V, {autoMode:'PCV+', agc:false, cat:'adult', ftab:'wave', mpage:1, slots:['sev', 'des'], wshow:{vol:true, co2:true, overlay:false}, timer:{on:false, t:0}});
 TEST_NAME.sys = 'System checkout'; TEST_NAME.leak = 'Leakage test';
-/* The alarm texts. [SG] p. 18 names one of them ("FiO2: Low"); the others are worded here in the same pattern
-   and are the simulator's wording, not the manufacturer's list. */
-Object.assign(ALARMS.phigh, {t:'Airway pressure: High'}); Object.assign(ALARMS.pcont, {t:'Airway pressure: Continuously high'});
-Object.assign(ALARMS.plow, {t:'Airway pressure: Low'}); Object.assign(ALARMS.plimit, {t:'Tidal volume: Not delivered'});
-Object.assign(ALARMS.apnea, {t:'Apnea'}); Object.assign(ALARMS.apnea2, {t:'Apnea'}); Object.assign(ALARMS.apvent, {t:'Backup ventilation active'});
-Object.assign(ALARMS.mvlow, {t:'Exp. minute volume: Low'}); Object.assign(ALARMS.mvhigh, {t:'Exp. minute volume: High'});
-Object.assign(ALARMS.o2low, {t:'FiO2: Low'}); Object.assign(ALARMS.o2high, {t:'FiO2: High'});
+/* The alarm texts, from the alarm list of the family's version 4.7 data sheet ([DS] pp. 18-19: "Expiratory minute
+   volume: high / low", "Airway pressure: high", "High continuous pressure" (automatic ventilation: above PEEP + 15
+   for over 15 s), "Continuous APL pressure" (manual), "Regulated pressure limited" (PRVC), "Apnea", "Long apnea"
+   (manual), "Check breathing circuit", "FiO2", "EtCO2", "FiCO2: high", "EtAA: low", "High continuous MAC", "Agent
+   mixture", "Limited battery capacity", "No battery capacity"). The capital after the colon follows [SG] p. 18
+   ("FiO2: Low"). The data sheet gives no priorities: those are the first machine's. Not in the data sheet, so the
+   simulator's own wording: the fresh gas, gas supply, mains and vaporizer level texts. */
+const alarmText = (id, fn) => Object.defineProperty(ALARMS[id], 't', {get:fn, enumerable:true, configurable:true});
+Object.assign(ALARMS.phigh, {t:'Airway pressure: High'});
+alarmText('pcont', () => V.mode === 'MAN' ? 'Continuous APL pressure' : 'High continuous pressure');
+alarmText('plimit', () => V.mode === 'APVcmv' ? 'Regulated pressure limited' : 'Tidal volume: Not delivered');
+Object.assign(ALARMS.plow, {t:'Check breathing circuit'});
+Object.assign(ALARMS.apnea, {t:'Apnea'}); Object.assign(ALARMS.apnea2, {t:'Long apnea'}); Object.assign(ALARMS.apvent, {t:'Backup ventilation active'});
+Object.assign(ALARMS.mvlow, {t:'Expiratory minute volume: Low'}); Object.assign(ALARMS.mvhigh, {t:'Expiratory minute volume: High'});
+Object.assign(ALARMS.inco2, {t:'FiCO2: High'}); Object.assign(ALARMS.o2low, {t:'FiO2: Low'}); Object.assign(ALARMS.o2high, {t:'FiO2: High'});
 Object.assign(ALARMS.etco2high, {t:'EtCO2: High'}); Object.assign(ALARMS.etco2low, {t:'EtCO2: Low'});
-Object.assign(ALARMS.xmachigh, {t:'Inspired agent: High MAC'}); Object.assign(ALARMS.xmachigh2, {t:'Inspired agent: High MAC'});
-Object.assign(ALARMS.xmaclow, {t:'MAC: Low'}); Object.assign(ALARMS.xmaclow2, {t:'MAC: Low'});
-Object.assign(ALARMS.agent2, {t:'Agent mixture detected'}); Object.assign(ALARMS.fglow, {t:'Leakage or fresh gas flow too low'});
+Object.assign(ALARMS.xmachigh, {t:'High continuous MAC'}); Object.assign(ALARMS.xmachigh2, {t:'High continuous MAC'});
+Object.assign(ALARMS.xmaclow, {t:'EtAA: Low'}); Object.assign(ALARMS.xmaclow2, {t:'EtAA: Low'});
+Object.assign(ALARMS.agent2, {t:'Agent mixture'}); Object.assign(ALARMS.fglow, {t:'Leakage or fresh gas flow too low'});
 Object.assign(ALARMS.nofg, {t:'No fresh gas flow'}); Object.assign(ALARMS.o2fail, {t:'O2 supply pressure: Low'});
 Object.assign(ALARMS.mains, {t:'Battery operation'}); Object.assign(ALARMS.battmed, {t:'Limited battery capacity'});
 Object.assign(ALARMS.batthi, {t:'Low battery voltage'}); Object.assign(ALARMS.battdead, {t:'No battery capacity'});
+/* the electronic vaporizer warns when little agent is left ([DS]: 300 ml, alarm at 30 ml); here it comes with the
+   facilitator's "Vaporiser empty" event. The wording is the simulator's. */
+ALARMS.vaplow = {t:'Vaporizer: Agent level low', p:'med'};
+HELP.vaplow = '<ul><li>The vaporizer is almost empty: no agent is reaching the fresh gas.</li><li>Refill it or fit another vaporizer. Until then keep the patient asleep another way.</li></ul>';
+PATIENT_ALARMS.push('vaplow');
+const baseMacAlarms = macAlarms;
+macAlarms = function (dt) { baseMacAlarms(dt); if (evOn('vapempty') && V.vap > 0) raise('vaplow'); else clear('vaplow'); };
 Object.keys(HELP).forEach(k => { HELP[k] = HELP[k].replace(/xMAC/g, 'MAC').replace(/vaporiser dial/g, 'agent setting').replace(/Paw high limit/g, 'upper pressure limit').replace(/Man\/Spon/g, 'manual ventilation').replace(/ALARM RESET/g, 'the alarm history').replace(/O2\+/g, 'O2 flush').replace(/Spont/g, 'SP'); });
 Object.assign(ALIM.phigh, {label:'Ppeak', min:10, max:120});
 Object.assign(ALIM.mvhigh, {label:'MVe', unit:'l/min'}); Object.assign(ALIM.mvlow, {label:'MVe', unit:'l/min'});
@@ -5025,7 +5059,7 @@ renderSMP = function (pri) {
   const lim = (v, max, dp) => v > max || v <= 0 ? '<i class="off">✕</i>' : fmt(v, dp || 0);
   const row = (cls, name, unit, fi, etv, dp, fiLim, etLim, colour) => `<div class="gr ${cls}"${colour ? ` style="--gc:${colour}"` : ''}><span class="n">${name} <small>(${unit})</small></span><span class="lm">${fiLim || ''}</span><b class="fi">${sb || fi === null ? '--' : fmt(fi, dp)}</b><span class="lm e">${etLim || ''}</span><b class="et">${sb || etv === null ? '--' : fmt(etv, dp)}</b></div>`;
   let h = `<div class="gh"><span>Fi</span><span>Et</span></div>`
-    + row('co2' + al('co2'), 'CO<sub>2</sub>', 'kPa', et === null ? null : 0, et === null || !moving ? null : et, 1, '1.0', `${lim(L.etco2high, ALIM.etco2high.max, 1)}<br>${lim(L.etco2low, 1e9, 1)}`)
+    + row('co2' + al('co2'), 'CO<sub>2</sub>', 'kPa', et === null ? null : Math.round((G.ico2 || 0) * 10) / 10, et === null || !moving ? null : et, 1, '1.0', `${lim(L.etco2high, ALIM.etco2high.max, 1)}<br>${lim(L.etco2low, 1e9, 1)}`)
     + row('o2' + al('o2'), 'O<sub>2</sub>', '%', G.fio2, moving ? G.eto2 : null, 0, `${lim(L.o2high, ALIM.o2high.max)}<br>${lim(L.o2low, 1e9)}`, '');
   if (G.fin2o > 0.5 || G.etn2o > 0.5 || V.set.carrier === 1) h += row('n2o', 'N<sub>2</sub>O', '%', G.fin2o, moving ? G.etn2o : null, 0, '', '', '#7aa7d9');
   const seen = agentsSeen(), cur = agentKey(), list = seen.length ? seen : (V.set.agent >= 0 || V.agc && V.set.tet >= 0 ? [cur] : []);
@@ -5460,7 +5494,7 @@ requestAnimationFrame(rafLoop);
 const urlSession = sessionFromUrl();
 if (urlSession) fbStart(urlSession);
 else setLinkState(false, 'No session was supplied. Enter the session code shown on the controller to link this ventilator.', 'never');
-window.__vent = {V, G, setManAuto, flowKey, flowAct, AG, RM, ST, FS, scoPassed, LOOP, xMAC, inspMAC, alarmIds:() => [...active.keys()], ff:s => { for (let t = 0; t < s; t += 0.05) advance(0.05); }, get P() { return P; }, B, M, LIVE, fb, ventStateNow, remoteCommand, leakK, maskWrong, fightChance, sgaOver, SIMPLE, setSimple};
+window.__vent = {V, G, setManAuto, flowKey, flowAct, AG, RM, ST, FS, scoPassed, alarmName:id => ALARMS[id].t, ctrlDef:k => ctrlDef(k), LOOP, xMAC, inspMAC, alarmIds:() => [...active.keys()], ff:s => { for (let t = 0; t < s; t += 0.05) advance(0.05); }, get P() { return P; }, B, M, LIVE, fb, ventStateNow, remoteCommand, leakK, maskWrong, fightChance, sgaOver, SIMPLE, setSimple};
 
 
   // Keep this screen awake while it is showing (asked for again after the tab was hidden).

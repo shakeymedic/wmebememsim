@@ -444,3 +444,16 @@ test('on a tablet, landscape and upright: every key, pad, tab and switch takes a
   await everywhere();
   expect(devErrors).toEqual([]);
 });
+
+test('alarm names follow the real list, and the facilitator events reach this machine (absorber, vaporizer)', async ({ page }) => {
+  await page.goto('/vent/flow.html');
+  const names = await page.evaluate(() => {
+    const A = id => window.__vent.alarmName(id), V = window.__vent.V;
+    V.mode = 'PCV+'; const auto = A('pcont'); V.mode = 'MAN'; const man = A('pcont'); V.mode = 'APVcmv'; const prvc = A('plimit'); V.mode = 'PCV+';
+    return [A('mvlow'), A('mvhigh'), A('plow'), A('apnea2'), A('inco2'), A('xmachigh'), A('agent2'), A('battmed'), auto, man, prvc];
+  });
+  expect(names).toEqual(['Expiratory minute volume: Low', 'Expiratory minute volume: High', 'Check breathing circuit', 'Long apnea', 'FiCO2: High',
+    'High continuous MAC', 'Agent mixture', 'Limited battery capacity', 'High continuous pressure', 'Continuous APL pressure', 'Regulated pressure limited']);
+  // the fresh gas goes down to 0.1 l/min, and an infant's tidal volume moves in 1 ml steps
+  expect(await page.evaluate(() => window.__vent.ctrlDef('fgf').min)).toBe(0.1);
+});

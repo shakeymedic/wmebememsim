@@ -129,6 +129,8 @@ sub("  bufP[bufIdx] = p; bufF[bufIdx] = f;", "  bufC[bufIdx] = co2Now(); bufP[bu
 between('/* ======================= alarms ======================= */', '/* ======================= screen: scaling', read('alarms.js'));
 
 // ---- scaling and waveforms (Paw, Flow, CO2) ----------------------------------------------------
+// the relaxant wearing off (the facilitator's 'nmb' event): about a third of the ventilator's breaths are fought
+sub("const fightP = P.cough ? 0.55 : fightChance(kind);", "const fightP = P.cough ? 0.55 : probsNow.includes('nmb') ? Math.max(0.3, fightChance(kind)) : fightChance(kind);", 2);
 sub('const DEV_W = 1360, DEV_H = 1000;', 'const DEV_W = 1500, DEV_H = 900;');
 between('function fitDevice() {', 'new ResizeObserver(fitDevice)', read('fit.js'));   /* the stacked layout on a tall screen, and 44 px touch targets */
 sub('const GW = 860, GH = 178;', 'const GW = 760, GH = 176;');

@@ -101,7 +101,7 @@ function renderSMP(pri) {
   if (!V.power || V.selftest > 0) { el.innerHTML = ''; return; }
   const sb = V.standby, et = etco2kPa(), moving = !sb && B.now - B.lastStart < 12 && !G.ySealed && !P.disc;
   const rows = [['O2', '%', G.fio2, moving ? G.eto2 : null, 0, 'o2', 'Oxygen: inspired (in) and end-tidal (et). The end-tidal oxygen shows how well the lungs are filled with oxygen, for example after pre-oxygenation.']];
-  rows.push(['CO2', 'kPa', et === null ? null : 0, et === null || !moving ? null : et, 1, 'co2', 'Carbon dioxide: inspired (in, normally 0) and end-tidal (et). No CO2 while ventilating means no gas exchange: disconnection, oesophageal tube or no cardiac output.']);
+  rows.push(['CO2', 'kPa', et === null ? null : Math.round((G.ico2 || 0) * 10) / 10, et === null || !moving ? null : et, 1, 'co2', 'Carbon dioxide: inspired (in, normally 0) and end-tidal (et). No CO2 while ventilating means no gas exchange: disconnection, oesophageal tube or no cardiac output.']);
   if (G.fin2o > 0.5 || G.etn2o > 0.5) rows.push(['N2O', '%', G.fin2o, moving ? G.etn2o : null, 0, '', 'Nitrous oxide, inspired and end-tidal.']);
   agentsSeen().forEach(a => rows.push([AGENTS[a].short, '%', G.ag[a].fi, moving ? G.ag[a].et : null, 1, 'ag ag-' + a, AGENTS[a].name + ', inspired and end-tidal. The end-tidal value is what the patient\'s brain follows.']));
   const mac = xMAC(), imac = inspMAC();
