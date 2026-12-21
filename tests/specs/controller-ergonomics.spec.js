@@ -2,7 +2,7 @@
 // over the screen (never clipped by the scrolling column), the obs window has +/- steppers so no
 // keyboard is needed, and the last intervention can be taken back with one large Undo button.
 const { test } = require('@playwright/test');
-const { useFakeFirebase, trackErrors, openController, startQuickSim, openRightColumn, expect } = require('./helpers');
+const { useFakeFirebase, trackErrors, openController, startQuickSim, openRightColumn, pressStart, expect } = require('./helpers');
 
 test.beforeEach(async ({ context }) => { await useFakeFirebase(context); });
 
@@ -66,7 +66,7 @@ test('Undo takes back the last intervention tile pressed', async ({ page }) => {
   await tile.click();
   const undo = page.getByTestId('undo-last');
   await expect(undo).toBeVisible();
-  await expect(undo).toContainText(label);
+  await expect(undo).toContainText(label.replace(/\s*\(.*\)\s*$/, ''));
   const after = await count(key);
   await undo.click();
   await expect(undo).toHaveCount(0);
@@ -85,4 +85,41 @@ test('Undo takes back the last intervention tile pressed', async ({ page }) => {
   await page.getByTestId('undo-last').click();
   await expect.poll(onBoard).toBe(before);
   expect(errors).toEqual([]);
+});
+
+test('in cardiac arrest the steering row becomes the arrest bar; ROSC from it stops CPR', async ({ page }) => {
+  await openController(page);
+  await page.getByRole('button', { name: 'Scenario library', exact: true }).click();
+  await page.getByRole('button', { name: 'Cardiac Arrest', exact: true }).click();
+  await page.locator('div.justify-between', { hasText: 'Adult - PEA Arrest' }).first().getByRole('button', { name: 'Load' }).click();
+  await page.getByRole('button', { name: 'Start Scenario' }).click();
+  await page.evaluate(() => { const e = window.__simEngine; e.attachStandardMonitoring(); e.triggerArrest('VF'); });
+  await pressStart(page);
+  const bar = page.getByTestId('arrest-bar');
+  await expect(bar).toBeVisible();
+  await expect(page.getByTestId('condition-quick')).toHaveCount(0);
+  await page.getByTestId('arrest-bar-cpr').click();
+  await expect.poll(() => page.evaluate(() => window.__simEngine.state.cprInProgress)).toBe(true);
+  await page.getByTestId('arrest-bar-adrenaline').click();
+  await expect.poll(() => page.evaluate(() => (window.__simEngine.state.arrest.adrenaline || []).length)).toBe(1);
+  await expect(page.getByTestId('arrest-bar-adrenaline')).toContainText('ago');
+  await page.getByTestId('arrest-bar-rosc').click();
+  await page.getByTestId('rosc-sheet').locator('[data-rhythm="Sinus Rhythm"]').click();
+  await expect.poll(() => page.evaluate(() => window.__simEngine.state.cprInProgress)).toBe(false);
+  await expect(page.getByTestId('arrest-bar')).toHaveCount(0);
+  await expect(page.getByTestId('condition-quick')).toBeVisible();
+});
+
+test('the obs window has one-tap quick values, and the rhythm picker groups the arrest rhythms', async ({ page }) => {
+  await openController(page);
+  await startQuickSim(page);
+  await page.locator('div.hidden.md\\:grid > *:first-child').first().click();
+  await page.getByTestId('vital-presets').getByRole('button', { name: 'Set to 140' }).click();
+  await page.getByRole('button', { name: 'Set Heart rate', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.__simEngine.state.vitals.hr)).toBe(140);
+  await page.getByRole('button', { name: 'Change Rhythm' }).first().click();
+  const arrestGroup = page.locator('[data-rhythm-group="Cardiac arrest (pulseless)"]');
+  await expect(arrestGroup).toBeVisible();
+  await expect(arrestGroup).toContainText('Asystole');
+  await expect(page.locator('[data-rhythm-group="Perfusing"]')).not.toContainText('Asystole');
 });

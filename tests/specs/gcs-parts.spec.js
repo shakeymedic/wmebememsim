@@ -26,7 +26,7 @@ test('GCS: pick E, V and M; the total is calculated, logged and shown on the til
   await expect(page.getByTestId('gcs-parts-total')).toHaveText('E2 V3 M5 = 10');
   await expect(page.getByRole('spinbutton', { name: 'GCS' })).toHaveValue('10');
   await page.getByRole('button', { name: 'Now', exact: true }).click();
-  await page.getByRole('button', { name: 'CONFIRM', exact: true }).click();
+  await page.getByRole('button', { name: 'Set GCS', exact: true }).click();
 
   await expect.poll(() => page.evaluate(() => window.__simEngine.state.vitals.gcs)).toBe(10);
   await expect.poll(() => page.evaluate(() => window.__simEngine.state.log.some(l => l.msg === 'GCS set to 10 (E2 V3 M5)'))).toBe(true);

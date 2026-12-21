@@ -809,7 +809,7 @@
                 const nextDefib = { ...state.defib, ...(action.payload || {}) };
                 const a = state.arrest || initialCoreState.arrest;
                 const shocked = (Number(nextDefib.shockCount) || 0) > (Number(state.defib && state.defib.shockCount) || 0);
-                return { ...state, defib: nextDefib, arrest: shocked && a.since !== null ? { ...a, shocks: a.shocks + 1 } : a };
+                return { ...state, defib: nextDefib, arrest: shocked && a.since !== null ? { ...a, shocks: a.shocks + 1, lastShock: Number(state.time) || 0 } : a };
             }
             case 'SET_DEFIB_STEP': return { ...state, defibStep: action.payload ? { ...(state.defibStep || {}), ...action.payload } : null };
             // Trace artefacts and variations shown on the learner's monitor and defib: only these
