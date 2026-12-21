@@ -16,6 +16,7 @@ const W = (dev, fn, arg) => dev.evaluate(fn, arg);
 async function startOnFlow(page, context, scenario, size) {
   const code = await openController(page);
   await page.getByRole('button', { name: 'Anaesthetics / ICU', exact: true }).click();
+  await page.getByTestId('an-kind-scenario').click();   // the card opens on the Anaesthetic Quick Sim
   await page.locator('[data-vent-device="flow"]').click();
   await expect(page.locator('[data-vent-device="flow"]')).toHaveAttribute('aria-pressed', 'true');
   await page.locator(`[data-vent-scenario="${scenario}"]`).click();

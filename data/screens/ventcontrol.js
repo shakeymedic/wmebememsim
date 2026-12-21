@@ -109,7 +109,7 @@
                     )}
                 </div>
                 <details>
-                    <summary className="cursor-pointer text-slate-300 font-bold">Lungs{Object.keys(adj).length ? ' (adjusted)' : ''}</summary>
+                    <summary className="cursor-pointer text-slate-300 font-bold">Lungs{VP.LUNG_ORDER.filter(k => adj[k] !== undefined).length ? ' (adjusted)' : ''}</summary>
                     <div className="flex flex-col gap-1 mt-1">
                         {VP.LUNG_ORDER.map(k => {
                             const d = VP.LUNG_ADJ[k];
@@ -124,7 +124,7 @@
                                 </div>
                             );
                         })}
-                        {Object.keys(adj).length > 0 && (
+                        {VP.LUNG_ORDER.filter(k => adj[k] !== undefined).length > 0 && (
                             <button type="button" className="self-start px-2 py-0.5 rounded bg-slate-700 text-white text-[10px] font-bold"
                                     onClick={() => { setCfg({ lung: null }); addLogEntry('Ventilator lungs reset to this patient (facilitator)', 'system'); }}>Reset lungs to this patient</button>
                         )}
@@ -273,7 +273,7 @@
                 ))}
                 {active.length > 0 && (
                     <div className="flex flex-col gap-1 text-[11px] text-amber-200" data-testid="mc-event-signs">
-                        {active.map(id => <div key={id}><span className="font-bold">{label(id)}:</span> {VP.PROBLEM_SIGNS[id] || ''}</div>)}
+                        {active.map(id => <div key={id}><span className="font-bold">{label(id)}:</span> {VP.PROBLEM_SIGNS[id] || ''}{VP.ANAES_TREAT[id] && window.INTERVENTIONS ? <span className="text-emerald-300"> Ends when given: {VP.ANAES_TREAT[id].map(k => (window.INTERVENTIONS[k] || {}).label || k).join(', ')}.</span> : null}</div>)}
                         <button type="button" className="min-h-[2.75rem] px-3 rounded-lg bg-emerald-700 text-white text-xs font-bold touch-manipulation"
                                 onClick={() => { setProbs(probs.filter(id => all.indexOf(id) === -1)); if (addLogEntry) addLogEntry('Anaesthetic events: all ended (facilitator)', 'system'); }}>End all events</button>
                     </div>

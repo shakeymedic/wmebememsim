@@ -1195,6 +1195,17 @@
                     dispatch({ type: 'SET_VENT_CONFIG', payload: { probs: now.vent.probs.filter(id => id !== 'endo') } });
                     addLogEntry('Ventilator problem fixed: endobronchial tube pulled back.', 'system');
                 }
+                // An anaesthetic event (the machine panel's one-press events) ends when its first-line
+                // treatment is given: dantrolene for malignant hyperthermia, a relaxant when it has worn off,
+                // and so on (data/ventprofiles.js ANAES_TREAT).
+                if (now.vent && window.VENT_PROFILES && window.VENT_PROFILES.ANAES_TREAT) {
+                    const VPT = window.VENT_PROFILES, ended = (now.vent.probs || []).filter(id => (VPT.ANAES_TREAT[id] || []).indexOf(key) !== -1);
+                    if (ended.length) {
+                        dispatch({ type: 'SET_VENT_CONFIG', payload: { probs: now.vent.probs.filter(id => ended.indexOf(id) === -1) } });
+                        const nameOf = (id) => VPT.ANAES_LABEL[id] || (VPT.PROBLEMS.filter(x => x.id === id)[0] || {}).label || id;
+                        addLogEntry('Anaesthetic event ended by treatment: ' + ended.map(nameOf).join(', ') + '.', 'system');
+                    }
+                }
                 // Dantrolene in a malignant hyperthermia crisis (CO2 production raised on the ventilator's
                 // lungs): CO2 production returns to normal, so the ETCO2 falls over the next few minutes.
                 if (key === 'Dantrolene' && now.vent && now.vent.lung && Number(now.vent.lung.m) > 100) {

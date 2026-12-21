@@ -3118,6 +3118,51 @@ function machineCommand(type, key, val) {
   }
   return true;
 }
+
+/* ---------- A CASE ALREADY UNDER WAY (the Anaesthetic Quick Sim) ----------
+   The facilitator's scenario can ask for a patient who is already anaesthetised (live.vent.lung.run = 1): the
+   machine is then switched on, checked, ventilating and delivering sevoflurane when the candidate first sees it,
+   with the gases settled as they would be some minutes into a case. Done once (V.pre is kept with the settings),
+   and only on a machine that is still switched off. lung.wt is the patient's weight in kg, when one was given.
+   The start values are the simulator's own: 7 ml/kg (of the weight given, 350 to 600 ml), 12 breaths a minute,
+   PEEP 5, 50% oxygen in air, 2 l/min of fresh gas and about 1 MAC of sevoflurane for the patient's age. */
+let PRE_QUIET = false;
+const logEventLoud = logEvent;
+logEvent = function (t, p) { if (!PRE_QUIET) logEventLoud(t, p); };
+/* this machine's own mode and settings for the case (the second machine has its own: scripts/flow/overlay.js) */
+function preSettings(wt) {
+  V.mode = 'SCMV';
+  V.set.vt = wt ? clamp(Math.round(wt * 7 / 10) * 10, 20, 600) : 500;
+  if (wt && wt < 30) V.set.rate = wt < 10 ? 30 : 20;
+}
+function preAnaesthetise(config) {
+  const L = (config && config.lung) || {};
+  if (L.run !== 1 || V.pre || V.power) return;
+  V.pre = true;
+  const wt = Number(L.wt) > 0 ? Number(L.wt) : null;
+  PRE_QUIET = true;
+  try {
+    V.power = true; V.selftest = 0; V.standby = true; V.tests = {sys:'ok', leak:'ok'};
+    if (V.agent !== undefined) V.agent = 'sev';
+    V.set.peep = 5; V.set.rate = 12; V.set.o2 = 50; V.set.carrier = 0;
+    preSettings(wt);
+    const mac = macAge(2.1, patientAge());
+    /* wash in at a high flow, then settle at the maintenance flow */
+    V.set.fgf = 6; V.vap = Math.min(AGENTS.sev.max, +(mac * 1.25).toFixed(1));
+    if (V.set.agent !== undefined) V.set.agent = V.vap;
+    startVentilation();
+    for (let t = 0; t < 480; t += 0.05) advance(0.05);
+    V.set.fgf = 2; V.vap = Math.min(AGENTS.sev.max, +(mac * 1.1).toFixed(1));
+    if (V.set.agent !== undefined) V.set.agent = V.vap;
+    for (let t = 0; t < 60; t += 0.05) advance(0.05);
+    mvLimitsFromSettings();
+    V.audioPause = 0;
+  } finally { PRE_QUIET = false; }
+  logEvent('Case already under way: ventilating (' + modeLabel() + ') with sevoflurane', 'info');
+  renderAll();
+}
+/* called after each snapshot from the session, once the machine has been set up or restored (make-a350.mjs) */
+function preCheck() { try { preAnaesthetise(LIVE.config); } catch (e) { PRE_QUIET = false; console.error('The case could not be started already under way', e); } }
 /* ---------- hover hints: what each part of the machine is (the simulator's own text) ---------- */
 /* A mouse or pen resting on anything with data-tip shows a bubble; keyboard focus shows it too. On a touch
    screen nothing pops up (a tap must stay a tap): the Education guide shows the last thing touched instead. */
@@ -3522,7 +3567,7 @@ function patientTick(dt) {
 function deviceDefaults() {
   Object.assign(V, {power:false, selftest:0, standby:true, ambient:false, mode:'MAN', set:{...DEFAULT_SET}, lim:{...DEFAULT_LIM}, backupOn:false, cpr:null, psync:false, sigh:false, aprvInit:false,
     gfx:'wave', locked:false, night:false, o2Enrich:0, audioPause:0, manualReq:false, neb:0, startSuppress:0, standbySince:B.now, testRun:null, testMsg:'', tests:{sys:null, leak:null},
-    apl:30, vap:0, agent:'sev', o2sw:'aux', auxO2:0, light:false, more:false, caseStart:B.now, modeSince:B.now});
+    apl:30, vap:0, agent:'sev', o2sw:'aux', auxO2:0, light:false, more:false, pre:false, caseStart:B.now, modeSince:B.now});
   V.sex = LIVE.sex === 'Female' ? 'Female' : 'Male';
   V.set.height = V.sex === 'Female' ? 162 : 174;
   if (LIVE.age !== null && LIVE.age !== undefined) V.set.age = clamp(Math.round(LIVE.age), 1, 110);
@@ -3689,7 +3734,7 @@ function publishMirror() {
 }
 
 /* ---------- keep the ventilator's state if the page reloads or the monitor re-opens it ---------- */
-const SAVE_KEYS = ['power', 'standby', 'ambient', 'mode', 'set', 'lim', 'sex', 'night', 'tests', 'loud', 'apl', 'vap', 'agent', 'gfx', 'o2sw', 'auxO2', 'light'];
+const SAVE_KEYS = ['power', 'standby', 'ambient', 'mode', 'set', 'lim', 'sex', 'night', 'tests', 'loud', 'apl', 'vap', 'agent', 'gfx', 'o2sw', 'auxO2', 'light', 'pre'];
 const saveKey = () => 'wmebem_flow_' + fb.code;
 function saveDevice() {
   if (!fb.code || !LIVE.key) return;
@@ -3758,6 +3803,7 @@ function applyLive(v) {
   if (LIVE.key === null) { const pressed = V.power || takePendingPower(); LIVE.key = key; LIVE.run = run; if (!restoreDevice()) deviceDefaults(); if (pressed && !V.power) powerOn(); }
   else if (key !== LIVE.key || (run && LIVE.run && run !== LIVE.run)) { LIVE.key = key; LIVE.run = run; deviceDefaults(); }
   else if (run) LIVE.run = run;
+  preCheck();
   applySound();
 }
 
@@ -3870,7 +3916,7 @@ function remoteCommand(c) {
         break;
       case 'lock': if (V.power) { V.locked = val > 0; if (V.locked && E) { confirmEdit(); E = null; } logEvent(V.locked ? 'Screen locked' : 'Screen unlocked', 'info'); renderAll(); } break;
       default: machineCommand(c.type, key, val); break;
-      case 'fresh': deviceDefaults(); logEvent('Ventilator reset to a fresh, switched-off state', 'info'); break;
+      case 'fresh': deviceDefaults(); V.pre = true; logEvent('Ventilator reset to a fresh, switched-off state', 'info'); break;
     }
   } catch (e) { console.error('Ventilator command failed:', e); }
   finally { REMOTE = false; }
@@ -4760,6 +4806,14 @@ machineCommand = function (type, key, val) {
   if (type === 'vap') { V.set.agent = val > 0 ? clamp(val, agMin(), agMax()) : -1; applyAgent(); logEvent(AGENTS[agentKey()].name + ' ' + (val > 0 ? fmt(V.vap, 1) + ' %' : 'OFF'), 'info'); renderAll(); return; }
   if (type === 'agent') { if (AGENTS[key] && key !== agentKey()) selectAgent(key); return; }
   machineCommandA(type, key, val);
+};
+
+/* a case already under way (scripts/a350/hardware.js preAnaesthetise): this machine starts in pressure control on
+   the ventilator, with the patient's weight in the patient settings */
+preSettings = function (wt) {
+  V.autoMode = 'PCV+'; V.mode = 'PCV+';
+  if (wt) V.set.weight = clamp(Math.round(wt), 3, 250);
+  flowDerive(V.set);
 };
 
 /* ======================= the second anaesthetic machine: what is on the screen =======================

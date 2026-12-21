@@ -14,6 +14,7 @@ test('an anaesthetic emergency starts on the monitor, and the vent can be switch
   const errors = trackErrors(page);
   const code = await openController(page);
   await page.getByRole('button', { name: 'Anaesthetics / ICU', exact: true }).click();
+  await page.getByTestId('an-kind-scenario').click();   // the card opens on the Anaesthetic Quick Sim
   await page.locator('[data-vent-scenario="an-paw"]').click();
   await page.getByRole('button', { name: 'Start anaesthetic machine scenario' }).click();
 

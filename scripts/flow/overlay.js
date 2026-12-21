@@ -653,3 +653,11 @@ machineCommand = function (type, key, val) {
   if (type === 'agent') { if (AGENTS[key] && key !== agentKey()) selectAgent(key); return; }
   machineCommandA(type, key, val);
 };
+
+/* a case already under way (scripts/a350/hardware.js preAnaesthetise): this machine starts in pressure control on
+   the ventilator, with the patient's weight in the patient settings */
+preSettings = function (wt) {
+  V.autoMode = 'PCV+'; V.mode = 'PCV+';
+  if (wt) V.set.weight = clamp(Math.round(wt), 3, 250);
+  flowDerive(V.set);
+};
