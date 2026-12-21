@@ -137,7 +137,7 @@ const V = {
 const G = {fio2:21, eto2:16, fin2o:0, etn2o:0, n2oV:0, n2oM:0, ag:null, bag:2.0, circP:0, flush:false, squeeze:null, ySealed:false, fg:null,
   lastCO2:0, fgLowT:0, pcontT:0, plowT:0, apneaT:0,
   /* the xMAC monitoring ([IFU1] pp. 118-119) and the agent used so far */
-  macMon:false, macLim:0, macPeak:0, macLowT:0, macHiT:0, macHi2T:0, used:{sev:0, iso:0, des:0}, trend:[], trT:0,
+  reqFg:0, macMon:false, macLim:0, macPeak:0, macLowT:0, macHiT:0, macHi2T:0, used:{sev:0, iso:0, des:0}, trend:[], trT:0,
   /* hands-free bagging (the simulator's, not Dräger's): squeezes the bag by itself at a set rate until it is stopped */
   autoBag:false, bagRate:12, abSq:false, abLast:-1e9};
 let E = null;          // current edit {scope:'ctrl'|'lim'|'draft', key, val, t0}
@@ -247,6 +247,7 @@ function gasTick(dt) {
   const leak = (P.disc ? (V.mode === 'MAN' || V.standby ? fg.total + 2 : Math.max(fg.total, setMV)) : 0) + (P.circLeak ? 3 : 0)
     + (V.mode === 'MAN' && P.fit !== 'good' ? (P.fit === 'large' ? 15 : 5) : 0);
   G.bag = clamp(G.bag + (fg.total - vo2 - leak) * dt / 60, 0, BAG_L + 2);
+  G.reqFg = vo2 + leak;   /* what the breathing system is losing now: the least fresh gas that keeps the bag full */
   /* a squeeze of the bag in Man/Spon pushes the excess out through the APL valve, so the bag cannot stay overfull
      while someone is hand-ventilating */
   if (G.squeeze !== null && V.mode === 'MAN' && V.power && !V.standby) G.bag = Math.min(G.bag, BAG_L);
@@ -306,6 +307,17 @@ function inspMAC() {
 function agentsSeen() {
   const f = agentKey();
   return AG_KEYS.filter(a => a === f ? (G.ag[a].fi > 0.04 || G.ag[a].et > 0.04) : (G.ag[a].fi > 0.1 || G.ag[a].et > 0.1)).sort((a, b) => (b === f) - (a === f));
+}
+/* The Econometer and the low-flow wizard ([IFU1] pp. 104-107). The IFU gives the bar graphs, the ranges and what
+   they mean: Econometer Surplus (yellow) / Efficient (green) / Deficit (red), from how well the breathing bag is
+   filled; low-flow wizard Required FG flow against Total flow, judged Too high (yellow) / Efficient (green) /
+   Too low (red) / Refill bag (red). The thresholds are not given: here the required flow is the patient's uptake
+   plus any leak, a flow more than 1 L/min above it counts as surplus, and a bag under 0.6 L as a deficit. */
+function lowFlow() {
+  const fg = G.fg || freshGas(), req = Math.max(0, G.reqFg || 0), total = fg.total;
+  const ev = G.bag < 0.3 ? 'Refill bag' : total < req + 0.02 ? 'Too low' : total > req + 1 ? 'Too high' : 'Efficient';
+  const eco = G.bag < 0.6 || total < req + 0.02 ? 'Deficit' : total > req + 1 ? 'Surplus' : 'Efficient';
+  return {req, total, ev, eco, pos:eco === 'Deficit' ? 12 : clamp(33 + (total - req) / 1 * 33, 36, 96)};
 }
 /* Cdyn, R and TC, shown with the loops ([IFU1] p. 110). Cdyn is VT / (Pplat - PEEP) of the last machine or bag
    breath; R is the simulated airway's resistance; TC is R x Cdyn. Not measured on a spontaneous breath. */

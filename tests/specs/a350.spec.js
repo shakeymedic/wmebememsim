@@ -467,3 +467,22 @@ test('Views: the loops replace the pressure and flow curves, with Cdyn, R and TC
   await expect(dev.locator('#win')).toContainText('Tidal volume in / out');
   expect(devErrors).toEqual([]);
 });
+
+test('Econometer and low-flow wizard: surplus at a high flow, efficient at a low flow, deficit when the bag empties', async ({ page, context }) => {
+  const { dev, devErrors } = await startVC(page, context);
+  await dev.evaluate(() => window.__vent.remoteCommand({ type: 'set', key: 'fgf', val: 6 }));
+  await ff(dev, 10);
+  await expect(dev.locator('#ecoState')).toHaveText('Surplus');
+  await expect(dev.locator('#lfwState')).toHaveText('Too high');
+  await dev.evaluate(() => window.__vent.remoteCommand({ type: 'set', key: 'fgf', val: 0.5 }));
+  await ff(dev, 10);
+  await expect(dev.locator('#ecoState')).toHaveText('Efficient');
+  await expect(dev.locator('#lfwState')).toHaveText('Efficient');
+  await expect(dev.locator('#lfw')).toContainText('0.25 L/min');
+  // a flow below the uptake: the bag empties
+  await dev.evaluate(() => { window.__vent.remoteCommand({ type: 'set', key: 'fgf', val: 0.2 }); window.__vent.G.bag = 0.2; });
+  await ff(dev, 5);
+  await expect(dev.locator('#ecoState')).toHaveText('Deficit');
+  await expect(dev.locator('#lfwState')).toHaveText('Refill bag');
+  expect(devErrors).toEqual([]);
+});

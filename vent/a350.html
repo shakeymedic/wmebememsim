@@ -176,6 +176,14 @@ body.t1fs .fs-exit:hover,body.t1fs .fs-exit:focus-visible{opacity:1}
 .smp .gr b{font-weight:400;font-size:24px;color:#fff;text-align:right;font-variant-numeric:tabular-nums}
 .smp .gr.o2 b{color:#fff}.smp .gr.co2 b{color:#d8d8d8}.smp .gr.ag b{color:#facc15}.smp .gr.ag-iso b{color:#c084fc}.smp .gr.ag-des b{color:#60a5fa}.smp .gr.mac b{color:#f2a7d4}
 .smp .gr.al.low b{color:#39d5ff}
+.smp .eco{padding:6px 8px;border-bottom:1px solid #222d38;font-size:12px;color:#cfd8e0}
+.smp .eco .n{display:flex;justify-content:space-between;align-items:baseline;color:#cfd8e0}.smp .eco .n small{color:#93a3b3;font-size:11px}
+.smp .eco b{display:block;margin-top:3px;font-size:14px;font-weight:600;text-align:center}
+.smp .eco b.g{color:#4ade80}.smp .eco b.y{color:#ffd400}.smp .eco b.r{color:#ff4b3e}
+.smp .ebar{position:relative;display:flex;height:12px;margin-top:4px;border-radius:2px;overflow:visible}
+.smp .ebar i{flex:1;display:block}.smp .ebar i.r{background:#b3261e}.smp .ebar i.g{background:#1f9d49}.smp .ebar i.y{background:#c9a400}
+.smp .ebar em{position:absolute;top:-3px;width:4px;height:18px;margin-left:-2px;background:#fff;border-radius:2px}
+.smp .fbar{height:8px;margin:2px 0 4px;background:#222d38;border-radius:2px}.smp .fbar i{display:block;height:8px;background:#93a3b3;border-radius:2px}.smp .fbar i.t{background:#7fd3ff}
 .trcv{display:block;width:1080px;height:430px}
 .vsel{position:absolute;left:10px;top:44px;display:flex;flex-direction:column;gap:6px}
 .vsel button{width:64px;height:34px;border-radius:6px;border:2px solid #6c757d;background:#f5f6f7;font-size:15px;font-weight:700;color:#222;padding:0;cursor:pointer}
@@ -711,7 +719,7 @@ const V = {
 const G = {fio2:21, eto2:16, fin2o:0, etn2o:0, n2oV:0, n2oM:0, ag:null, bag:2.0, circP:0, flush:false, squeeze:null, ySealed:false, fg:null,
   lastCO2:0, fgLowT:0, pcontT:0, plowT:0, apneaT:0,
   /* the xMAC monitoring ([IFU1] pp. 118-119) and the agent used so far */
-  macMon:false, macLim:0, macPeak:0, macLowT:0, macHiT:0, macHi2T:0, used:{sev:0, iso:0, des:0}, trend:[], trT:0,
+  reqFg:0, macMon:false, macLim:0, macPeak:0, macLowT:0, macHiT:0, macHi2T:0, used:{sev:0, iso:0, des:0}, trend:[], trT:0,
   /* hands-free bagging (the simulator's, not Dräger's): squeezes the bag by itself at a set rate until it is stopped */
   autoBag:false, bagRate:12, abSq:false, abLast:-1e9};
 let E = null;          // current edit {scope:'ctrl'|'lim'|'draft', key, val, t0}
@@ -821,6 +829,7 @@ function gasTick(dt) {
   const leak = (P.disc ? (V.mode === 'MAN' || V.standby ? fg.total + 2 : Math.max(fg.total, setMV)) : 0) + (P.circLeak ? 3 : 0)
     + (V.mode === 'MAN' && P.fit !== 'good' ? (P.fit === 'large' ? 15 : 5) : 0);
   G.bag = clamp(G.bag + (fg.total - vo2 - leak) * dt / 60, 0, BAG_L + 2);
+  G.reqFg = vo2 + leak;   /* what the breathing system is losing now: the least fresh gas that keeps the bag full */
   /* a squeeze of the bag in Man/Spon pushes the excess out through the APL valve, so the bag cannot stay overfull
      while someone is hand-ventilating */
   if (G.squeeze !== null && V.mode === 'MAN' && V.power && !V.standby) G.bag = Math.min(G.bag, BAG_L);
@@ -880,6 +889,17 @@ function inspMAC() {
 function agentsSeen() {
   const f = agentKey();
   return AG_KEYS.filter(a => a === f ? (G.ag[a].fi > 0.04 || G.ag[a].et > 0.04) : (G.ag[a].fi > 0.1 || G.ag[a].et > 0.1)).sort((a, b) => (b === f) - (a === f));
+}
+/* The Econometer and the low-flow wizard ([IFU1] pp. 104-107). The IFU gives the bar graphs, the ranges and what
+   they mean: Econometer Surplus (yellow) / Efficient (green) / Deficit (red), from how well the breathing bag is
+   filled; low-flow wizard Required FG flow against Total flow, judged Too high (yellow) / Efficient (green) /
+   Too low (red) / Refill bag (red). The thresholds are not given: here the required flow is the patient's uptake
+   plus any leak, a flow more than 1 L/min above it counts as surplus, and a bag under 0.6 L as a deficit. */
+function lowFlow() {
+  const fg = G.fg || freshGas(), req = Math.max(0, G.reqFg || 0), total = fg.total;
+  const ev = G.bag < 0.3 ? 'Refill bag' : total < req + 0.02 ? 'Too low' : total > req + 1 ? 'Too high' : 'Efficient';
+  const eco = G.bag < 0.6 || total < req + 0.02 ? 'Deficit' : total > req + 1 ? 'Surplus' : 'Efficient';
+  return {req, total, ev, eco, pos:eco === 'Deficit' ? 12 : clamp(33 + (total - req) / 1 * 33, 36, 96)};
 }
 /* Cdyn, R and TC, shown with the loops ([IFU1] p. 110). Cdyn is VT / (Pplat - PEEP) of the last machine or bag
    breath; R is the simulated airway's resistance; TC is R x Cdyn. Not measured on a spontaneous breath. */
@@ -2039,7 +2059,15 @@ function renderSMP(pri) {
   const mac = xMAC(), imac = inspMAC();
   const alOf = c => { const k = c.split(' ')[0]; return pri && pri[k] ? 'al ' + pri[k] : ''; };
   el.innerHTML = `<div class="gh"><span></span><span>in</span><span>et</span></div>` + rows.map(r => `<div class="gr ${r[5]} ${alOf(r[5])}" data-tip="${esc(r[6])}"><span class="n">${r[0]}<small>${r[1]}</small></span><b>${sb || r[2] === null ? '--' : fmt(r[2], r[4])}</b><b>${sb || r[3] === null ? '--' : fmt(r[3], r[4])}</b></div>`).join('')
-    + (mac > 0.05 || imac > 0.05 ? `<div class="gr mac ${alOf('mac')}" data-tip="xMAC: the agents and N2O added together as multiples of their age-corrected MAC, inspired (in) and end-tidal (et). 1 MAC is the end-tidal concentration at which half of patients do not move to a surgical incision.${G.macMon ? ' The xMAC low alarm is watching: its limit is ' + fmt(G.macLim, 1) + '.' : ''}"><span class="n">xMAC<small>age ${patientAge()}${G.macMon ? ' · low ' + fmt(G.macLim, 1) : ''}</small></span><b>${sb ? '--' : fmt(imac, 1)}</b><b>${sb || !moving ? '--' : fmt(mac, 1)}</b></div>` : '');
+    + (mac > 0.05 || imac > 0.05 ? `<div class="gr mac ${alOf('mac')}" data-tip="xMAC: the agents and N2O added together as multiples of their age-corrected MAC, inspired (in) and end-tidal (et). 1 MAC is the end-tidal concentration at which half of patients do not move to a surgical incision.${G.macMon ? ' The xMAC low alarm is watching: its limit is ' + fmt(G.macLim, 1) + '.' : ''}"><span class="n">xMAC<small>age ${patientAge()}${G.macMon ? ' · low ' + fmt(G.macLim, 1) : ''}</small></span><b>${sb ? '--' : fmt(imac, 1)}</b><b>${sb || !moving ? '--' : fmt(mac, 1)}</b></div>` : '') + (sb ? '' : ecoHTML());
+}
+/* the Econometer and the low-flow wizard, under the gas values ([IFU1] pp. 104-107; on the real machine they are
+   parameter fields of the "Advanced gas monitoring" option, and where they sit is configurable) */
+function ecoHTML() {
+  const f = lowFlow(), cls = {Surplus:'y', 'Too high':'y', Efficient:'g', Deficit:'r', 'Too low':'r', 'Refill bag':'r'};
+  const top = Math.max(4, Math.ceil(Math.max(f.total, f.req))), w = v => Math.round(clamp(v / top, 0, 1) * 100);
+  return `<div class="eco" id="eco" data-tip="Econometer: shows whether the breathing system is getting enough fresh gas, from how well the bag is filled. Surplus (yellow): you could turn the flow down and save gas and agent. Efficient (green): nothing to do. Deficit (red): not enough fresh gas; check the bag and refill it, for example with O2+."><span class="n">Econometer</span><div class="ebar"><i class="r"></i><i class="g"></i><i class="y"></i><em style="left:${Math.round(f.pos)}%"></em></div><b class="${cls[f.eco]}" id="ecoState">${f.eco}</b></div>`
+    + `<div class="eco lfw" id="lfw" data-tip="Low-flow wizard: the fresh-gas flow the breathing system needs now (the patient's uptake and any leak) against the total flow you are giving, on the same scale. Too high (yellow): the flow could come down. Too low or Refill bag (red): turn the flow up and check the bag."><span class="n">Required FG flow<small>${fmt(f.req, 2)} L/min</small></span><div class="fbar"><i style="width:${w(f.req)}%"></i></div><span class="n">Total flow<small>${fmt(f.total, 2)} L/min</small></span><div class="fbar"><i class="t" style="width:${w(f.total)}%"></i></div><b class="${cls[f.ev]}" id="lfwState">${f.ev}</b></div>`;
 }
 /* the header bar: patient category and data (left) */
 function renderModeName() {
