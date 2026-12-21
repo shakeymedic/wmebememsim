@@ -4255,6 +4255,17 @@ macAlarms = function (dt) {
 };
 /* Autoset ([UM] 9.2.1): Ppeak + 10 (at least 35), MVe -50% and +50%, RR -40% and +40%, PEEP -3 and +5, from the
    values measured now, in the controlled modes. */
+/* PRVC ([UM] p. 220): the pressure is regulated breath by breath, in steps of up to 3 cmH2O, and is limited to
+   5 cmH2O below the set upper pressure limit (the first machine's own margin is 10). */
+adaptAPV = function (br) {
+  if (br.sigh || P.disc) return;
+  const tgt = (B.apnoeaVent ? backupSet().vt : V.set.vt) / 1000;
+  const maxP = Math.max(5, V.lim.phigh - 5 - V.set.peep);
+  const want = br.VT > 0.02 ? B.apvP * tgt / br.VT : B.apvP + 3;
+  const np = B.apvP + clamp(want - B.apvP, -3, 3);
+  B.apvLim = np > maxP + 0.01 && br.VT < tgt * 0.95;
+  B.apvP = clamp(np, 5, maxP);
+};
 autoLimits = function () {
   if (V.standby || V.mode === 'MAN' || M.mv === null || !(M.mv > 0)) { scrToast('Autoset uses the measured values in automatic ventilation.'); return; }
   const half = v => Math.round(v * 2) / 2, L = V.lim;

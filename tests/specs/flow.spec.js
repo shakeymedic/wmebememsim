@@ -484,3 +484,19 @@ test('in manual ventilation the values and curves follow the photograph of the h
   await fl(page, 'wshow:agent').click();
   expect(await page.evaluate(() => window.__vent.V.wshow.agent)).toBe(false);
 });
+
+test('PRVC: the regulated pressure stops 5 cmH2O below the upper pressure limit, with the alarm Regulated Pressure Limited', async ({ page }) => {
+  await page.goto('/vent/flow.html');
+  await page.addStyleTag({ content: '#linkBanner{display:none!important}' });   // not linked to a session: the banner would cover the mode button
+  await ventilating(page, 'APVcmv');
+  const r = await page.evaluate(() => {
+    const v = window.__vent;
+    v.V.lim.phigh = 30; v.V.set.peep = 5; v.V.set.vt = 600; v.P.pr.C = 0.012;   // stiff lungs: 600 ml would need about 50 cmH2O
+    v.ff(90);
+    return { p: v.B.apvP, alarms: v.alarmIds(), name: v.alarmName('plimit'), ppeak: v.M.ppeak };
+  });
+  expect(r.p).toBeCloseTo(20, 1);            // 30 - 5 - PEEP 5
+  expect(r.ppeak).toBeLessThanOrEqual(25.5);
+  expect(r.alarms).toContain('plimit');
+  expect(r.name).toBe('Regulated Pressure Limited');
+});
