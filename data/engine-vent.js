@@ -100,7 +100,7 @@
     // The modes a face mask suits, by machine: noninvasive ventilation and high-flow oxygen on the
     // HAMILTONs; Man/Spon and CPAP/PSV on the anaesthetic machine.
     function maskModes(model) {
-        return VP && VP.modelOf(model) === 'a350' ? ['MAN', 'SPONT'] : ['NIV', 'NIV-ST', 'HiFlowO2'];
+        return VP && VP.isAnaes(VP.modelOf(model)) ? ['MAN', 'SPONT'] : ['NIV', 'NIV-ST', 'HiFlowO2'];
     }
 
     // The ventilator that is breathing for the patient: ventilating, reporting what it delivers,

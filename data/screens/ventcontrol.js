@@ -60,7 +60,7 @@
                          options={[[false, 'Education'], [true, 'Assessment']]}
                          onChange={(v) => { setCfg({ assess: v }); addLogEntry(v ? 'Ventilator: Assessment (no alarm help on the screen) (facilitator)' : 'Ventilator: Education (alarm help on the screen) (facilitator)', 'system'); }} />
                 </div>
-                {VP.modelOf(cfg.model) !== 'a350' ? (
+                {!VP.isAnaes(VP.modelOf(cfg.model)) ? (
                     <div className="flex items-center justify-between gap-2" data-testid="vent-simple">
                         <span className="text-slate-300 text-[10px]" title="Simple shows big buttons for CPAP, NIV, NIV-ST, high-flow O2, pressure support, PSIMV, pressure control and volume control, with large − and + for the main settings, instead of the full ventilator.">Ventilator screen</span>
                         <Seg label="Ventilator screen: full or simple" value={cfg.simple === true}
@@ -169,7 +169,7 @@
     // mon.agk, mon.apl, mon.bagon, mon.bagrate, mon.ysl, mon.o2sw, mon.aux, mon.flush, mon.loops,
     // mon.ack); its commands are scripts/a350/hardware.js machineCommand.
     const AGENT_LIST = [['sev', 'Sevoflurane', [0, 1, 2, 3, 4, 6, 8]], ['iso', 'Isoflurane', [0, 0.5, 1, 1.5, 2, 3, 5]], ['des', 'Desflurane', [0, 3, 6, 9, 12, 18]]];
-    const FG_KEYS = ['carrier', 'o2', 'fgf'];
+    const FG_KEYS = ['carrier', 'o2', 'fgf', 'agent'];   /* 'agent' is the second machine's on-screen vaporiser: the Vaporiser group sets it */
     // A − or + that repeats while it is held (after 0.4 s, then 6 a second).
     const HoldButton = ({ label, onStep, disabled, children }) => {
         const t = React.useRef(null);
@@ -294,7 +294,7 @@
                     )}
                 </Group>
                 <Group title="Mode" testid="mc-mode">
-                    <BigSeg label="Machine mode" disabled={!on} value={m.mode} onChange={(v) => send('mode', v)} options={VP.modesFor('a350')} />
+                    <BigSeg label="Machine mode" disabled={!on} value={m.mode} onChange={(v) => send('mode', v)} options={VP.modesFor(VP.modelOf(m.model))} />
                 </Group>
                 <Group title="Fresh gas" testid="mc-fg" hint={flushing ? 'O2+ is running' : null}>
                     <div className="grid grid-cols-3 gap-1">
@@ -374,7 +374,7 @@
     };
     const VentRemotePanel = ({ sim, m }) => {
         if (!VP || !sim.sendVentCommand) return null;
-        if (VP.modelOf(m.model) === 'a350') return <MachinePanel sim={sim} m={m} />;
+        if (VP.isAnaes(VP.modelOf(m.model))) return <MachinePanel sim={sim} m={m} />;
         const send = (type, key, val) => sim.sendVentCommand(m.id, type, key, val);
         const on = m.state !== 'off';
         const ready = m.state === 'standby' || m.state === 'ambient';

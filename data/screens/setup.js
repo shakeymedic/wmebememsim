@@ -746,7 +746,7 @@
                         ? <window.VentSimSetup onStart={(opts) => onVentSim ? onVentSim(opts) : alert('Ventilator Sim is unavailable in this build.')} />
                         : <div className="text-sm text-slate-400">Ventilator Sim is unavailable in this build.</div>)}
                     {mode === 'icu' && (window.VentSimSetup && window.VentSim
-                        ? <window.VentSimSetup key="icu" devices={['a350', 'c6']} onStart={(opts) => onVentSim ? onVentSim(opts) : alert('The anaesthetic machine and ICU ventilator are unavailable in this build.')} />
+                        ? <window.VentSimSetup key="icu" devices={['a350', 'flow', 'c6']} onStart={(opts) => onVentSim ? onVentSim(opts) : alert('The anaesthetic machine and ICU ventilator are unavailable in this build.')} />
                         : <div className="text-sm text-slate-400">The anaesthetic machine and ICU ventilator are unavailable in this build.</div>)}
                     {mode === 'random' && (
                         <div className="space-y-4 animate-fadeIn">
