@@ -21,7 +21,7 @@ test('Patient condition comes straight after the obs, before Rhythm & resus', as
   expect(errors).toEqual([]);
 });
 
-test('on a short laptop screen the one set of Auto / Better / Worse sits on the More obs row, with no second copy, and ARREST stays on screen', async ({ browser }) => {
+test('on a short laptop screen the one set of Worse / Auto / Better is the row under the obs, with no second copy, and ARREST stays on screen', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, serviceWorkers: 'block' });
   await useFakeFirebase(context);
   const page = await context.newPage();
@@ -31,12 +31,14 @@ test('on a short laptop screen the one set of Auto / Better / Worse sits on the 
   await page.getByRole('button', { name: 'Adult Medical', exact: true }).click();
   await page.locator('div.justify-between', { hasText: 'Tension Pneumothorax' }).first().getByRole('button', { name: 'Load' }).click();
   await page.getByRole('button', { name: 'Start Scenario' }).click();
-  const quick = page.locator('[data-section="moreObs"]').getByTestId('condition-quick');
+  const quick = page.locator('[data-section="condition"]').getByTestId('condition-quick');
   await expect(quick).toBeVisible();
-  // One place only: no second Patient condition row and no second Better / Worse on screen.
-  await expect(page.locator('[data-section="condition"]')).toBeHidden();
+  await expect(page.locator('[data-section="moreObs"]').getByTestId('condition-quick')).toHaveCount(0);
   await expect(page.locator('[data-testid="condition-quick"]:visible')).toHaveCount(1);
   await expect(page.locator('button[title="Trend the patient WORSE (logged)"]:visible')).toHaveCount(1);
+  // The steering buttons are full-size touch targets.
+  const box = await quick.getByRole('button', { name: 'Worse', exact: true }).boundingBox();
+  expect(box.height).toBeGreaterThanOrEqual(44);
   const mode = () => page.evaluate(() => window.__simEngine.state.deteriorationMode || 'manual');
   const before = await mode();
   await quick.getByRole('button', { name: /^(Auto|Manual)$/ }).click();
@@ -127,7 +129,7 @@ test('Quick Sim: Monitoring & access and Ventilator always start closed, and the
   expect(errors).toEqual([]);
 });
 
-test('Quick Sim starts with the rhythms column folded: the obs column fills the screen, with Better / Worse on the More obs row', async ({ page }) => {
+test('Quick Sim starts with the rhythms column folded: the obs column fills the screen, with Better / Worse in the row under the obs', async ({ page }) => {
   const errors = trackErrors(page);
   const { startQuickSim } = require('./helpers');
   await openController(page);

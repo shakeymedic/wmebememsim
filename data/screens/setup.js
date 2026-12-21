@@ -57,7 +57,7 @@
                 getScenarioPreviewText, formatProfileTemplate, validateBuilderField, BUILDER_LIMITS, HumanFactorBadge } = window;
         
         const [mode, setMode] = useState(initialMode || null);
-        const [category, setCategory] = useState('Medical');
+        const [category, setCategory] = useState('Any');
         const [age, setAge] = useState('Any');
         const [acuity, setAcuity] = useState('Any'); 
         const [hf, setHf] = useState('hf0');
@@ -1062,7 +1062,20 @@
                             <div className="flex gap-2 mt-2"><span className="bg-slate-700 text-sky-300 text-xs px-2 py-1 rounded border border-slate-600">{scenario.category}</span><span className="bg-slate-700 text-emerald-300 text-xs px-2 py-1 rounded border border-slate-600">{scenario.ageRange}</span><span className="bg-slate-700 text-amber-300 text-xs px-2 py-1 rounded border border-slate-600">{scenario.acuity}</span><HumanFactorBadge hf={scenario.hf} /></div>
                             {scenario.hf && scenario.hf.id !== 'hf0' && <p className="text-xs text-fuchsia-300/80 mt-2 max-w-md">{scenario.hf.description}</p>}
                         </div>
-                        <div className="text-right"><div className="text-[10px] text-slate-400 uppercase font-bold">Initial GCS</div><div className="text-4xl font-mono font-bold text-white">{scenario.vitals ? scenario.vitals.gcs : '-'}</div></div>
+                        {/* The starting obs, so the facilitator sees them before the controller opens. */}
+                        <div className="text-right" data-testid="brief-start-obs">
+                            <div className="text-[10px] text-slate-400 uppercase font-bold">Starting obs</div>
+                            {scenario.vitals ? (
+                                <div className="grid grid-cols-3 gap-x-3 gap-y-0.5 font-mono text-sm text-white mt-1">
+                                    <span><span className="text-slate-400 text-[10px]">HR </span>{scenario.vitals.hr}</span>
+                                    <span><span className="text-slate-400 text-[10px]">BP </span>{scenario.vitals.bpSys}/{scenario.vitals.bpDia}</span>
+                                    <span><span className="text-slate-400 text-[10px]">SpO2 </span>{scenario.vitals.spO2}</span>
+                                    <span><span className="text-slate-400 text-[10px]">RR </span>{scenario.vitals.rr}</span>
+                                    <span><span className="text-slate-400 text-[10px]">T </span>{Number.isFinite(scenario.vitals.temp) ? scenario.vitals.temp.toFixed(1) : '-'}</span>
+                                    <span><span className="text-slate-400 text-[10px]">GCS </span>{scenario.vitals.gcs}</span>
+                                </div>
+                            ) : <div className="text-4xl font-mono font-bold text-white">-</div>}
+                        </div>
                     </div>
                     {scenario.ageRange === 'Paediatric' && scenario.wetflag && (
                         <div className="mx-6 mt-4 p-4 bg-purple-900/20 border border-purple-500/50 rounded-lg">
