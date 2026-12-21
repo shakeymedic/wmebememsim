@@ -27,6 +27,11 @@
 (() => {
     const W = typeof window !== 'undefined' ? window : globalThis;
     W.PATIENT_NOTES = W.PATIENT_NOTES || {};
+    // The files in data/notes/ add their words with this (merged per scenario id, so the notes and
+    // the facilitator's sim details for one scenario can sit in different files).
+    W.addSimDetails = (more) => Object.keys(more || {}).forEach(id => {
+        W.PATIENT_NOTES[id] = Object.assign(W.PATIENT_NOTES[id] || {}, more[id]);
+    });
 
     // ---- small helpers ------------------------------------------------------------------------
     const num = (v) => (v === undefined || v === null || v === '') ? NaN : Number(v);
