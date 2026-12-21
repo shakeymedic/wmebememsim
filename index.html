@@ -591,13 +591,14 @@
                       </ErrorBoundary>
                     </main>
 
-                    {/* Footer. Hidden on a phone during a run (Jake, 15 Nov 2026: fewer extras on the phone);
-                        the start and set-up screens and the debrief still carry it. */}
+                    {/* Footer. Hidden on a phone during a run (Jake, 15 Nov 2026: fewer extras on the phone), and one
+                        slim line on a larger screen during a run; the start and set-up screens and the debrief
+                        carry all of it. */}
                     {/* The instructor guides (static pages in guides/) sit at the far left; the
                         controller layout is never shown on the room monitor or the defib. */}
-                    <footer className={`bg-slate-950 border-t border-slate-800 px-2 py-1 text-center text-[10px] text-slate-400 flex-shrink-0 ${view === 'livesim' ? 'hidden' : 'flex flex-wrap items-center justify-center gap-x-4 gap-y-1 md:grid md:grid-cols-[1fr_auto_1fr]'}`}>
+                    <footer className={`bg-slate-950 border-t border-slate-800 px-2 ${view === 'livesim' ? 'py-0.5' : 'py-1'} text-center text-[10px] text-slate-400 flex-shrink-0 ${view === 'livesim' ? 'max-md:hidden ' : ''}flex flex-wrap items-center justify-center gap-x-4 gap-y-1 md:grid md:grid-cols-[1fr_auto_1fr]`}>
                         <p className="md:justify-self-start" data-testid="guide-links">
-                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border border-amber-600/70 bg-amber-950/50 text-amber-300">
+                            <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border border-amber-600/70 bg-amber-950/50 text-amber-300 ${view === 'livesim' ? 'whitespace-nowrap' : ''}`}>
                                 <span className="font-bold uppercase tracking-wider">Instructor guides:</span>
                                 <a href="guides/quick-start.html" target="_blank" rel="noopener" className="underline hover:text-white">Quick start</a>
                                 <span aria-hidden="true">&middot;</span>
@@ -608,7 +609,8 @@
                                 <a href="guides/image-credits.html" target="_blank" rel="noopener" className="underline hover:text-white">Image credits</a>
                             </span>
                         </p>
-                        <p>&copy; {new Date().getFullYear()} <a href="https://emevidence.org" target="_blank" rel="noopener noreferrer" className="text-sky-400 hover:text-sky-300">EM Evidence</a> &nbsp;&bull;&nbsp; <a href="https://emevidence.org" target="_blank" rel="noopener noreferrer" className="hover:text-slate-400">emevidence.org</a> &nbsp;&bull;&nbsp; <a href="mailto:hello@emevidence.org" className="hover:text-slate-400">hello@emevidence.org</a> &nbsp;&bull;&nbsp; <a href="privacy.html" target="_blank" rel="noopener" className="hover:text-slate-400">Privacy</a></p>
+                        {/* During a run the controller needs the height: only the guides and the version stay. */}
+                        <p className={view === 'livesim' ? 'hidden' : ''}>&copy; {new Date().getFullYear()} <a href="https://emevidence.org" target="_blank" rel="noopener noreferrer" className="text-sky-400 hover:text-sky-300">EM Evidence</a> &nbsp;&bull;&nbsp; <a href="https://emevidence.org" target="_blank" rel="noopener noreferrer" className="hover:text-slate-400">emevidence.org</a> &nbsp;&bull;&nbsp; <a href="mailto:hello@emevidence.org" className="hover:text-slate-400">hello@emevidence.org</a> &nbsp;&bull;&nbsp; <a href="privacy.html" target="_blank" rel="noopener" className="hover:text-slate-400">Privacy</a></p>
                         {/* Which deploy this is, so anyone can check they are on the latest one (data/version.js). */}
                         <p className="md:justify-self-end font-mono text-slate-400" data-testid="app-version" title={window.APP_VERSION ? `Built ${window.APP_VERSION.built} from commit ${window.APP_VERSION.sha}` : 'Running from the source files, not a deploy'}>
                             {window.APP_VERSION ? `Version ${window.APP_VERSION.label}` : 'Version: development copy'}
