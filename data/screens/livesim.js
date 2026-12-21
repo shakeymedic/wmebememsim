@@ -469,16 +469,29 @@
             return female ? 'woman' : 'man';
         })();
         const voiceId = voicePick === 'auto' ? autoVoice : voicePick;
-        const hasClip = (phraseId) => VOICE_CLIPS.includes(`${voiceId}/${phraseId}`);
-        const sayPhrase = (p) => speak(p.text, hasClip(p.id) ? `${voiceId}/${p.id}` : null);
+        // Accent (data/voices.js accents), also remembered on this device. A phrase not yet recorded in
+        // the chosen accent uses the original recording, then the device's built-in voice. Typed words
+        // ask the patient screen for a built-in voice in the accent's language (Irish, Indian English...)
+        // where the device has one.
+        const ACCENTS = VOICE_LIB.accents && VOICE_LIB.accents.length ? VOICE_LIB.accents : [{ id: 'original', label: 'Original', lang: 'en-GB' }];
+        const [accentPick, setAccentPickRaw] = useState(() => { try { return (window.localStorage && window.localStorage.getItem('wmebem_accent')) || 'original'; } catch (e) { return 'original'; } });
+        const setAccentPick = (a) => { setAccentPickRaw(a); try { window.localStorage && window.localStorage.setItem('wmebem_accent', a); } catch (e) {} };
+        const accent = ACCENTS.find(a => a.id === accentPick) || ACCENTS[0];
+        const clipFor = (accentId, phraseId) => accentId === 'original' ? `${voiceId}/${phraseId}` : `${accentId}/${voiceId}/${phraseId}`;
+        const pickClip = (phraseId) => [clipFor(accent.id, phraseId), clipFor('original', phraseId)].find(c => VOICE_CLIPS.includes(c)) || null;
+        const hasClip = (phraseId) => !!pickClip(phraseId);
+        const accentClipCount = (accentId) => VOICE_CLIPS.filter(c => c.startsWith(accentId === 'original' ? `${voiceId}/` : `${accentId}/${voiceId}/`)).length;
+        const phraseCount = VOICE_LIB.groups.reduce((n, g) => n + g.phrases.length, 0);
+        const sayPhrase = (p) => speak(p.text, pickClip(p.id), accent.lang);
+        const sayTyped = (text) => speak(text, null, accent.lang);
         // The Voice tab, and a section of its own in Quick Sim (which has no tabs).
         const renderVoicePanel = () => (
             <div className="space-y-4">
                 <div className="bg-slate-900 p-3 rounded border border-slate-700">
                     <h3 className="text-xs font-bold text-slate-400 uppercase mb-2 flex items-center gap-2"><Lucide icon="mic" className="w-3 h-3"/> Text to Speech</h3>
                     <div className="flex gap-2">
-                        <input type="text" value={speechText} onChange={(e) => setSpeechText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && speechText.trim() && (speak(speechText.trim()) || setSpeechText(""))} className="flex-1 bg-slate-800 border border-slate-600 rounded px-3 py-2 text-white text-sm" placeholder="Type what the patient says..."/>
-                        <Button onClick={() => { if (!speechText.trim()) return; speak(speechText.trim()); setSpeechText(""); }} disabled={!speechText.trim()} variant="primary" className="h-10">Speak</Button>
+                        <input type="text" value={speechText} onChange={(e) => setSpeechText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && speechText.trim() && (sayTyped(speechText.trim()) || setSpeechText(""))} className="flex-1 bg-slate-800 border border-slate-600 rounded px-3 py-2 text-white text-sm" placeholder="Type what the patient says..."/>
+                        <Button onClick={() => { if (!speechText.trim()) return; sayTyped(speechText.trim()); setSpeechText(""); }} disabled={!speechText.trim()} variant="primary" className="h-10">Speak</Button>
                     </div>
                 </div>
                 <div className="bg-slate-900 p-3 rounded border border-slate-700">
@@ -488,6 +501,19 @@
                         {VOICE_LIB.voices.map(v => <option key={v.id} value={v.id}>{v.label}</option>)}
                     </select>
                     {!VOICE_LIB.voices.some(v => VOICE_CLIPS.some(c => c.startsWith(v.id + '/'))) && <p className="text-[10px] text-slate-400 mt-2">Recorded voices are not installed yet, so phrases use this device's built-in voice.</p>}
+                    {ACCENTS.length > 1 && <>
+                        <label htmlFor="accentPick" className="text-xs font-bold text-slate-400 uppercase mt-3 mb-2 flex items-center gap-2"><Lucide icon="globe" className="w-3 h-3"/> Accent</label>
+                        <select id="accentPick" data-testid="accent-pick" value={accent.id} onChange={(e) => setAccentPick(e.target.value)} className="w-full min-h-[44px] bg-slate-800 border border-slate-600 rounded px-3 py-2 text-white text-sm">
+                            {ACCENTS.map(a => { const n = accentClipCount(a.id); return <option key={a.id} value={a.id}>{a.label}{a.id !== 'original' && !n ? ' (not recorded yet)' : ''}</option>; })}
+                        </select>
+                        {accent.id !== 'original' && (() => {
+                            const n = accentClipCount(accent.id);
+                            return <p data-testid="accent-note" className="text-[10px] text-slate-400 mt-2">{n >= phraseCount
+                                ? `Every phrase is recorded in this accent for this voice.`
+                                : n ? `${n} of ${phraseCount} phrases are recorded in this accent for this voice; the rest use the original recording.`
+                                : `Not recorded in this accent yet, so the phrases use the original recording.`}{accent.lang !== 'en-GB' ? ` Typed words use the patient screen's built-in ${accent.label} voice if it has one.` : ' Typed words use the built-in voice.'}</p>;
+                        })()}
+                    </>}
                 </div>
                 {VOICE_LIB.groups.filter(g => !g.sounds || g.phrases.some(p => hasClip(p.id))).map(g => (
                     <div key={g.label}>

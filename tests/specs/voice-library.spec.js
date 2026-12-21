@@ -82,3 +82,56 @@ test('"Match the patient" picks the voice from the patient\'s age and sex', asyn
   const want = patientAge < 12 ? 'Child' : patientAge < 18 ? 'Teenager' : patientAge >= 70 ? (female ? 'Older woman' : 'Older man') : (female ? 'Woman' : 'Man');
   await expect(page.locator('#voicePick option[value="auto"]')).toHaveText(`Match the patient (${want})`);
 });
+
+test('every accent names a recorded voice for each patient, and its clips sit in its own folder', () => {
+  const { VOICE_LIBRARY: lib } = load('data/voices.js');
+  const { VOICE_CLIPS: clips } = load('data/voice-clips.js');
+  expect(lib.accents[0].id).toBe('original');
+  const ids = lib.accents.map(a => a.id);
+  expect(new Set(ids).size).toBe(ids.length);
+  for (const a of lib.accents) {
+    expect(a.lang, a.id).toMatch(/^en-[A-Z]{2}$/);
+    expect(lib.voices.map(v => v.id), `${a.id} must not share a name with a voice`).not.toContain(a.id);
+    if (a.id === 'original') continue;
+    for (const v of lib.voices) expect(a.voices[v.id], `${a.id}/${v.id}`).toMatch(/^en-[a-z]{2}-[a-z]+-\d+$/);
+  }
+  // A clip is either <voice>/<phrase> (original) or <accent>/<voice>/<phrase>
+  for (const c of clips) {
+    const parts = c.split('/');
+    if (parts.length === 3) expect(ids).toContain(parts[0]);
+    else expect(parts.length).toBe(2);
+  }
+});
+
+test('the accent choice plays the accent\'s clip, falls back to the original one, and sends its language with typed words', async ({ page, context }) => {
+  test.setTimeout(60000);
+  await useFakeFirebase(context);
+  await context.addInitScript(SPY);
+  await context.route('**/data/voice-clips.js', r => r.fulfill({ contentType: 'text/javascript', body: 'window.VOICE_CLIPS = ["woman/yes", "woman/no", "irish/woman/yes"];' }));
+  let asked = [];
+  await context.route('**/voices/**/*.mp3', r => { asked.push(new URL(r.request().url()).pathname.replace(/^.*voices\//, '')); return r.fulfill({ contentType: 'audio/mpeg', body: wav() }); });
+  const errors = trackErrors(page);
+  const code = await openController(page);
+  await startQuickSim(page);
+  const monitor = await context.newPage();
+  await monitor.goto(`/index.html?mode=monitor&session=${code}`);
+  await expect.poll(() => monitor.evaluate(() => !!(window.__monitorEngine && window.__monitorEngine.state.lastUpdate))).toBe(true);
+  await monitor.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => /Tap to Enable Sound/i.test(x.textContent)); if (b) b.click(); });
+
+  await page.getByRole('button', { name: /^Patient voice/ }).click();
+  await page.locator('#voicePick').selectOption('woman');
+  await expect(page.locator('#accentPick option[value="scouse"]')).toHaveText('Liverpool (Scouse) (not recorded yet)');
+  await page.locator('#accentPick').selectOption('irish');
+  await expect(page.getByTestId('accent-note')).toContainText('1 of');
+  await page.getByRole('button', { name: '"Yes."' }).click();
+  await expect.poll(() => asked).toEqual(['irish/woman/yes.mp3']);
+  await page.getByRole('button', { name: '"No."' }).click();
+  await expect.poll(() => asked).toEqual(['irish/woman/yes.mp3', 'woman/no.mp3']);
+  await page.getByPlaceholder('Type what the patient says...').fill('Hello there');
+  await page.getByRole('button', { name: 'Speak', exact: true }).click();
+  await expect.poll(() => monitor.evaluate(() => window.__said)).toEqual(['Hello there']);
+  expect(await monitor.evaluate(() => window.__monitorEngine.state.speech.lang)).toBe('en-IE');
+  // Remembered on this device
+  expect(await page.evaluate(() => localStorage.getItem('wmebem_accent'))).toBe('irish');
+  expect(errors).toEqual([]);
+});

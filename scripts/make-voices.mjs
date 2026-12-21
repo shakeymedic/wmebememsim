@@ -9,6 +9,9 @@
 //   node scripts/make-voices.mjs --redo               remake clips that already exist
 //   node scripts/make-voices.mjs --list               only rewrite data/voice-clips.js
 //   node scripts/make-voices.mjs --max 90             stop after 90 clips (Tier 1 allows 100 TTS requests a day)
+//   node scripts/make-voices.mjs --accent scouse      record an accent (data/voices.js accents) into voices/scouse/<voice>/
+//   node scripts/make-voices.mjs --accent scouse --out /tmp/samples   write the clips somewhere else (samples to listen to);
+//                                                     data/voice-clips.js is left alone
 //
 // Needs curl and ffmpeg. The key is GEMINI_API_KEY (sent as x-goog-api-key); without it the request
 // goes out bare, which works only behind a proxy that adds the key itself.
@@ -39,11 +42,19 @@ const LIB = sandbox.window.VOICE_LIBRARY;
 const voiceIds = opt('--voice') ? opt('--voice').split(',') : LIB.voices.map(v => v.id);
 const only = opt('--only') ? new Set(opt('--only').split(',')) : null;
 const phrases = LIB.groups.flatMap(g => g.phrases.map(p => ({ ...p, sound: !!g.sounds })));
-const clipPath = (v, p) => path.join(ROOT, 'voices', v, `${p}.mp3`);
+const ACCENTS = LIB.accents || [{ id: 'original' }];
+const ACCENT = ACCENTS.find(a => a.id === (opt('--accent') || 'original'));
+if (!ACCENT) throw new Error(`unknown accent ${opt('--accent')}; known: ${ACCENTS.map(a => a.id).join(', ')}`);
+const OUT = opt('--out') ? path.resolve(opt('--out')) : null;
+// The original voices keep their October 2026 paths (voices/<voice>/<phrase>.mp3); every other accent
+// has a folder of its own. The clip name (what the site asks for) is the path under voices/.
+const clipName = (accentId, v, p) => accentId === 'original' ? `${v}/${p}` : `${accentId}/${v}/${p}`;
+const clipPath = (v, p, accentId = ACCENT.id) => path.join(OUT || path.join(ROOT, 'voices'), `${clipName(accentId, v, p)}.mp3`);
 
 function writeClipList() {
+    if (OUT) return;
     const have = [];
-    for (const v of LIB.voices) for (const p of phrases) if (fs.existsSync(clipPath(v.id, p.id))) have.push(`${v.id}/${p.id}`);
+    for (const a of ACCENTS) for (const v of LIB.voices) for (const p of phrases) if (fs.existsSync(clipPath(v.id, p.id, a.id))) have.push(clipName(a.id, v.id, p.id));
     fs.writeFileSync(path.join(ROOT, 'data', 'voice-clips.js'),
         '// Written by scripts/make-voices.mjs: the patient voice clips that exist in voices/. Do not edit by hand.\n'
         + `window.VOICE_CLIPS = ${JSON.stringify(have)};\n`);
@@ -54,8 +65,10 @@ if (flag('--list')) { writeClipList(); process.exit(0); }
 const jobs = [];
 for (const vid of voiceIds) {
     if (opt('--max') && jobs.length >= Number(opt('--max'))) break;
-    const voice = LIB.voices.find(v => v.id === vid);
-    if (!voice) throw new Error(`unknown voice ${vid}`);
+    const base = LIB.voices.find(v => v.id === vid);
+    if (!base) throw new Error(`unknown voice ${vid}`);
+    const voice = { ...base, gemini: (ACCENT.voices && ACCENT.voices[vid]) || base.gemini,
+        style: ACCENT.style ? `${base.style}, ${ACCENT.style}` : base.style };
     for (const p of phrases) {
         if (only && !only.has(p.id)) continue;
         if (!flag('--redo') && fs.existsSync(clipPath(vid, p.id))) continue;
@@ -64,7 +77,7 @@ for (const vid of voiceIds) {
     }
 }
 const estSeconds = jobs.reduce((s, j) => s + (j.phrase.sound ? 3 : 1.2 + j.phrase.text.split(/\s+/).length * 0.4), 0);
-console.log(`[voices] ${jobs.length} clips to make, about ${Math.round(estSeconds)} s of audio, about $${(estSeconds * TOKENS_PER_SECOND * USD_PER_AUDIO_TOKEN).toFixed(2)} before any retries`);
+console.log(`[voices] accent ${ACCENT.id}: ${jobs.length} clips to make, about ${Math.round(estSeconds)} s of audio, about $${(estSeconds * TOKENS_PER_SECOND * USD_PER_AUDIO_TOKEN).toFixed(2)} before any retries`);
 if (flag('--estimate') || !jobs.length) { if (!jobs.length) writeClipList(); process.exit(0); }
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'voices-'));
@@ -145,7 +158,7 @@ function makeOne({ voice, phrase }) {
 
 let made = 0;
 for (const job of jobs) {
-    const name = `${job.voice.id}/${job.phrase.id}`;
+    const name = clipName(ACCENT.id, job.voice.id, job.phrase.id);
     let result = null;
     for (let attempt = 1; attempt <= 2 && !(result && result.ok); attempt++) {
         try { result = makeOne(job); } catch (e) { result = { ok: false, heard: `ERROR ${e.message}` }; }

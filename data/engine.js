@@ -590,7 +590,9 @@
         
         // The device's built-in voice, for typed words and any phrase without a recorded clip. Its
         // loudness is the device's own: the page cannot raise it.
-        const speakAloud = (text) => {
+        // lang (e.g. en-IE, from the controller's accent choice) picks a device voice in that language when
+        // the device has one; otherwise British English, then any English voice.
+        const speakAloud = (text, lang) => {
             if (!text || !('speechSynthesis' in window)) return;
             stopVoiceClip();
             window.speechSynthesis.cancel(); 
@@ -600,7 +602,9 @@
             if (utterance.volume <= 0) return;
             const voices = window.speechSynthesis.getVoices();
             if (voices.length > 0) {
-                const enVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('en-gb')) || voices.find(v => v.lang && v.lang.toLowerCase().startsWith('en'));
+                const want = (lang || 'en-GB').toLowerCase().replace('_', '-');
+                const langOf = (v) => (v.lang || '').toLowerCase().replace('_', '-');
+                const enVoice = voices.find(v => langOf(v).startsWith(want)) || voices.find(v => langOf(v).startsWith('en-gb')) || voices.find(v => langOf(v).startsWith('en'));
                 utterance.voice = enVoice || voices[0];
             }
             window.speechSynthesis.speak(utterance); 
@@ -646,8 +650,8 @@
                 if (!isAudioRouted(state)) return;
                 const clip = state.speech.clip;
                 if (clip && window.VOICE_CLIPS && window.VOICE_CLIPS.includes(clip) && audioCtxRef.current) {
-                    playVoiceClip(clip).catch(() => speakAloud(state.speech.text));
-                } else speakAloud(state.speech.text);
+                    playVoiceClip(clip).catch(() => speakAloud(state.speech.text, state.speech.lang));
+                } else speakAloud(state.speech.text, state.speech.lang);
             } 
         }, [state.speech, isMonitorMode, state.audioOutput]);
 
@@ -1685,7 +1689,7 @@
         };
         // `clip` ('voice/phrase') names a recorded clip from the voice library (data/voices.js); the screen
         // that plays it falls back to the device's built-in voice if it has no such clip.
-        const speak = (text, clip = null) => { dispatch({ type: 'TRIGGER_SPEAK', payload: text, clip }); addLogEntry(`Patient: "${text}"`, 'manual'); }; 
+        const speak = (text, clip = null, lang = null) => { dispatch({ type: 'TRIGGER_SPEAK', payload: text, clip, lang }); addLogEntry(`Patient: "${text}"`, 'manual'); }; 
         const playSound = (type) => { dispatch({ type: 'TRIGGER_SOUND', payload: type }); addLogEntry(`Sound: ${type}`, 'manual'); };
         const startTrend = (targets, durationSecs) => {
             const from = { ...stateRef.current.vitals };

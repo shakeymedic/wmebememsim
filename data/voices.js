@@ -13,6 +13,48 @@ window.VOICE_LIBRARY = {
         { id: "teen", label: "Teenager", gemini: "en-gb-csagent-13", style: "a teenage boy of about fifteen" },
         { id: "child", label: "Child", gemini: "en-gb-csagent-8", style: "a young child of about seven with a small, high voice" },
     ],
+    // Accents (asked for by a simulation team, Dec 2026). "original" is the set above, recorded in Oct 2026:
+    // Google lists those six voices as Manchester (man, woman, older man), Bristol (teenager) and
+    // Winchester, i.e. southern English (older woman, child). Every other accent is recorded into
+    // voices/<accent>/<voice>/<phrase>.mp3 with `node scripts/make-voices.mjs --accent <id>`.
+    // voices: the Gemini voice used for each of the six patients. Google's voice list
+    // (GET /v1beta/voices) gives each voice an accent; none is younger than about twenty, so the
+    // teenager and child rely on the style text, as the original ones do. Where an accent has fewer
+    // than six voices, one voice serves more than one patient.
+    // lang: the language tag used to look for a matching built-in device voice for typed words.
+    // prompted: Google has no voice with this accent; the style text asks a southern English voice
+    // for it. Whether that sounds right has to be judged by ear before it is recorded in full.
+    accents: [
+        { id: "original", label: "Original (mostly Manchester)", lang: "en-GB" },
+        { id: "southern", label: "Southern English", lang: "en-GB", style: "with a southern English accent",
+          voices: { "man": "en-gb-tutor-9", "woman": "en-gb-podcaster-3", "older-man": "en-gb-training-1", "older-woman": "en-gb-training-2", "teen": "en-gb-podcaster-4", "child": "en-gb-csagent-8" } },
+        { id: "scouse", label: "Liverpool (Scouse)", lang: "en-GB", style: "with a Liverpool (Scouse) accent",
+          voices: { "man": "en-gb-csagent-5", "woman": "en-gb-assistant-7", "older-man": "en-gb-concierge-10", "older-woman": "en-gb-training-6", "teen": "en-gb-csagent-11", "child": "en-gb-assistant-7" } },
+        { id: "geordie", label: "Newcastle (Geordie)", lang: "en-GB", style: "with a Newcastle (Geordie) accent",
+          voices: { "man": "en-gb-csagent-12", "woman": "en-gb-storyteller-5", "older-man": "en-gb-concierge-12", "older-woman": "en-gb-advisor-12", "teen": "en-gb-concierge-9", "child": "en-gb-training-5" } },
+        { id: "scottish", label: "Scottish (Glasgow)", lang: "en-GB", style: "with a Glasgow accent",
+          voices: { "man": "en-gb-podcaster-5", "woman": "en-gb-techagent-2", "older-man": "en-gb-concierge-8", "older-woman": "en-gb-tutor-5", "teen": "en-gb-commercial-4", "child": "en-gb-assistant-6" } },
+        { id: "west-country", label: "West Country (Bristol)", lang: "en-GB", style: "with a Bristol accent",
+          voices: { "man": "en-gb-advisor-3", "woman": "en-gb-concierge-11", "older-man": "en-gb-csagent-14", "older-woman": "en-gb-podcaster-12", "teen": "en-gb-csagent-13", "child": "en-gb-techagent-1" } },
+        { id: "irish", label: "Irish (Dublin)", lang: "en-IE", style: "with a Dublin accent",
+          voices: { "man": "en-ie-advisor-3", "woman": "en-ie-concierge-1", "older-man": "en-ie-tutor-2", "older-woman": "en-ie-storyteller-6", "teen": "en-ie-csagent-6", "child": "en-ie-concierge-7" } },
+        { id: "indian", label: "Indian English", lang: "en-IN", style: "with an Indian English accent",
+          voices: { "man": "en-in-techagent-11", "woman": "en-in-concierge-6", "older-man": "en-in-advisor-12", "older-woman": "en-in-storyteller-9", "teen": "en-in-commercial-12", "child": "en-in-storyteller-5" } },
+        { id: "south-african", label: "South African", lang: "en-ZA", style: "with a South African accent",
+          voices: { "man": "en-za-storyteller-3", "woman": "en-za-podcaster-6", "older-man": "en-za-storyteller-8", "older-woman": "en-za-assistant-5", "teen": "en-za-tutor-4", "child": "en-za-commercial-6" } },
+        { id: "east-african", label: "East African (Kenyan)", lang: "en-KE", style: "with a Kenyan accent",
+          voices: { "man": "en-ke-training-1", "woman": "en-ke-podcaster-1", "older-man": "en-ke-training-1", "older-woman": "en-ke-podcaster-1", "teen": "en-ke-advisor-1", "child": "en-ke-podcaster-1" } },
+        { id: "filipino", label: "Filipino", lang: "en-PH", style: "with a Filipino accent",
+          voices: { "man": "en-ph-storyteller-1", "woman": "en-ph-tutor-1", "older-man": "en-ph-storyteller-1", "older-woman": "en-ph-tutor-1", "teen": "en-ph-storyteller-1", "child": "en-ph-tutor-1" } },
+        { id: "australian", label: "Australian", lang: "en-AU", style: "with an Australian accent",
+          voices: { "man": "en-au-techagent-4", "woman": "en-au-techagent-6", "older-man": "en-au-assistant-7", "older-woman": "en-au-training-6", "teen": "en-au-techagent-3", "child": "en-au-concierge-6" } },
+        { id: "brummie", label: "Birmingham (Brummie)", lang: "en-GB", prompted: true, style: "speaking with a strong Birmingham (Brummie) accent",
+          voices: { "man": "en-gb-tutor-9", "woman": "en-gb-podcaster-3", "older-man": "en-gb-training-1", "older-woman": "en-gb-training-2", "teen": "en-gb-podcaster-4", "child": "en-gb-csagent-8" } },
+        { id: "welsh", label: "Welsh", lang: "en-GB", prompted: true, style: "speaking with a strong South Wales accent",
+          voices: { "man": "en-gb-tutor-9", "woman": "en-gb-podcaster-3", "older-man": "en-gb-training-1", "older-woman": "en-gb-training-2", "teen": "en-gb-podcaster-4", "child": "en-gb-csagent-8" } },
+        { id: "northern-irish", label: "Northern Irish (Belfast)", lang: "en-GB", prompted: true, style: "speaking with a strong Belfast accent",
+          voices: { "man": "en-gb-tutor-9", "woman": "en-gb-podcaster-3", "older-man": "en-gb-training-1", "older-woman": "en-gb-training-2", "teen": "en-gb-podcaster-4", "child": "en-gb-csagent-8" } },
+    ],
     groups: [
         { label: "Answers", phrases: [
             { id: "yes", text: "Yes." },
