@@ -13,10 +13,10 @@ window.addSimDetails({
     pmh: ['First pregnancy, 34 weeks', 'Clinic BP 142/90 six days ago, trace of protein'], dhx: ['Pregnancy vitamins', 'Paracetamol 1 g at 08:00'], all: ['No known drug allergies'],
     sh: 'Lives with her partner, who is following in the car. Works in a bank.',
     kin: 'Partner',
-    story: 'Severe pre-eclampsia with features of imminent eclampsia (severe headache, visual disturbance, epigastric pain, clonus). The team should treat the blood pressure (oral or IV labetalol, aim below 150/100 per NICE NG133), start magnesium sulphate (4 g IV over 5 to 15 minutes then 1 g/h), restrict fluids (80 mL/h including drugs, risk of pulmonary oedema), catheterise with hourly urine, involve the obstetric and anaesthetic teams early and plan delivery once she is stable. Magnesium toxicity: loss of reflexes, then breathing; antidote is calcium gluconate.',
+    story: 'Severe pre-eclampsia with features of imminent eclampsia (severe headache, visual disturbance, epigastric pain, clonus). The team should treat the blood pressure (oral or IV labetalol; NICE NG133 target 135/85 mmHg or less), start magnesium sulphate (4 g IV over 5 to 15 minutes then 1 g/h), restrict fluids (80 mL/h including drugs, risk of pulmonary oedema), catheterise with hourly urine, involve the obstetric and anaesthetic teams early and plan delivery once she is stable. Magnesium toxicity: loss of reflexes, then breathing; antidote is calcium gluconate.',
     says: ['"The lights in my eyes are like zigzags."', '"It\'s like a band round my head, the worst I\'ve had."', '"Is the baby going to be all right? It\'s too early."'],
     exam: ['BP 178/112, repeat 182/114.', 'Three beats of clonus at both ankles, brisk reflexes.', 'Tender right upper quadrant and epigastrium.', 'Urine: protein 3+.', 'CTG: baseline 140, reassuring.'],
-    timeline: ['0 to 5 min: assessment, call obstetrics, access, bloods (FBC, LFTs, U&E, urate, clotting).', '5 to 10 min: labetalol and magnesium.', 'If no magnesium by 10 minutes: press Worse (she has an eclamptic fit).', 'BP below 150/100 and magnesium running: press Better.'],
+    timeline: ['0 to 5 min: assessment, call obstetrics, access, bloods (FBC, LFTs, U&E, urate, clotting).', '5 to 10 min: labetalol and magnesium.', 'If no magnesium by 10 minutes: press Worse (she has an eclamptic fit).', 'BP coming down towards 135/85 and magnesium running: press Better.'],
     fix: {}
   },
   OB015: {

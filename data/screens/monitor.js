@@ -567,6 +567,8 @@
         const PN = window.PatientNotes;
         const notesInput = (scenario && scenario.notesLink) || ((PN && scenario && scenario.id && PN.available(scenario)) ? { ...PN.inputFor(scenario), shown: scenario.notesShown !== false } : null);
         const notesOn = !!(PN && window.NotesView && notesInput && notesInput.shown !== false);
+        // Hidden by the facilitator: close the viewer, so it does not come back by itself when shown again.
+        useEffect(() => { if (!notesOn) setShowNotes(false); }, [notesOn]);
         const [viewImage, setViewImage] = useState(null);     // full-screen view of a result image
         const [viewEcg, setViewEcg] = useState(null);         // full-screen view of a drawn 12-lead result
         const INV = window.INVESTIGATIONS;

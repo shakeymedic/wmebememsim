@@ -72,5 +72,17 @@ test('Undo takes back the last intervention tile pressed', async ({ page }) => {
   await expect(undo).toHaveCount(0);
   if (after > was) await expect.poll(() => count(key)).toBe(was);
   await expect.poll(() => page.evaluate(() => window.__simEngine.state.log.some(l => /^Undo: /.test(l.msg)))).toBe(true);
+
+  // Undo of a drug takes its effect away as well as the count.
+  const drugKey = await page.evaluate(() => Object.keys(window.INTERVENTIONS).find(k => window.INTERVENTIONS[k].pk && window.INTERVENTIONS[k].type === 'bolus'
+    && Array.from(document.querySelectorAll('[data-testid="action-label"]')).some(el => el.textContent.trim() === window.INTERVENTIONS[k].label)));
+  expect(drugKey).toBeTruthy();
+  const drugLabel = await page.evaluate((k) => window.INTERVENTIONS[k].label, drugKey);
+  const onBoard = () => page.evaluate((k) => (window.__simEngine.state.activeDrugs || []).filter(d => d.key === k).length, drugKey);
+  const before = await onBoard();
+  await page.getByTestId('action-label').getByText(drugLabel, { exact: true }).first().click();
+  await expect.poll(onBoard).toBe(before + 1);
+  await page.getByTestId('undo-last').click();
+  await expect.poll(onBoard).toBe(before);
   expect(errors).toEqual([]);
 });

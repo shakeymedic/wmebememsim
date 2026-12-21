@@ -310,7 +310,7 @@ window.addSimDetails({
     fix: {}
   },
   PT009: {
-    arr: 'amb', cat: 1, loc: 'Road near home', o2: true,
+    arr: 'amb', cat: 1, loc: 'Road near home', o2: true, o2Stays: true,
     call: 'Child hit by a car.',
     mech: 'Pedestrian hit by a car at about 30 mph, thrown about 5 metres.',
     inj: ['Bruising to the left side of the chest and tummy', 'Deformed left thigh'],

@@ -537,10 +537,28 @@
                 if (roscMenuRef.current && roscMenuRef.current.contains(e.target)) return;
                 setShowArrestMenu(false); setShowROSCMenu(false);
             };
-            const onKey = (e) => { if (e.key === 'Escape') { setShowArrestMenu(false); setShowROSCMenu(false); } };
+            // Focus goes into the sheet, Tab stays inside it, and focus returns to where it was on close.
+            // Only a keyboard user gets focus back (a tapped button is blurred so Space still pauses).
+            const opener = (() => { const a = document.activeElement; try { return a && a.matches && a.matches(':focus-visible') ? a : null; } catch (err) { return null; } })();
+            const sheet = () => arrestMenuRef.current || roscMenuRef.current;
+            const focusables = () => { const el = sheet(); return el ? Array.from(el.querySelectorAll('button:not([disabled])')) : []; };
+            const first = setTimeout(() => { const f = focusables(); if (f[0]) f[0].focus(); }, 0);
+            const onKey = (e) => {
+                if (e.key === 'Escape') { setShowArrestMenu(false); setShowROSCMenu(false); return; }
+                if (e.key === 'Tab') {
+                    const f = focusables(); if (!f.length) return;
+                    const i = f.indexOf(document.activeElement);
+                    if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+                    else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+                }
+            };
             document.addEventListener('pointerdown', onDown);
             document.addEventListener('keydown', onKey);
-            return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); };
+            return () => {
+                clearTimeout(first);
+                document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey);
+                if (opener && opener.focus && document.contains(opener)) { try { opener.focus({ preventScroll: true }); } catch (err) { /* ignore */ } }
+            };
         }, [showArrestMenu, showROSCMenu]);
 
         const [invModal, setInvModal] = useState(null);
@@ -972,8 +990,10 @@
         }, [undoable]);
         const undoLast = () => {
             if (!undoable) return;
-            handleRemove({ stopPropagation() {} }, undoable.key, undoable.type);
-            addLogEntry(`Undo: ${undoable.label} taken back (facilitator correction).`, 'system');
+            if (undoable.type === 'continuous') sim.applyIntervention(undoable.key);
+            else if (sim.undoIntervention) sim.undoIntervention(undoable.key, undoable.since);
+            else sim.dispatch({ type: 'DECREMENT_INTERVENTION', payload: undoable.key });
+            addLogEntry(`Undo: ${undoable.label} taken back (facilitator correction). Its count and drug effect are removed; a change in the patient's course it already started stays (use Worse or Better if needed).`, 'system');
             setUndoable(null);
         };
         const handleRemove = (e, key, type) => {
@@ -1018,7 +1038,7 @@
              const hasCorner = (isActive && isContinuous) || (!isActive && count > 0 && !isContinuous);
              return (
                  <div key={key} className="relative">
-                 <button title={btnTitle} onClick={() => { applyIntervention(key); setUndoable({ key, type: isContinuous ? 'continuous' : 'bolus', label: action.label, id: Date.now() }); }} className={`relative w-full h-14 p-2 rounded text-left bg-slate-700 hover:bg-slate-600 border flex flex-col justify-between overflow-hidden group/btn ${isActive && isContinuous ? 'border-emerald-500 ring-1 ring-emerald-500/40' : (missing.length ? 'border-amber-500/60' : 'border-slate-600')}`}>
+                 <button title={btnTitle} onClick={() => { const wasOn = isActive && isContinuous; const since = Number(state.time) || 0; applyIntervention(key); setUndoable(!wasOn && !/^Check/.test(key) ? { key, type: isContinuous ? 'continuous' : 'bolus', label: action.label, since, id: Date.now() } : null); }} className={`relative w-full h-14 p-2 rounded text-left bg-slate-700 hover:bg-slate-600 border flex flex-col justify-between overflow-hidden group/btn ${isActive && isContinuous ? 'border-emerald-500 ring-1 ring-emerald-500/40' : (missing.length ? 'border-amber-500/60' : 'border-slate-600')}`}>
                      <span data-testid="action-label" className={`text-xs font-bold leading-tight line-clamp-2 shrink-0 ${missing.length ? 'pl-2.5' : ''} ${hasCorner ? 'pr-6' : ''} ${variant === 'success' ? 'text-emerald-400' : 'text-slate-200'}`}>{action.label}</span>
                      <div className="flex justify-between items-end w-full">
                         {/* The ROUTE is shown on every button, because IM vs IV vs buccal
@@ -1358,7 +1378,7 @@
 
                 {undoable && (
                     <button type="button" onClick={undoLast} data-testid="undo-last"
-                            className="fixed bottom-3 left-3 z-[60] min-h-[48px] px-4 rounded-lg bg-slate-100 text-slate-900 font-bold shadow-2xl border-2 border-slate-400 flex items-center gap-2 active:scale-95">
+                            className="fixed bottom-3 left-3 max-md:bottom-auto max-md:top-2 max-md:left-auto max-md:right-2 z-[60] min-h-[48px] px-4 rounded-lg bg-slate-100 text-slate-900 font-bold shadow-2xl border-2 border-slate-400 flex items-center gap-2 active:scale-95">
                         <Lucide icon="rotate-ccw" className="w-4 h-4"/> Undo {undoable.label}
                     </button>
                 )}
@@ -1821,7 +1841,7 @@
                                     drop-down was clipped (only the first rhythm showed at 1024x768). */}
                                 {showArrestMenu && (
                                     <div className="fixed inset-0 z-[70] bg-black/60 flex items-end sm:items-center justify-center p-2" data-testid="arrest-sheet">
-                                        <div ref={arrestMenuRef} role="dialog" aria-label="Choose an arrest rhythm" className="bg-slate-800 border border-red-700 rounded-lg shadow-2xl w-full max-w-sm sm:max-w-lg max-h-[92vh] overflow-y-auto flex flex-col p-2 gap-1">
+                                        <div ref={arrestMenuRef} role="dialog" aria-modal="true" aria-label="Choose an arrest rhythm" className="bg-slate-800 border border-red-700 rounded-lg shadow-2xl w-full max-w-sm sm:max-w-lg max-h-[92vh] overflow-y-auto flex flex-col p-2 gap-1">
                                             <div className="flex items-center justify-between px-1 pb-1 border-b border-slate-700">
                                                 <span className="text-xs text-red-300 uppercase tracking-wider font-bold">Arrest: pick the rhythm</span>
                                                 <button type="button" onClick={() => setShowArrestMenu(false)} className="min-h-[44px] px-3 text-slate-300 hover:text-white text-sm">Cancel</button>
@@ -1839,7 +1859,7 @@
                                 <Button ariaLabel={`Choose a ROSC rhythm (${showROSCMenu ? 'menu open' : 'menu closed'})`} variant="success" onClick={()=>{ setShowROSCMenu(!showROSCMenu); setShowArrestMenu(false); }} className="w-full font-bold"><Lucide icon="heart" className="w-4 h-4"/> ROSC ▾</Button>
                                 {showROSCMenu && (
                                     <div className="fixed inset-0 z-[70] bg-black/60 flex items-end sm:items-center justify-center p-2" data-testid="rosc-sheet">
-                                        <div ref={roscMenuRef} role="dialog" aria-label="Choose a ROSC rhythm" className="bg-slate-800 border border-emerald-700 rounded-lg shadow-2xl w-full max-w-sm sm:max-w-lg max-h-[92vh] overflow-y-auto flex flex-col p-2 gap-1">
+                                        <div ref={roscMenuRef} role="dialog" aria-modal="true" aria-label="Choose a ROSC rhythm" className="bg-slate-800 border border-emerald-700 rounded-lg shadow-2xl w-full max-w-sm sm:max-w-lg max-h-[92vh] overflow-y-auto flex flex-col p-2 gap-1">
                                             <div className="flex items-center justify-between px-1 pb-1 border-b border-slate-700">
                                                 <span className="text-xs text-emerald-300 uppercase tracking-wider font-bold">Pick the post-ROSC rhythm</span>
                                                 <button type="button" onClick={() => setShowROSCMenu(false)} className="min-h-[44px] px-3 text-slate-300 hover:text-white text-sm">Cancel</button>

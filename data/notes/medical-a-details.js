@@ -11,7 +11,7 @@ window.addSimDetails({
   },
   AM002: {
     story: '{Name} has had a chest infection for three days and has hardly eaten or drunk. {He} is septic from a right lower lobe pneumonia and is now hypotensive with a raised lactate. {He} is allergic to penicillin (rash), so the antibiotic choice is a test. {His} daughter is on her way.',
-    says: ['Confused: thinks it is the morning and {he} is at home.', 'If the daughter is played: "Dad is never like this, he does the crossword every day."', 'Allergic to penicillin: "I came out in a rash as a child."', 'Has not passed urine since last night.'],
+    says: ['Confused: thinks it is the morning and {he} is at home.', 'If the daughter is played: "{{Mum|Dad}} is never like this, {he} does the crossword every day."', 'Allergic to penicillin: "I came out in a rash as a child."', 'Has not passed urine since last night.'],
     exam: ['Hot, flushed, capillary refill 3 seconds centrally.', 'Bronchial breathing and coarse crackles right base; dull to percussion.', 'Dry mouth, no neck stiffness, no rash.', 'Abdomen soft. Calves soft.'],
     timeline: ['0 to 5 min: oxygen, cultures, lactate (about 4.5), fluid bolus, antibiotics that respect the penicillin allergy.', 'After 1 litre of fluid, press Better if antibiotics are in; otherwise press Worse (BP 75 systolic) and prompt escalation to critical care.', 'Ends with a referral to the medical team or critical care and a conversation with the daughter.'],
     fix: { rr: 26, gcs: 14 }

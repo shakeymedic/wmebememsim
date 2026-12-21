@@ -549,7 +549,13 @@
                 const stamped = (sc && typeof sc === 'object' && !Number.isFinite(Number(sc.notesAt))) ? { ...sc, notesAt: Date.now() } : sc;
                 return { ...initialScenarioState, scenario: stamped };
             }
-            case 'RESTORE_SESSION': return { scenario: window.rehydrateScenario(action.payload.scenario), investigationsRevealed: action.payload.investigationsRevealed || {}, loadingInvestigations: action.payload.loadingInvestigations || {} };
+            case 'RESTORE_SESSION': {
+                // A session saved before the patient notes existed has no notesAt: stamp one so the
+                // notes (numbers and times) stay the same from minute to minute.
+                const rs = window.rehydrateScenario(action.payload.scenario);
+                const rsStamped = (rs && typeof rs === 'object' && !Number.isFinite(Number(rs.notesAt))) ? { ...rs, notesAt: Date.now() } : rs;
+                return { scenario: rsStamped, investigationsRevealed: action.payload.investigationsRevealed || {}, loadingInvestigations: action.payload.loadingInvestigations || {} };
+            }
             case 'SYNC_FROM_MASTER': 
                 const syncedScenario = { 
                     ...state.scenario, 
@@ -1121,6 +1127,19 @@
                 const dStopped = (state.activeDrugs || []).map(d => (dkeys.indexOf(d.key) !== -1 && d.sustained && d.stopTime < 0) ? { ...d, stopTime: state.time } : d);
                 return { ...state, activeInterventions: next, activeDurations: dDurations, activeDrugs: dStopped,
                          etco2Enabled: wantsEtco2Off ? false : state.etco2Enabled };
+            }
+            case 'UNDO_ACTIVE_DRUG': {
+                // Undo of a mis-tapped dose: take away the newest entry for that key given since the tap.
+                const u = action.payload || {};
+                let list = (state.activeDrugs || []).slice();
+                let changed = false;
+                // The dose itself and any rebound or fluid-overload entry it queued.
+                [u.key, u.key + 'Rebound', u.key + 'Overload'].forEach(k => {
+                    for (let i = list.length - 1; i >= 0; i--) {
+                        if (list[i] && list[i].key === k && !(Number(list[i].startTime) < Number(u.since))) { list.splice(i, 1); changed = true; break; }
+                    }
+                });
+                return changed ? { ...state, activeDrugs: list } : state;
             }
             case 'DECREMENT_INTERVENTION': const decKey = action.payload; const decCounts = { ...state.interventionCounts }; if (decCounts[decKey] > 0) decCounts[decKey]--; return { ...state, interventionCounts: decCounts };
             case 'SET_PARALYSIS': {

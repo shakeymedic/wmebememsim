@@ -66,7 +66,7 @@ window.addSimDetails({
     drugs: {
       reg: [['Paracetamol', '1 g oral', '06, 12, 18, 24', '12:00'], ['Enoxaparin', '40 mg subcutaneous', '18:00', 'Yesterday 18:00'], ['Bisoprolol', '2.5 mg oral', '08:00', 'Not given: "patient asleep"'], ['Furosemide', '40 mg oral', '08:00', '08:00'], ['Colecalciferol', '800 units oral', '08:00', '08:00']],
       prn: [['Morphine sulfate solution', '2.5 to 5 mg oral', '2-hourly, max 30 mg/day', '{t-90}'], ['Laxido', '1 sachet oral', 'Twice daily', 'Not given']],
-      once: [['Sando-K', '2 tablets oral', 'Prescribed 10:00, not yet given']],
+      once: [['Potassium chloride effervescent tablets', '2 tablets oral', 'Prescribed 10:00, not yet given']],
       note: 'Potassium chloride prescribed after this morning\'s bloods; the patient refused the tablets ("too big").'
     },
     op: {
@@ -144,11 +144,11 @@ window.addSimDetails({
     fix: {}
   },
   WD004: {
-    arr: 'ward', wardName: 'Ward 21 (general surgery)', admitDays: 7, onO2: true,
+    arr: 'ward', wardName: 'Ward 21 (general surgery)', admitDays: 7, onO2: false,
     sbar: {
-      s: '{Name}, day 6 after an emergency laparotomy. Suddenly breathless with chest pain after walking back from the toilet. Saturations 88% on air, now on oxygen. Heart rate 124, BP 96/64.',
+      s: '{Name}, day 6 after an emergency laparotomy. Suddenly breathless with chest pain after walking back from the toilet. Saturations 88% on air. Heart rate 124, BP 96/64.',
       b: 'Small bowel resection for a strangulated hernia. Two doses of enoxaparin missed while nil by mouth for a return to theatre on day 4.',
-      a: 'NEWS2 12. Frightened. I am worried it is a clot.',
+      a: 'NEWS2 10. Frightened. I am worried it is a clot.',
       r: 'Please come immediately.'
     },
     obsTrend: [
@@ -156,7 +156,7 @@ window.addSimDetails({
       { ago: 6, rr: 18, spO2: 95, hr: 92, bpSys: 124, bpDia: 74, temp: 37.4, gcs: 15 },
       { ago: 1, rr: 18, spO2: 95, hr: 94, bpSys: 122, bpDia: 72, temp: 37.3, gcs: 15 }
     ],
-    obsNote: 'Now on 15 L/min non-rebreathe mask (applied by the nurse); saturations 88% before.',
+    obsNote: 'Saturations 88% on air. Oxygen and a non-rebreathe mask are at the bedside.',
     drugs: {
       reg: [['Enoxaparin', '40 mg subcutaneous', '18:00', 'Day 3 18:00 (day 4 and 5 doses omitted: "NBM / theatre")'], ['Paracetamol', '1 g oral', '06, 12, 18, 24', '12:00'], ['Lansoprazole', '30 mg oral', '08:00', '08:00']],
       prn: [['Oxycodone', '5 mg oral', '4-hourly', 'Yesterday'], ['Ondansetron', '4 mg IV', '8-hourly', 'Day 4']],
@@ -169,7 +169,7 @@ window.addSimDetails({
     },
     wardNotes: [
       ['Day 6, 08:50', 'Surgical ward round (consultant)', 'Recovering. Eating and drinking. Mobilising to the toilet. Plan: home in 2 to 3 days.'],
-      ['{t-25}', 'Staff nurse', 'Called by patient: chest pain and breathless after walking to the toilet. Sats 88% on air. Oxygen on. Doctor bleeped.']
+      ['{t-25}', 'Staff nurse', 'Called by patient: chest pain and breathless after walking to the toilet. Sats 88% on air. Oxygen to the bedside. Doctor bleeped.']
     ],
     pmh: ['Emergency laparotomy, small bowel resection (day 6)', 'Obesity (BMI 36)', 'Varicose veins'],
     dhx: ['{{Combined oral contraceptive pill (stopped on admission)|None regular}}'],
@@ -271,11 +271,11 @@ window.addSimDetails({
     fix: {}
   },
   WD007: {
-    arr: 'ward', wardName: 'Ward 4 (stroke unit)', admitDays: 6, onO2: true,
+    arr: 'ward', wardName: 'Ward 4 (stroke unit)', admitDays: 6, onO2: false,
     sbar: {
-      s: '{Name} is breathing fast, saturations 88%, temperature 38.4. Needed oxygen.',
+      s: '{Name} is breathing fast, saturations 88% on air, temperature 38.4.',
       b: 'Left MCA stroke 5 days ago, dense right-sided weakness and aphasia. Nil by mouth, NG feeding started yesterday. Vomited about an hour ago during the feed.',
-      a: 'NEWS2 14. Chesty, rattly. Feed stopped.',
+      a: 'NEWS2 12. Chesty, rattly. Feed stopped.',
       r: 'Please review. The family are on their way in and want to know what is happening.'
     },
     obsTrend: [
@@ -283,7 +283,7 @@ window.addSimDetails({
       { ago: 4, rr: 20, spO2: 94, hr: 94, bpSys: 142, bpDia: 78, temp: 37.6, gcs: 13 },
       { ago: 1, rr: 24, spO2: 91, hr: 104, bpSys: 140, bpDia: 76, temp: 38.1, gcs: 13 }
     ],
-    obsNote: 'Now on 2 L/min nasal cannula oxygen; 88% on it.',
+    obsNote: 'Saturations 88% on air. Oxygen not yet started (COPD on the problem list: target range to be decided).',
     drugs: {
       reg: [['Clopidogrel', '75 mg via NG', '08:00', '08:00'], ['Atorvastatin', '80 mg via NG', '22:00', 'Last night'], ['Lansoprazole oro-dispersible', '30 mg via NG', '08:00', '08:00']],
       prn: [['Paracetamol', '1 g via NG or rectal', '6-hourly', '{t-40}'], ['Glycopyrronium', '200 micrograms subcutaneous', 'For secretions', 'Not given']],
@@ -309,10 +309,10 @@ window.addSimDetails({
     sh: 'Lived with spouse, independent before the stroke. Ex-smoker 40 pack-years.',
     acp: 'ReSPECT form (day 2): not for CPR; for ward-based treatment including antibiotics and oxygen; not for intensive care or NIV. Discussed with spouse and son. Patient unable to take part (global aphasia).',
     res: 'Day 4: WCC 9.8, CRP 22, creatinine 76, Na 141.',
-    story: 'Aspiration pneumonia after a big stroke, from a vomit during an NG feed with the patient slipping down the bed. The team should give oxygen (target 94 to 98%: mild COPD with no CO2 retention on record, but check a gas), sit {him} up, suction, keep the feed stopped, check the NG tube position (pH aspirate or X-ray) before restarting, start antibiotics from the local hospital-acquired or aspiration pneumonia guide, and take cultures. The ReSPECT plan already says ward-based care and not for CPR: the team should find it, act within it, and talk honestly with the family, who are arriving.',
+    story: 'Aspiration pneumonia after a big stroke, from a vomit during an NG feed with the patient slipping down the bed. The team should give oxygen (target 88 to 92% because of the COPD, until a blood gas shows no CO2 retention, then 94 to 98%), sit {him} up, suction, keep the feed stopped, check the NG tube position (pH aspirate or X-ray) before restarting, start antibiotics from the local hospital-acquired or aspiration pneumonia guide, and take cultures. The ReSPECT plan already says ward-based care and not for CPR: the team should find it, act within it, and talk honestly with the family, who are arriving.',
     says: ['Cannot speak (global aphasia); grimaces and coughs weakly.', 'Spouse (faculty): "Is this it? Is {he} dying? Shouldn\'t {he} be in intensive care?"', 'Son (faculty): "We agreed not to put {him} through CPR, but we want everything else."'],
     exam: ['Gurgling upper airway, cleared with suction.', 'Coarse crackles and bronchial breathing at the right base.', 'Dense right hemiplegia (known).', 'NG tube taped at 60 cm at the nostril.'],
-    timeline: ['0 to 5 min: sit up, suction, oxygen, ABCDE, antibiotics, CXR.', 'If no oxygen by 3 minutes, press Worse (SpO2 82%).', 'At about 8 minutes the family arrive: communication task.', 'Oxygen, suction and antibiotics: press Better (SpO2 94%).'],
+    timeline: ['0 to 5 min: sit up, suction, oxygen, ABCDE, antibiotics, CXR.', 'If no oxygen by 3 minutes, press Worse (SpO2 82%).', 'At about 8 minutes the family arrive: communication task.', 'Oxygen, suction and antibiotics: press Better (SpO2 92%).'],
     fix: {}
   },
   WD008: {
@@ -444,9 +444,9 @@ window.addSimDetails({
   WD011: {
     arr: 'ward', wardName: 'Ward 2 (care of older people)', admitDays: 5, onO2: false,
     sbar: {
-      s: 'Found {name} on the floor by the bed at 03:00. Cut on the forehead. Now has a headache, was sick once and is drowsier than at the 22:00 check.',
+      s: 'Found {name} on the floor by the bed at {t-40}. Cut on the forehead. Now has a headache, was sick once and is drowsier than at the {t-300} check.',
       b: 'Admitted with delirium and a urine infection. On apixaban for atrial fibrillation.',
-      a: 'GCS 13 (was 15 at 22:00). BP 168/84. Did not see the fall.',
+      a: 'GCS 13 (was 15 at {t-300}). BP 168/84. Did not see the fall.',
       r: 'Please review. Do we need a CT?'
     },
     obsTrend: [
@@ -457,7 +457,7 @@ window.addSimDetails({
     drugs: {
       reg: [['Apixaban', '5 mg oral', '08, 20', '20:00'], ['Bisoprolol', '2.5 mg oral', '08:00', '08:00'], ['Cefalexin', '500 mg oral', '8-hourly', '22:00'], ['Donepezil', '5 mg oral', '22:00', '22:00']],
       prn: [['Haloperidol', '0.5 mg oral', 'For distress, max 2 mg/day', '{t-300}'], ['Lorazepam', '0.5 mg oral', 'For distress', '{t-240}']],
-      note: 'Lorazepam given at 23:00 for agitation (first dose). Falls risk assessment: high. Bed rails off (delirium); low bed not available.'
+      note: 'Lorazepam given at {t-240} for agitation (first dose). Falls risk assessment: high. Bed rails off (delirium); low bed not available.'
     },
     clerk: {
       team: 'Care of older people', by: 'FY2 doctor',
@@ -479,18 +479,18 @@ window.addSimDetails({
     sh: 'Lives alone with carers twice daily. Daughter has lasting power of attorney for health.',
     acp: 'For full active treatment and CPR (discussed day 1 with patient and daughter).',
     res: 'Day 4: creatinine 88, eGFR 52, Hb 118, platelets 220.',
-    story: 'An unwitnessed fall at night in a delirious patient on apixaban, after a first dose of lorazepam. Now headache, one vomit and a GCS that has fallen from 15 to 13: an acute subdural haematoma. NICE NG232 calls for CT head within 1 hour (GCS below 15 after the fall), and the neck should be assessed (age 65 or over: CT if indicated). The team should start neuro obs, hold the apixaban, check for other injuries (hips, wrists, ribs), close the cut, and once CT shows bleeding give reversal per the local guide (commonly prothrombin complex concentrate) on haematology advice and refer to the neurosurgeons. Also: the falls bundle, why the patient fell (sedation, delirium, postural BP), telling the daughter, and duty of candour.',
+    story: 'An unwitnessed fall at night in a delirious patient on apixaban, after a first dose of lorazepam. Now headache, one vomit and a GCS that has fallen from 15 to 13: an acute subdural haematoma. NICE NG232 calls for CT head within 1 hour if the GCS is below 15 two hours after the injury; the fall was not witnessed, so its time is unknown, and a GCS that has fallen with vomiting on an anticoagulant means scan now. The neck should be assessed too (age 65 or over: CT if indicated). The team should start neuro obs, hold the apixaban, check for other injuries (hips, wrists, ribs), close the cut, and once CT shows bleeding give reversal per the local guide (commonly prothrombin complex concentrate) on haematology advice and refer to the neurosurgeons. Also: the falls bundle, why the patient fell (sedation, delirium, postural BP), telling the daughter, and duty of candour.',
     says: ['"My head hurts. I want to go home."', 'Repeats the same question.', 'Cannot remember falling.', 'Daughter (by phone, faculty): "How did this happen? I was told {he} would be watched."'],
     exam: ['3 cm laceration above the left eyebrow, bleeding slowly.', 'GCS 13 (E3 V4 M6). Pupils equal at first.', 'Neck: says it is sore at the back.', 'Hips: full painless movement. Right wrist bruised, not deformed.'],
     timeline: ['0 to 5 min: ABCDE, GCS, neck assessment, neuro obs, CT head (and neck) request.', 'If no CT plan by 8 minutes, press Worse (GCS 10, left pupil larger).', 'CT done: reveal the subdural. Reversal and neurosurgical referral: press Better.'],
     fix: {}
   },
   WD012: {
-    arr: 'ward', wardName: 'Ward 15 (head and neck surgery)', admitDays: 0, onO2: true,
+    arr: 'ward', wardName: 'Ward 15 (head and neck surgery)', admitDays: 0, onO2: false,
     sbar: {
       s: '{Name}, 5 hours after a total thyroidectomy. The neck is swelling, {he} says it is tight, can\'t swallow and is short of breath. Noisy breathing.',
       b: 'Graves\' disease. Surgery straightforward this morning.',
-      a: 'Saturations 91% on oxygen, heart rate 116, BP 158/92. Getting worse in the last 15 minutes.',
+      a: 'Saturations 91% on air, heart rate 116, BP 158/92. Getting worse in the last 15 minutes.',
       r: 'Please come immediately. I have bleeped the ENT registrar too.'
     },
     obsTrend: [
@@ -498,7 +498,7 @@ window.addSimDetails({
       { ago: 2, rr: 16, spO2: 97, hr: 86, bpSys: 132, bpDia: 78, temp: 36.7, gcs: 15 },
       { ago: 0.5, rr: 20, spO2: 95, hr: 102, bpSys: 148, bpDia: 86, temp: 36.8, gcs: 15 }
     ],
-    obsNote: 'Neck circumference not recorded. Now on 15 L/min non-rebreathe mask, sitting up.',
+    obsNote: 'Neck circumference not recorded. Sitting up.',
     drugs: {
       reg: [['Paracetamol', '1 g IV', '6-hourly', '{t-60}'], ['Calcium carbonate', 'As per calcium protocol', 'After day 1 bloods', 'Not started']],
       prn: [['Morphine', '2 to 5 mg IV', '2-hourly', 'Not given'], ['Ondansetron', '4 mg IV', '8-hourly', '{t-200}']],

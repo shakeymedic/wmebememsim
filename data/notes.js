@@ -230,7 +230,7 @@
             pmh: strList(s.pmh), dhx: strList(s.dhx), allergies: strList(s.allergies)
         };
         if (!authored) {
-            input.title = String(s.title || '').slice(0, 200);
+            // Never the title: it names the diagnosis, and these notes can be shown on the patient's screen.
             input.profile = String(s.profile || (W.formatProfileTemplate ? W.formatProfileTemplate(s.patientProfileTemplate || '', s.patientAge, s.sex) : '')).slice(0, 1500);
         }
         return input;
@@ -255,7 +255,7 @@
         return {
             generated: true,
             arr: 'amb', cat: resus ? 2 : 3, loc: 'Home',
-            call: input.pc || input.title || 'Unwell',
+            call: ((String(input.profile || '').match(/^[^.!?]*[.!?]?/) || [''])[0].trim()).slice(0, 160) || 'Unwell',
             hx: input.profile || input.pc || '',
             mts: ['Unwell ' + (kids ? 'child' : 'adult'), resus ? 'Altered conscious level or shock' : 'Unable to complete a full assessment', resus ? 'Orange' : 'Yellow'],
             pmh: input.pmh, dhx: input.dhx, all: input.allergies,
@@ -442,7 +442,7 @@
                 const step = Math.max(2, Math.floor((tArrive - tScene) / MIN / (tx.length + 1)));
                 blocks.push({ type: 'table', head: ['Time', 'Treatment'], rows: tx.map((t, i) => [hhmm(tScene + (i + 1) * step * MIN), t]) });
             } else blocks.push({ type: 'p', text: 'Nil.' });
-            if (o2InTx) blocks.push({ type: 'note', text: "The crew's oxygen went back with their cylinder at handover." });
+            if (o2InTx && !N.o2Stays) blocks.push({ type: 'note', text: "The crew's oxygen went back with their cylinder at handover." });
             blocks.push({ type: 'kv', rows: [['Conveyed', F(N.conv || (input.acuity === 'Resus' ? 'Blue lights to the emergency department, pre-alerted' : 'To the emergency department'))], ['Handed over to', 'ED team, ' + hhmm(at)]] });
             docs.push({ key: 'amb', title: N.arr === 'hems' ? 'Air ambulance record' : N.arr === 'transfer' ? 'Transfer record' : 'Ambulance record', blocks });
         }

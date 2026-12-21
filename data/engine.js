@@ -2094,6 +2094,13 @@
             dispatch({ type: 'UPDATE_INTERVENTION_STATE', payload: { add: [key], inc: [] } });
             addLogEntry(`Set-up: ${action.label} already in place when the team arrives.`, 'system');
         };
+        // Undo of a mis-tapped dose (controller Undo button, 8 seconds): the count, the drug's effect
+        // on the patient and any effect still queued before START are all taken back.
+        const undoIntervention = (key, since) => {
+            dispatch({ type: 'DECREMENT_INTERVENTION', payload: key });
+            dispatch({ type: 'UNDO_ACTIVE_DRUG', payload: { key, since: Number(since) || 0 } });
+            dropPendingEffects(key);
+        };
         const attachSensors = (keys) => {
             const cur = stateRef.current;
             if (!cur.scenario) {
@@ -2165,7 +2172,7 @@
         const attachStandardMonitoring = () => attachSensors(['Obs']);
         const attachInvasiveMonitoring = () => attachSensors(INVASIVE_SENSOR_KEYS);
 
-        return { state, dispatch, start, pause, stop, reset, clearLivePatient, notStarted: () => notStarted(stateRef.current), applyIntervention, setUpIntervention, addLogEntry, manualUpdateVital, manualUpdateVitals, triggerArrest, triggerROSC, revealInvestigation, clearInvestigation, requestGas, releaseGas, isGasWaiting, cancelGases, gasDelaySeconds, setGasDelaySeconds, nextCycle, enableAudio, speak, playSound, toggleAudioLoop, startTrend, triggerNIBP, stopNIBP, toggleNIBPMode, triggerAction, initCharge, deliverShock, playAlertTone,
+        return { state, dispatch, start, pause, stop, reset, clearLivePatient, notStarted: () => notStarted(stateRef.current), applyIntervention, undoIntervention, setUpIntervention, addLogEntry, manualUpdateVital, manualUpdateVitals, triggerArrest, triggerROSC, revealInvestigation, clearInvestigation, requestGas, releaseGas, isGasWaiting, cancelGases, gasDelaySeconds, setGasDelaySeconds, nextCycle, enableAudio, speak, playSound, toggleAudioLoop, startTrend, triggerNIBP, stopNIBP, toggleNIBPMode, triggerAction, initCharge, deliverShock, playAlertTone,
         // Wave 3 surface
         changeRhythm, applyCardioversion: (o) => applyCardioversion(stateRef.current, o || {}),
         setDefibMode, setDefibEnergy, toggleDefibSync, analyseRhythm, setQueuedRhythm, toggleCPR,

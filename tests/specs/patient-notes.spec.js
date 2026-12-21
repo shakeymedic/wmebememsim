@@ -28,7 +28,6 @@ test('the facilitator opens the notes for a scenario: pre-alert, ambulance recor
   await expect(box.getByTestId('notes-doc')).toContainText('999 ');
   await box.getByTestId('notes-tab-epr').click();
   await expect(box.getByTestId('notes-alerts')).toContainText('Penicillin');
-  await page.screenshot({ path: '/tmp/notes/shot-epr.png' });
   // The scenario's history comes from the notes
   expect(sc.pmh.join(' ')).toContain('Mild cognitive impairment');
   expect(errors).toEqual([]);
