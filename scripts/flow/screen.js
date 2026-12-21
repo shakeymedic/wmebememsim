@@ -443,7 +443,7 @@ renderHW = function () {
 const radio = (on, fl, label, extra) => `<button class="frad${on ? ' on' : ''}" data-kf data-fl="${fl}" role="radio" aria-checked="${on}" ${extra || ''}><span>${label}</span><i></i></button>`;
 const wfoot = (...b) => `<div class="wfoot">${b.join('')}</div>`;
 const wbtn = (label, fl, cls, extra) => `<button class="wb ${cls || ''}" data-kf data-fl="${fl}" ${extra || ''}>${label}</button>`;
-function limPad(key) { return key ? ctlHTML(key, 'lim', V.lim[key], null, {label:ALIM[key].label + (key.endsWith('low') ? ' lower' : ' upper')}) : '<span class="nop"></span>'; }
+function limPad(key) { return key ? ctlHTML(key, 'lim', V.lim[key], null, {label:ALIM[key].label + (key === 'apnoea' ? '' : key.endsWith('low') ? ' lower' : ' upper')}) : '<span class="nop"></span>'; }
 renderWindow = function () {
   const w = $('#win');
   if (!win) { w.hidden = true; return; }
@@ -495,11 +495,13 @@ renderWindow = function () {
         <button class="fchk${pd.useRec ? ' on' : ''}" data-kf data-fl="prec" role="checkbox" aria-checked="${pd.useRec}"><span>Use recommended values</span><i>${pd.useRec ? '✔' : ''}</i></button></fieldset></div>`
       + wfoot(wbtn('Accept', 'pok', 'acc'), wbtn('Cancel', 'cancel', 'foc'));
   } else if (win === 'profile') {
-    const rows = [['Ppeak', 'cmH2O', null, 'phigh', M.ppeak, 0], ['MVe', 'l/min', 'mvlow', 'mvhigh', M.mv, 1], ['EtCO2', 'kPa', 'etco2low', 'etco2high', etco2kPa(), 1], ['FiO2', '%', 'o2low', 'o2high', G.fio2, 0]];
+    const rows = [['Ppeak', 'cmH2O', null, 'phigh', M.ppeak, 0], ['MVe', 'l/min', 'mvlow', 'mvhigh', M.mv, 1], ['RR', 'b/min', 'rrlow', 'rrhigh', M.ftot, 0], ['PEEP', 'cmH2O', 'peeplow', 'peephigh', M.peep, 0],
+      ['EtCO2', 'kPa', 'etco2low', 'etco2high', etco2kPa(), 1], ['FiCO2', 'kPa', null, 'fico2high', etco2kPa() === null ? null : G.ico2 || 0, 1], ['FiO2', '%', 'o2low', 'o2high', G.fio2, 0], ['Apnea', 's', null, 'apnoea', null, 0]];
+    cls = 'wide';
+    const prh = '<div class="prh"><span></span><span>Lower limit</span><span>Now</span><span>Upper limit</span></div>';
     h = `<div class="wtitle">Alarm profile</div><div class="wbody profw">
-      <div class="prh"><span></span><span>Lower limit</span><span>Now</span><span>Upper limit</span></div>
-      ${rows.map(r => `<div class="prr"><span class="pn">${r[0]}<small>${r[1]}</small></span>${limPad(r[2])}<b>${V.standby || r[4] === null || r[4] === undefined ? '--' : fmt(r[4], r[5])}</b>${limPad(r[3])}</div>`).join('')}
-      <p class="wnote">${V.mode === 'MAN' ? 'Manual ventilation' : esc(mName(V.mode))}: the alarms that apply now. The apnea alarm is fixed at 20 s. Autoset places the limits around the values measured now (a simulator aid).</p></div>`
+      <div class="prcols">${prh}${prh}${rows.map(r => `<div class="prr"><span class="pn">${r[0]}<small>${r[1]}</small></span>${limPad(r[2])}<b>${V.standby || r[4] === null || r[4] === undefined ? '--' : fmt(r[4], r[5])}</b>${limPad(r[3])}</div>`).join('')}</div>
+      <p class="wnote">${V.mode === 'MAN' ? 'Manual ventilation' : esc(mName(V.mode))}: the alarms that apply now. In manual ventilation the PEEP limits do not apply. Autoset places the ventilation limits around the values measured now.</p></div>`
       + wfoot(wbtn('Autoset', 'autoset'), wbtn('Alarm history', 'log'), wbtn('Close', 'close', 'foc'));
   } else if (win === 'history') {
     h = `<div class="wtitle">Alarm history and event log</div>` + bufferHTML().replace('style="top:52px"', 'style="top:40px;bottom:270px"').replace(/<div class="wfoot">[\s\S]*?<\/div>$/, '')

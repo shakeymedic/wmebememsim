@@ -299,7 +299,8 @@
 .t1.flow .prec div{display:flex;justify-content:space-between;align-items:baseline;margin:8px 0;color:#77776d}
 .t1.flow .prec div b{font-size:20px}
 .t1.flow .prec span small{display:block;font-size:11px}
-.t1.flow .profw .prh,.t1.flow .profw .prr{display:grid;grid-template-columns:110px 128px 90px 128px;gap:10px;align-items:center;justify-content:center;margin-bottom:6px}
+.t1.flow .profw .prcols{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:row;gap:0 18px}
+.t1.flow .profw .prh,.t1.flow .profw .prr{display:grid;grid-template-columns:76px 128px 66px 128px;gap:8px;align-items:center;justify-content:center;margin-bottom:6px}
 .t1.flow .profw .prh{font-size:12px;color:#55554d;text-align:center;margin-bottom:2px}
 .t1.flow .profw .pn{font-size:18px;font-weight:700}
 .t1.flow .profw .pn small{display:block;font-size:11px;font-weight:400}

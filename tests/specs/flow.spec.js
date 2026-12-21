@@ -449,11 +449,15 @@ test('alarm names follow the real list, and the facilitator events reach this ma
   await page.goto('/vent/flow.html');
   const names = await page.evaluate(() => {
     const A = id => window.__vent.alarmName(id), V = window.__vent.V;
-    V.mode = 'PCV+'; const auto = A('pcont'); V.mode = 'MAN'; const man = A('pcont'); V.mode = 'APVcmv'; const prvc = A('plimit'); V.mode = 'PCV+';
+    V.mode = 'PCV+'; const auto = A('pcont'); V.mode = 'MAN'; const man = A('pcont') + ' / ' + A('apnea2'); V.mode = 'APVcmv'; const prvc = A('plimit'); V.mode = 'PCV+';
     return [A('mvlow'), A('mvhigh'), A('plow'), A('apnea2'), A('inco2'), A('xmachigh'), A('agent2'), A('battmed'), auto, man, prvc];
   });
-  expect(names).toEqual(['Expiratory minute volume: Low', 'Expiratory minute volume: High', 'Check breathing circuit', 'Long apnea', 'FiCO2: High',
-    'High continuous MAC', 'Agent mixture', 'Limited battery capacity', 'High continuous pressure', 'Continuous APL pressure', 'Regulated pressure limited']);
+  expect(names).toEqual(['Expiratory Minute Volume: Low', 'Expiratory Minute Volume: High', 'Check breathing circuit', 'Apnea', 'FiCO2: High',
+    'High continuous MAC', 'Agent mixture', 'Limited battery capacity', 'High continuous pressure', 'Continuous APL pressure / Apnea >120 s', 'Regulated Pressure Limited']);
+  // the alarm profile starts with the manual's adult values, and an infant gets the infant ones
+  const lim = await page.evaluate(() => { window.__vent.ff(1); const L = window.__vent.V.lim; return [L.phigh, L.mvlow, L.mvhigh, L.rrlow, L.rrhigh, L.peeplow, L.peephigh, L.fico2high, L.etco2low, L.etco2high, L.o2low]; });
+  expect(lim).toEqual([40, 2, 20, 4, 20, 2, 10, 1, 4, 6.5, 25]);
+  expect(await page.evaluate(() => [window.__vent.alarmPri('mvlow'), window.__vent.alarmPri('mvhigh'), window.__vent.alarmPri('agent2'), window.__vent.alarmPri('peephigh')])).toEqual(['hi', 'med', 'low', 'hi']);
   // the fresh gas goes down to 0.1 l/min, and an infant's tidal volume moves in 1 ml steps
   expect(await page.evaluate(() => window.__vent.ctrlDef('fgf').min)).toBe(0.1);
 });
