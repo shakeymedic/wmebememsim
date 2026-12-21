@@ -173,3 +173,36 @@ function renderHW() {
   y.classList.toggle('sealed', G.ySealed);
   y.innerHTML = `<svg viewBox="0 0 60 46" aria-hidden="true"><path d="M8 4l22 22 22-22M30 26v18"/></svg>${G.ySealed ? 'Y-piece on the circuit plug<br><small>(touch to connect the patient)</small>' : 'Y-piece on the patient<br><small>(touch to seal it on the plug)</small>'}`;
 }
+/* ---------- the facilitator's remote control of the machine's own hardware (the controller's "Control this
+   machine" panel): the vaporiser and its agent, the APL valve, O2+, the O2 switch, hands-free bagging, the Y-piece,
+   ALARM RESET and the curves or loops view. The shared remote control (power, start, mode, settings, limits) is in
+   the page's remoteCommand; these arrive there as any other type. Each is logged as the facilitator's. ---------- */
+let flushT = null;
+function machineCommand(type, key, val) {
+  const n = Number.isFinite(val) ? val : null, dir = n > 0 ? 1 : -1;
+  switch (type) {
+    case 'vap': if (n !== null) setVap(n); break;
+    case 'vapstep': setVap(V.vap + dir * vapStep(V.vap, dir)); break;
+    case 'agent':   /* the facilitator's hand turns the dial to 0, then fits the other vaporiser */
+      if (AGENTS[key] && key !== agentKey()) { if (V.vap > 0) setVap(0); setAgent(key); }
+      break;
+    case 'apl': if (n !== null) setAPL(n); break;
+    case 'aplstep': setAPL(dir > 0 ? (V.apl <= 0 ? 5 : V.apl + 5) : V.apl - 5); break;
+    case 'flush':   /* O2+ held for a few seconds (1 to 15), or let go with 0 */
+      clearTimeout(flushT);
+      if (n > 0 && V.power) { flush(true); flushT = setTimeout(() => { REMOTE = true; try { flush(false); } finally { REMOTE = false; } publishMirror(); }, clamp(n, 1, 15) * 1000); }
+      else flush(false);
+      break;
+    case 'o2sw': if ((key === 'add' || key === 'aux') && key !== V.o2sw) { V.o2sw = key; logEvent('O2 switch: ' + (key === 'add' ? 'Add. O2' : 'Aux. O2'), 'info'); renderHW(); } break;
+    case 'aux': if (n !== null && clamp(Math.round(n), 0, 10) !== V.auxO2) { setAux(Math.round(n)); logEvent('O2 flowmeter: ' + V.auxO2 + ' L/min', 'info'); } break;
+    case 'bag': setAutoBag(n > 0); break;
+    case 'bagrate': if (n !== null) setBagRate(Math.round(n)); break;
+    case 'ypiece': setYPiece(n > 0); break;
+    case 'alarmreset': if (V.power) { macAck(); inactive.clear(); helpFor = null; logEvent('ALARM RESET', 'info'); renderAll(); } break;
+    case 'view':
+      if ((key === 'wave' || key === 'loops') && key !== V.gfx) { V.gfx = key; logEvent('View: ' + (key === 'loops' ? 'loops' : 'curves'), 'info'); renderAll(); }
+      break;
+    default: return false;
+  }
+  return true;
+}
