@@ -377,3 +377,5 @@
 /* upright on a tablet the pads are taller, so the groups sit side by side where they fit */
 .t1.flow.portrait .fwin .sg{flex:0 0 auto}
 .t1.flow .fwin .tctl.fp .v{top:14px}
+
+.t1.flow .layw .lay3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 6px}

@@ -70,6 +70,10 @@ ALIM.rrlow = {label:'RR', unit:'b/min', min:1, max:140, step:1, tip:'Lower respi
 ALIM.fico2high = {label:'FiCO2', unit:'kPa', min:0.1, max:10, step:0.1, dp:1, tip:'Upper inspired CO2 alarm limit. Inspired CO2 above zero means the patient is breathing CO2 back in: think of the absorber.'};
 ALIM.apnoea = {label:'Apnea time', unit:'s', min:5, max:45, step:1, tip:'How long without a breath before the apnea alarm.'};
 Object.assign(DEFAULT_LIM, {mvhigh:20, mvlow:2, o2low:25, peephigh:10, peeplow:2, rrhigh:20, rrlow:4, fico2high:1, etco2low:4, etco2high:6.5, apnoea:20});
+/* by patient category: the apnea time is 15-45 s for an adult and 5-45 s for an infant ([UM] 10.8.3), and an
+   infant's Ppeak limit stops at 90 ([UM] 9.2.2) */
+Object.defineProperty(ALIM.apnoea, 'min', {get:() => V.cat === 'infant' ? 5 : 15, enumerable:true});
+Object.defineProperty(ALIM.phigh, 'max', {get:() => V.cat === 'infant' ? 90 : 120, enumerable:true, configurable:true});
 const INFANT_LIM = {phigh:25, mvlow:0.8, mvhigh:3, rrlow:15, rrhigh:50, peeplow:1, peephigh:7};
 ALARMS.peephigh = {t:'PEEP: High', p:'hi'}; ALARMS.peeplow = {t:'PEEP: Low', p:'med'};
 ALARMS.rrhigh = {t:'Respiratory Rate: High', p:'med'}; ALARMS.rrlow = {t:'Respiratory Rate: Low', p:'med'};
@@ -79,7 +83,7 @@ HELP.rrhigh = '<ul><li>The patient is breathing faster than the limit.</li><li>C
 HELP.rrlow = '<ul><li>Fewer breaths than the limit.</li><li>Check the patient, the set rate and the trigger.</li></ul>';
 DEFAULT_LIM.phigh = 40;
 SAVE_KEYS.push('autoMode', 'agc', 'cat', 'ftab', 'mpage', 'slots', 'wshow');
-Object.assign(V, {autoMode:'PCV+', agc:false, cat:'adult', ftab:'wave', mpage:1, slots:['sev', 'des'], wshow:{vol:true, co2:true, overlay:false}, timer:{on:false, t:0}});
+Object.assign(V, {autoMode:'PCV+', agc:false, cat:'adult', ftab:'wave', mpage:1, slots:['sev', 'des'], wshow:{vol:false, co2:true, agent:true, overlay:false}, timer:{on:false, t:0}});
 TEST_NAME.sys = 'System checkout'; TEST_NAME.leak = 'Leakage test';
 /* The alarm texts and priorities, from the user's manual ([UM] 9.4 Alarm messages, pp. 196-200, and 13.19).
    High: O2 supply pressure: Low, Apnea (Pressure Support and SIMV), Apnea >60 s / >120 s (manual), Airway pressure:
@@ -99,7 +103,7 @@ alarmText('plimit', () => V.mode === 'APVcmv' ? 'Regulated Pressure Limited' : '
 Object.assign(ALARMS.plow, {t:'Check breathing circuit', p:'hi'});
 Object.assign(ALARMS.apnea, {t:'Apnea'}); alarmPri('apnea', () => V.mode === 'MAN' ? 'med' : 'hi');
 alarmText('apnea2', () => V.mode === 'MAN' ? (V.cat === 'infant' ? 'Apnea >60 s' : 'Apnea >120 s') : 'Apnea');
-Object.assign(ALARMS.apnea2, {p:'hi'}); Object.assign(ALARMS.apvent, {t:'Backup ventilation'});
+Object.assign(ALARMS.apnea2, {p:'hi'}); Object.assign(ALARMS.apvent, {t:'Backup ventilation', p:'low'});
 Object.assign(ALARMS.mvlow, {t:'Expiratory Minute Volume: Low', p:'hi'}); Object.assign(ALARMS.mvhigh, {t:'Expiratory Minute Volume: High', p:'med'});
 Object.assign(ALARMS.inco2, {t:'FiCO2: High', p:'med'}); Object.assign(ALARMS.o2low, {t:'FiO2: Low', p:'hi'}); Object.assign(ALARMS.o2high, {t:'FiO2: High', p:'med'});
 Object.assign(ALARMS.etco2high, {t:'EtCO2: High', p:'med'}); Object.assign(ALARMS.etco2low, {t:'EtCO2: Low', p:'med'});
@@ -128,6 +132,8 @@ macAlarms = function (dt) {
   test('peeplow', M.peep !== null && M.peep < L.peeplow);
   test('rrhigh', M.ftot !== null && M.ftot > L.rrhigh);
   test('rrlow', M.ftot !== null && M.ftot < L.rrlow);
+  /* manual ventilation: "Leakage" is disabled ([UM] 10.2.1); watch the bag */
+  if (V.mode === 'MAN') clear('fglow');
   /* "EtAA: Low" starts switched off on this machine, so the first machine's automatic low-MAC alarm does not apply */
   clear('xmaclow'); clear('xmaclow2'); inactive.delete('xmaclow'); inactive.delete('xmaclow2');
   /* "High continuous MAC" ([UM] p. 199 and 13.19): manual gas control only; above 2.2 MAC from a new case until
@@ -152,7 +158,7 @@ autoLimits = function () {
   renderAll();
 };
 Object.keys(HELP).forEach(k => { HELP[k] = HELP[k].replace(/xMAC/g, 'MAC').replace(/vaporiser dial/g, 'agent setting').replace(/Paw high limit/g, 'upper pressure limit').replace(/Man\/Spon/g, 'manual ventilation').replace(/ALARM RESET/g, 'the alarm history').replace(/O2\+/g, 'O2 flush').replace(/Spont/g, 'SP'); });
-Object.assign(ALIM.phigh, {label:'Ppeak', min:10, max:120});
+Object.assign(ALIM.phigh, {label:'Ppeak', min:10});
 Object.assign(ALIM.mvhigh, {label:'MVe', unit:'l/min'}); Object.assign(ALIM.mvlow, {label:'MVe', unit:'l/min'});
 Object.assign(ALIM.etco2high, {label:'EtCO2'}); Object.assign(ALIM.etco2low, {label:'EtCO2'});
 
@@ -316,7 +322,8 @@ function flowSync(dt) {
   if (V.gfx !== FL.gfx) { if (FL.gfx !== null) V.ftab = V.gfx === 'loops' ? 'loops' : 'wave'; FL.gfx = V.gfx; }   /* the facilitator's Curves / Loops */
   if (!Array.isArray(V.slots) || V.slots.length !== 2) V.slots = ['sev', 'des'];
   if (!V.slots.includes(agentKey())) V.slots[0] = agentKey();
-  if (!V.wshow) V.wshow = {vol:true, co2:true, overlay:false};
+  if (!V.wshow) V.wshow = {vol:false, co2:true, agent:true, overlay:false};
+  if (V.wshow.agent === undefined) { V.wshow.agent = true; V.wshow.vol = false; }   /* a layout saved before the agent curve existed */
   if (!V.timer) V.timer = {on:false, t:0};
   if (V.timer.on && V.power) V.timer.t += dt;
   if (V.o2sw !== 'aux') V.o2sw = 'aux';   /* this machine's auxiliary O2 goes to its own outlet only */
@@ -332,7 +339,7 @@ advance = function (dt) { advanceA(dt); flowSync(dt); };
 const deviceDefaultsA = deviceDefaults;
 deviceDefaults = function () {
   deviceDefaultsA();
-  Object.assign(V, {autoMode:'PCV+', agc:false, cat:'adult', ftab:'wave', mpage:1, slots:['sev', 'des'], wshow:{vol:true, co2:true, overlay:false}, timer:{on:false, t:0}});
+  Object.assign(V, {autoMode:'PCV+', agc:false, cat:'adult', ftab:'wave', mpage:1, slots:['sev', 'des'], wshow:{vol:false, co2:true, agent:true, overlay:false}, timer:{on:false, t:0}});
   Object.assign(FL, {pinsp:null, ti:null, vap:null, gfx:null}); RM.on = false; RM.hist = []; RM.done = null; ST.res = null; AG.pred = null;
   flowDerive(V.set);
 };

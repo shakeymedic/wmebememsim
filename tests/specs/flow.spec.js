@@ -461,3 +461,26 @@ test('alarm names follow the real list, and the facilitator events reach this ma
   // the fresh gas goes down to 0.1 l/min, and an infant's tidal volume moves in 1 ml steps
   expect(await page.evaluate(() => window.__vent.ctrlDef('fgf').min)).toBe(0.1);
 });
+
+test('in manual ventilation the values and curves follow the photograph of the hospital machine: Ti/Ttot, no PEEP, an agent curve in place of volume', async ({ page }) => {
+  await page.goto('/vent/flow.html');
+  await switchOn(page);
+  await checkout(page);
+  await page.locator('#fk_start').click();
+  await ff(page, 20);
+  expect(await page.evaluate(() => [window.__vent.V.mode, JSON.stringify(window.__vent.V.wshow)])).toEqual(['MAN', '{"vol":false,"co2":true,"agent":true,"overlay":false}']);
+  const man = await page.locator('.mgrid').innerText();
+  expect(man).toContain('Ti/Ttot');
+  expect(man).not.toContain('PEEP');
+  expect(man).not.toContain('I:E');
+  await page.locator('#manauto').click();
+  await ff(page, 20);
+  const auto = await page.locator('.mgrid').innerText();
+  expect(auto).toContain('PEEP');
+  expect(auto).toContain('I:E');
+  expect(auto).not.toContain('Ti/Ttot');
+  // the layout window offers the agent curve, and it can be switched off
+  await page.locator('#fk_layout').click();
+  await fl(page, 'wshow:agent').click();
+  expect(await page.evaluate(() => window.__vent.V.wshow.agent)).toBe(false);
+});

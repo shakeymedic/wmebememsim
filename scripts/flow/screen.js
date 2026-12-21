@@ -365,8 +365,9 @@ renderMMP = function () {
       + mCell('bl', 'Leakage', 'ml/min', sb ? '--' : nv(Math.max(0, (G.reqFg || 0) - VO2) * 1000), '', '', true) + mCell('bl', 'VTe/PBW', 'ml/kg', sb || M.vte === null ? '--' : nv(M.vte / pbwOf({cat:V.cat, weight:V.set.weight, height:V.set.height, sex:V.sex}), 1), '', '', true) + `</div>`;
   } else {
     h = `<div class="mgrid">` + mCell('ye' + al('pip'), 'Ppeak', 'cmH2O', sb ? '--' : nv(M.ppeak), L.phigh, '', true)
-      + mCell('ye' + al('peep'), 'PEEP', 'cmH2O', sb ? '--' : nv(V.mode === 'MAN' ? Math.max(G.circP, M.peep || 0) : M.peep), '', '', true)
-      + mCell('bl', 'MVi', 'l/min', sb ? '--' : nv(mvi, 1)) + mCell('gr', 'I:E', '', ieTxt)
+      /* manual ventilation: no PEEP beside Ppeak, and Ti/Ttot in place of I:E (the photograph of the hospital's machine) */
+      + (V.mode === 'MAN' && !sb ? '<div class="mcell"></div>' : mCell('ye' + al('peep'), 'PEEP', 'cmH2O', sb ? '--' : nv(M.peep), '', '', true))
+      + mCell('bl', 'MVi', 'l/min', sb ? '--' : nv(mvi, 1)) + (V.mode === 'MAN' && !sb ? mCell('gr', 'Ti/Ttot', '', M.ti > 0 && M.te > 0 ? (M.ti / (M.ti + M.te)).toFixed(2) : '--') : mCell('gr', 'I:E', '', ieTxt))
       + mCell('bl' + al('vt'), 'VTi', 'ml', sb ? '--' : nv(M.vti)) + mCell('bl' + al('vt'), 'VTe', 'ml', sb ? '--' : nv(M.vte))
       + mCell('bl' + al('mv'), 'MVe', 'l/min', sb ? '--' : nv(M.mv, 1), lim(L.mvhigh, ALIM.mvhigh.max, 1), lim(L.mvlow, 1e9, 1), true)
       + mCell('gr', 'RR', 'b/min', sb ? '--' : nv(M.ftot), '', '', true) + `</div>`;
@@ -549,7 +550,7 @@ renderWindow = function () {
   } else if (win === 'layout') {
     const chk = (k, label) => `<button class="fchk${V.wshow[k] ? ' on' : ''}" data-kf data-fl="wshow:${k}" role="checkbox" aria-checked="${!!V.wshow[k]}"><span>${label}</span><i>${V.wshow[k] ? '✔' : ''}</i></button>`;
     h = `<div class="wtitle">Screen layout</div><div class="wbody layw">
-      <fieldset class="fbox"><legend>Waveforms</legend><p class="wnote">Pressure and flow are always shown.</p>${chk('vol', 'Volume')}${chk('co2', 'CO<sub>2</sub>')}</fieldset>
+      <fieldset class="fbox"><legend>Waveforms (pressure and flow are always shown)</legend><div class="lay3">${chk('vol', 'Volume')}${chk('co2', 'CO<sub>2</sub>')}${chk('agent', 'Agent')}</div></fieldset>
       <fieldset class="fbox"><legend>Loops</legend>${chk('overlay', 'Overlay loops (keep the last two)')}
         <div class="wrow">${wbtn('Save reference loop', 'refsave')}${wbtn('Delete reference', 'refdel', '', LOOP.ref ? '' : 'disabled')}</div><p class="wnote">${LOOP.ref ? 'Reference loop saved at ' + esc(LOOP.ref.at) + '.' : 'No reference loop saved.'}</p></fieldset></div>` + wfoot(wbtn('Close', 'close', 'foc'));
   } else if (win === 'trends') {
