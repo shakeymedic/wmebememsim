@@ -22,8 +22,8 @@ window.VOICE_LIBRARY = {
     // teenager and child rely on the style text, as the original ones do. Where an accent has fewer
     // than six voices, one voice serves more than one patient.
     // lang: the language tag used to look for a matching built-in device voice for typed words.
-    // prompted: Google has no voice with this accent; the style text asks a southern English voice
-    // for it. Whether that sounds right has to be judged by ear before it is recorded in full.
+    // Only accents Google has real voices for are listed (Jake, 21 Dec 2026): Birmingham, Welsh, Belfast,
+    // Jamaican and Nigerian were tried by asking a southern English voice for the accent, and dropped.
     // secondLanguage: a voice whose own language is not English (Google's Urdu, Polish... voices)
     // speaking the English phrases, for patients with English as a second language.
     accents: [
@@ -50,12 +50,6 @@ window.VOICE_LIBRARY = {
           voices: { "man": "en-ph-storyteller-1", "woman": "en-ph-tutor-1", "older-man": "en-ph-storyteller-1", "older-woman": "en-ph-tutor-1", "teen": "en-ph-storyteller-1", "child": "en-ph-tutor-1" } },
         { id: "australian", label: "Australian", lang: "en-AU", style: "with an Australian accent",
           voices: { "man": "en-au-techagent-4", "woman": "en-au-techagent-6", "older-man": "en-au-assistant-7", "older-woman": "en-au-training-6", "teen": "en-au-techagent-3", "child": "en-au-concierge-6" } },
-        { id: "brummie", label: "Birmingham (Brummie)", lang: "en-GB", prompted: true, style: "speaking with a strong Birmingham (Brummie) accent",
-          voices: { "man": "en-gb-tutor-9", "woman": "en-gb-podcaster-3", "older-man": "en-gb-training-1", "older-woman": "en-gb-training-2", "teen": "en-gb-podcaster-4", "child": "en-gb-csagent-8" } },
-        { id: "welsh", label: "Welsh", lang: "en-GB", prompted: true, style: "speaking with a strong South Wales accent",
-          voices: { "man": "en-gb-tutor-9", "woman": "en-gb-podcaster-3", "older-man": "en-gb-training-1", "older-woman": "en-gb-training-2", "teen": "en-gb-podcaster-4", "child": "en-gb-csagent-8" } },
-        { id: "northern-irish", label: "Northern Irish (Belfast)", lang: "en-GB", prompted: true, style: "speaking with a strong Belfast accent",
-          voices: { "man": "en-gb-tutor-9", "woman": "en-gb-podcaster-3", "older-man": "en-gb-training-1", "older-woman": "en-gb-training-2", "teen": "en-gb-podcaster-4", "child": "en-gb-csagent-8" } },
         { id: "pakistani", label: "Pakistani (Urdu)", lang: "en-GB", secondLanguage: true, style: "a Pakistani person speaking English as a second language, with a Urdu accent",
           voices: { "man": "ur-pk-podcaster-1", "woman": "ur-pk-tutor-1", "older-man": "ur-pk-podcaster-1", "older-woman": "ur-pk-tutor-1", "teen": "ur-pk-podcaster-1", "child": "ur-pk-tutor-1" } },
         { id: "bangladeshi", label: "Bengali", lang: "en-GB", secondLanguage: true, style: "a Bengali person speaking English as a second language, with a Bengali accent",
@@ -78,10 +72,6 @@ window.VOICE_LIBRARY = {
           voices: { "man": "tr-tr-storyteller-1", "woman": "tr-tr-tutor-1", "older-man": "tr-tr-storyteller-1", "older-woman": "tr-tr-tutor-1", "teen": "tr-tr-storyteller-1", "child": "tr-tr-tutor-1" } },
         { id: "ukrainian", label: "Ukrainian", lang: "en-GB", secondLanguage: true, style: "a Ukrainian person speaking English as a second language, with a Ukrainian accent",
           voices: { "man": "uk-ua-advisor-2", "woman": "uk-ua-advisor-1", "older-man": "uk-ua-advisor-2", "older-woman": "uk-ua-advisor-1", "teen": "uk-ua-advisor-2", "child": "uk-ua-advisor-1" } },
-        { id: "jamaican", label: "Jamaican", lang: "en-GB", prompted: true, style: "speaking with a strong Jamaican accent",
-          voices: { "man": "en-gb-tutor-9", "woman": "en-gb-podcaster-3", "older-man": "en-gb-training-1", "older-woman": "en-gb-training-2", "teen": "en-gb-podcaster-4", "child": "en-gb-csagent-8" } },
-        { id: "nigerian", label: "Nigerian", lang: "en-GB", prompted: true, style: "speaking with a strong Nigerian accent",
-          voices: { "man": "en-gb-tutor-9", "woman": "en-gb-podcaster-3", "older-man": "en-gb-training-1", "older-woman": "en-gb-training-2", "teen": "en-gb-podcaster-4", "child": "en-gb-csagent-8" } },
     ],
     groups: [
         { label: "Answers", phrases: [
