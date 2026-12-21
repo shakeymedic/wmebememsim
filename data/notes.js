@@ -344,6 +344,8 @@
                 sets = custom.map((o, i) => {
                     const when = o.when || ['On scene', 'En route', 'Before arrival'][i] || 'En route';
                     const base = Object.assign({}, start, o);
+                    // A blood pressure written here without its diastolic must not keep the start's.
+                    if (fin(o.bpSys) && !fin(o.bpDia)) delete base.bpDia;
                     return [set(base, o.onO2), when];
                 });
             } else if (arrest) {
@@ -359,7 +361,7 @@
         const lastSet = sets.length ? sets[sets.length - 1][0] : set(start);
 
         const signsText = (o) => {
-            if (arrest || isArrestObs(o)) return N.arrestSigns ? F(N.arrestSigns) : 'In cardiac arrest, CPR in progress';
+            if ((arrest && !custom) || isArrestObs(o)) return N.arrestSigns ? F(N.arrestSigns) : 'In cardiac arrest, CPR in progress';
             const bits = [];
             if (fin(o.rr)) bits.push(`RR ${num(o.rr)}`);
             if (fin(o.spO2)) bits.push(`SpO2 ${num(o.spO2)}%${o.onO2 ? ' on oxygen' : ' on air'}`);
