@@ -23,6 +23,7 @@ const ALARMS = {
   xmaclow2: {t:'xMAC low', p:'med', f:'mac'},
   agent2:   {t:'Second agent detected', p:'low', f:'ag'},
   fglow:    {t:'Fresh gas low or leakage', p:'hi'},
+  inco2:    {t:'Inspiratory CO2 high', p:'med'},
   nofg:     {t:'No fresh-gas flow', p:'hi'},
   o2fail:   {t:'Central O2 supply low', p:'hi'},
   addo2:    {t:'"Add. O2" activated', p:'med'},
@@ -67,6 +68,7 @@ const HELP = {
 };
 const PRI_ORDER = {hi:3, med:2, low:1};
 HELP.xmaclow2 = HELP.xmaclow;
+HELP.inco2 = '<ul><li>The patient is breathing CO2 back in.</li><li>Check the CO2 absorber and change it if it is used up. Until then raise the fresh-gas flow above the minute volume.</li><li>Check the valves of the breathing system.</li></ul>';
 const PRI_MARK = {hi:'!!!', med:'!!', low:'!'};
 const active = new Map();
 const inactive = new Map();
@@ -88,7 +90,7 @@ let msgCycle = 0;
 function topAlarms() {
   return [...active.keys()].map(id => ({id, ...ALARMS[id]})).sort((a, b) => PRI_ORDER[b.p] - PRI_ORDER[a.p]);
 }
-const PATIENT_ALARMS = ['phigh', 'pcont', 'plow', 'plimit', 'apnea', 'apnea2', 'apvent', 'mvlow', 'mvhigh', 'o2low', 'o2high', 'etco2high', 'etco2low', 'fglow', 'nofg', 'xmachigh', 'xmachigh2', 'xmaclow', 'xmaclow2', 'agent2'];
+const PATIENT_ALARMS = ['phigh', 'pcont', 'plow', 'plimit', 'apnea', 'apnea2', 'apvent', 'mvlow', 'mvhigh', 'o2low', 'o2high', 'etco2high', 'etco2low', 'fglow', 'nofg', 'inco2', 'xmachigh', 'xmachigh2', 'xmaclow', 'xmaclow2', 'agent2'];
 /* The xMAC alarms. From the IFU: the monitoring starts by itself once agent is being given, the inspiratory xMAC is
    above the expiratory and the expiratory reaches about 0.3; its lower limit follows the xMAC up to at most 1.0;
    "xMAC low" is ! and becomes !! after 60 s; ALARM RESET acknowledges it and switches the monitoring off until the
@@ -131,8 +133,9 @@ function evalAlarms() {
   if (!(fg.total > 0)) raise('nofg'); else clear('nofg');
   G.fgLowT = G.bag < 0.15 ? G.fgLowT + dt : 0;
   if (G.fgLowT > 5) raise('fglow'); else if (G.bag > 0.5) clear('fglow');
-  /* gas measurement */
+  /* gas measurement. Inspired CO2: a fixed limit of 0.7 kPa here (the machine's own limit can be set) */
   macAlarms(dt);
+  if ((G.ico2 || 0) > 0.7 && etco2kPa() !== null) raise('inco2'); else if ((G.ico2 || 0) < 0.5) clear('inco2');
   if (G.fio2 < L.o2low) raise('o2low'); else clear('o2low');
   if (L.o2high <= ALIM.o2high.max && G.fio2 > L.o2high) raise('o2high'); else clear('o2high');
   const et = etco2kPa();

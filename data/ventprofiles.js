@@ -73,8 +73,28 @@
         { id: 'battlow', label: 'Mains lost with the battery low' },
         { id: 'plug', label: 'Mucus plugging (lobar collapse)' },
         { id: 'trap', label: 'Breath stacking (air trapping)' },
-        { id: 'endo', label: 'Endobronchial tube (one lung)' }
+        { id: 'endo', label: 'Endobronchial tube (one lung)' },
+        // Anaesthetic events (21 Dec 2026): one press each in the facilitator's machine panel. The
+        // patient's side is in engine-vent.js (ANAES_FX), the machine's in scripts/a350 (applyProblems).
+        { id: 'mh', label: 'Malignant hyperthermia' },
+        { id: 'aware', label: 'Awareness (anaesthesia too light)' },
+        { id: 'nmb', label: 'Paralysis wearing off' },
+        { id: 'laryngo', label: 'Laryngospasm' },
+        { id: 'anaph', label: 'Anaphylaxis' },
+        { id: 'embol', label: 'Gas or air embolism' },
+        { id: 'brady', label: 'Sudden bradycardia' },
+        { id: 'soda', label: 'CO2 absorber exhausted' },
+        { id: 'vapempty', label: 'Vaporiser empty' }
     ];
+    // The one-press events of the anaesthetic machine panel, in its order. Some are older problems
+    // under the name an anaesthetist would use.
+    var ANAES_EVENTS = [
+        ['Patient', ['aware', 'nmb', 'laryngo', 'bronch', 'anaph', 'mh', 'embol', 'brady']],
+        ['Airway and circuit', ['disc', 'tubeout', 'endo', 'block', 'kink', 'circ']],
+        ['Machine', ['soda', 'vapempty', 'o2fail', 'mains']]
+    ];
+    var ANAES_LABEL = { disc: 'Patient disconnection', tubeout: 'Tube in the oesophagus', endo: 'Endobronchial tube', block: 'Blocked tube',
+        kink: 'Kinked expiratory limb', circ: 'Leak in the breathing system', o2fail: 'Oxygen supply failure', mains: 'Mains power lost' };
     // The facilitator's problem buttons, grouped as a DOPES check would find them.
     var PROBLEM_GROUPS = [
         ['Tube and circuit', ['tubeout', 'endo', 'block', 'kink', 'disc']],
@@ -92,7 +112,21 @@
         bronch: 'Higher pressures, lower tidal volumes and AutoPEEP.',
         plug: 'Pressure limitation, low tidal volumes, SpO2 in the high 80s that oxygen barely helps and PEEP only partly. Bronchoscopy fixes it.',
         endo: 'Higher pressures and smaller breaths on one lung, SpO2 falls and more oxygen helps only a little. Pulling the tube back fixes it.',
-        trap: 'AutoPEEP builds, Pplat rises and BP falls. Worse at a high rate; a lower rate and longer expiration help.'
+        trap: 'AutoPEEP builds, Pplat rises and BP falls. Worse at a high rate; a lower rate and longer expiration help.',
+        // The anaesthetic events. The sizes and times are the simulator's own, chosen to be seen in a
+        // teaching session; they are not measurements.
+        mh: 'End-tidal CO2 climbs over five minutes however hard they ventilate, heart rate rises by up to 50, temperature rises about 1 °C every four minutes and oxygen saturation drifts down. Say out loud: masseter spasm, rigidity. Press again once it is treated (agent off, dantrolene, cooling).',
+        aware: 'Heart rate up about 30 and blood pressure up about 35 within a minute. Say out loud: tears, sweating, moving. Press again once anaesthesia has been deepened.',
+        nmb: 'The patient starts to breathe: extra breaths, a notch in the CO2 trace, fighting the ventilator, a small rise in heart rate and blood pressure. Press again once more relaxant has been given.',
+        laryngo: 'Very high airway resistance: almost no tidal volume, high pressures, CO2 trace lost or tiny, oxygen saturation falls. Press again once it has broken (CPAP, deepening, suxamethonium).',
+        anaph: 'Blood pressure falls by about 45 and heart rate rises by about 40 over a minute and a half, with bronchospasm (high pressures, smaller breaths). Press again once treated (adrenaline, fluid).',
+        embol: 'End-tidal CO2 falls suddenly to under half, oxygen saturation falls, blood pressure down about 35, heart rate up about 25. Press again once treated.',
+        brady: 'Heart rate falls by about 45 within 15 seconds, blood pressure by about 25. Press again once the stimulus stops or atropine or glycopyrronium is given.',
+        soda: 'Inspired CO2 rises above zero (the CO2 trace no longer returns to the baseline) and end-tidal CO2 climbs. A fresh-gas flow above the minute volume hides it. Press again once the absorber is changed.',
+        vapempty: 'No agent leaves the vaporiser whatever the setting: inspired and end-tidal agent fall and the low xMAC alarm follows. Press again once it is refilled.',
+        disc: 'Low pressure and low volume alarms, no CO2 trace, the bag empties. Press again once it is reconnected.',
+        o2fail: 'Oxygen supply alarm; the machine cannot deliver its oxygen. Press again to restore the supply.',
+        circ: 'The bag slowly empties at low flows and the leak test fails. Press again once it is fixed.'
     };
     var PLUG_SHUNT = 0.35;
     var ONE_LUNG_SHUNT = 0.3;
@@ -163,10 +197,16 @@
         // the compliance, a narrower airway) while blood still flows past the other, unventilated
         // lung. That true shunt (oneLung) is mixed in by engine-vent.js, like the mucus plug's.
         if (probs.indexOf('endo') !== -1) { setC(out.C * 0.5); setR(Math.min(80, out.R + 4)); out.oneLung = ONE_LUNG_SHUNT; }
+        // The anaesthetic events that change the lungs: closed cords (laryngospasm) and the
+        // bronchospasm of anaphylaxis raise the resistance; when the relaxant wears off the patient
+        // breathes again.
+        if (probs.indexOf('laryngo') !== -1) setR(Math.min(90, out.R + 60));
+        if (probs.indexOf('anaph') !== -1) setR(Math.min(60, out.R * 3));
+        if (probs.indexOf('nmb') !== -1) { out.sedated = false; if (!out.effort || out.effort < 6) out.effort = 6; }
         return out;
     }
 
     window.VENT_PROFILES = { profiles: P, order: ORDER, profileForScenario: profileForScenario, lungFor: lungFor,
-        LUNG_ADJ: LUNG_ADJ, LUNG_ORDER: LUNG_ORDER, PROBLEMS: PROBLEMS, PROBLEM_GROUPS: PROBLEM_GROUPS, PROBLEM_SIGNS: PROBLEM_SIGNS, probList: probList, MODES: MODES, MODES_C6: MODES_C6, MODES_A350: MODES_A350, MODELS: MODELS,
+        LUNG_ADJ: LUNG_ADJ, LUNG_ORDER: LUNG_ORDER, PROBLEMS: PROBLEMS, PROBLEM_GROUPS: PROBLEM_GROUPS, PROBLEM_SIGNS: PROBLEM_SIGNS, ANAES_EVENTS: ANAES_EVENTS, ANAES_LABEL: ANAES_LABEL, probList: probList, MODES: MODES, MODES_C6: MODES_C6, MODES_A350: MODES_A350, MODELS: MODELS,
         MODEL_SHORT: MODEL_SHORT, modelOf: modelOf, modesFor: modesFor, MODES_FLOW: MODES_FLOW, isAnaes: isAnaes };
 })();

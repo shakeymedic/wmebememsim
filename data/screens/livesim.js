@@ -2248,7 +2248,7 @@
                                             )}
                                             <div className="text-slate-400">{m.sex}, {m.height} cm, IBW {ibw} kg{' \u00b7 '}Tests: {m.tests}{m.win && m.win !== 'standby' ? ` \u00b7 Window open: ${m.win}` : ''}</div>
                                             {m.lim && !m.lv && <details><summary className="cursor-pointer text-slate-400">Alarm limits</summary><div>{m.lim}</div></details>}
-                                            {window.VentControls && <window.VentControls.VentRemotePanel sim={sim} m={m} />}
+                                            {window.VentControls && <window.VentControls.VentRemotePanel sim={sim} m={m} cfg={ventCfg} addLogEntry={addLogEntry} />}
                                         </div>
                                     );
                                 })}

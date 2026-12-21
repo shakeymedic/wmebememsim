@@ -385,7 +385,7 @@ renderSMP = function (pri) {
   const lim = (v, max, dp) => v > max || v <= 0 ? '<i class="off">✕</i>' : fmt(v, dp || 0);
   const row = (cls, name, unit, fi, etv, dp, fiLim, etLim, colour) => `<div class="gr ${cls}"${colour ? ` style="--gc:${colour}"` : ''}><span class="n">${name} <small>(${unit})</small></span><span class="lm">${fiLim || ''}</span><b class="fi">${sb || fi === null ? '--' : fmt(fi, dp)}</b><span class="lm e">${etLim || ''}</span><b class="et">${sb || etv === null ? '--' : fmt(etv, dp)}</b></div>`;
   let h = `<div class="gh"><span>Fi</span><span>Et</span></div>`
-    + row('co2' + al('co2'), 'CO<sub>2</sub>', 'kPa', et === null ? null : 0, et === null || !moving ? null : et, 1, '1.0', `${lim(L.etco2high, ALIM.etco2high.max, 1)}<br>${lim(L.etco2low, 1e9, 1)}`)
+    + row('co2' + al('co2'), 'CO<sub>2</sub>', 'kPa', et === null ? null : Math.round((G.ico2 || 0) * 10) / 10, et === null || !moving ? null : et, 1, '1.0', `${lim(L.etco2high, ALIM.etco2high.max, 1)}<br>${lim(L.etco2low, 1e9, 1)}`)
     + row('o2' + al('o2'), 'O<sub>2</sub>', '%', G.fio2, moving ? G.eto2 : null, 0, `${lim(L.o2high, ALIM.o2high.max)}<br>${lim(L.o2low, 1e9)}`, '');
   if (G.fin2o > 0.5 || G.etn2o > 0.5 || V.set.carrier === 1) h += row('n2o', 'N<sub>2</sub>O', '%', G.fin2o, moving ? G.etn2o : null, 0, '', '', '#7aa7d9');
   const seen = agentsSeen(), cur = agentKey(), list = seen.length ? seen : (V.set.agent >= 0 || V.agc && V.set.tet >= 0 ? [cur] : []);

@@ -19,7 +19,7 @@ function ventStateNow() {
     mon.fiag = finiteOr(Math.round(G.fiag * 100) / 100); mon.fin2o = finiteOr(Math.round(G.fin2o * 10) / 10);
     mon.etn2o = finiteOr(Math.round(G.etn2o * 10) / 10);
     mon.eto2 = finiteOr(moving ? Math.round(G.eto2 * 10) / 10 : 0);
-    mon.fico2 = 0;
+    mon.fico2 = finiteOr(Math.round((G.ico2 || 0) * 100) / 100) || 0;
     mon.agk = AG_KEYS.indexOf(agentKey());   /* which agent: 0 sevoflurane, 1 isoflurane, 2 desflurane */
     const lp = loopParams(); if (lp.c !== null) mon.cdyn = finiteOr(Math.round(lp.c));
   }

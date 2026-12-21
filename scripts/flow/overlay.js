@@ -13,14 +13,14 @@
    PC above PEEP 0 to 120, I:E 1:10.0 to 4.0:1, T insp. rise 0 to 20 %, Trigg. Pressure -20 to 0, Fresh gas flow
    0.3 to 20.0 l/min, O2 conc. 21 to 100 %, agent OFF, 0 and up to the vaporiser's maximum. [UM] pp. 96-100:
    T pause 0 to 30 %, insp. cycle off 1 to 70 %, backup rate. Step sizes and start values are the simulator's. */
-Object.assign(CTRL.vt, {label:'Tidal volume', unit:'ml', min:100, max:2000, step:v => v >= 100 ? 10 : 5});
+Object.assign(CTRL.vt, {label:'Tidal volume', unit:'ml', min:100, max:2000, step:v => infant() ? 1 : 10});
 Object.assign(CTRL.rate, {label:'Resp. rate', unit:'b/min', min:4, max:100});
 Object.assign(CTRL.peep, {label:'PEEP', min:0, max:50, tip:'The pressure kept in the lungs at the end of breathing out.'}); delete CTRL.peep.off0;
 Object.assign(CTRL.ps, {label:'PS above PEEP', min:0, max:120, tip:'Pressure support above PEEP for the breaths the patient triggers.'}); delete CTRL.ps.off0;
 Object.assign(CTRL.ets, {label:'Insp. cycle off', min:1, max:70, step:1, tip:'A supported breath ends when the inspiratory flow has fallen to this percentage of its peak.'});
 Object.assign(CTRL.rrmin, {label:'Backup RR', unit:'b/min', min:4, max:60, tip:'Pressure Support with backup: if the patient breathes more slowly than this, the machine gives pressure-controlled breaths at this rate. Off means no backup.'});
 Object.assign(CTRL.o2, {label:'O2 conc.', tip:'The oxygen concentration of the fresh gas. With O2/N2O it cannot be set below 28%.'});
-Object.assign(CTRL.fgf, {label:'Fresh gas flow', unit:'l/min', min:0.3, max:20, dp:1, step:v => v >= 2 ? 0.5 : 0.1, tip:'The total fresh gas flow into the breathing system. At low flows the patient rebreathes their own gas, so the inspired oxygen and agent change slowly.'}); delete CTRL.fgf.off0;
+Object.assign(CTRL.fgf, {label:'Fresh gas flow', unit:'l/min', min:0.1, max:20, dp:1, step:v => v >= 2 ? 0.5 : 0.1, tip:'The total fresh gas flow into the breathing system. At low flows the patient rebreathes their own gas, so the inspired oxygen and agent change slowly.'}); delete CTRL.fgf.off0;
 Object.assign(CTRL.carrier, {label:'Gas mix', names:['O2/AIR', 'O2/N2O'], tip:'The gas mixture of the fresh gas: oxygen with air, or oxygen with nitrous oxide (N2O).'});
 Object.assign(CTRL.age, {min:1, max:120, tip:"The patient's age, used for the MAC values."});
 Object.assign(CTRL.height, {min:50, max:250});
@@ -56,20 +56,35 @@ DEFAULT_LIM.phigh = 40; DEFAULT_LIM.o2low = 21; DEFAULT_LIM.etco2low = 4.0; DEFA
 SAVE_KEYS.push('autoMode', 'agc', 'cat', 'ftab', 'mpage', 'slots', 'wshow');
 Object.assign(V, {autoMode:'PCV+', agc:false, cat:'adult', ftab:'wave', mpage:1, slots:['sev', 'des'], wshow:{vol:true, co2:true, overlay:false}, timer:{on:false, t:0}});
 TEST_NAME.sys = 'System checkout'; TEST_NAME.leak = 'Leakage test';
-/* The alarm texts. [SG] p. 18 names one of them ("FiO2: Low"); the others are worded here in the same pattern
-   and are the simulator's wording, not the manufacturer's list. */
-Object.assign(ALARMS.phigh, {t:'Airway pressure: High'}); Object.assign(ALARMS.pcont, {t:'Airway pressure: Continuously high'});
-Object.assign(ALARMS.plow, {t:'Airway pressure: Low'}); Object.assign(ALARMS.plimit, {t:'Tidal volume: Not delivered'});
-Object.assign(ALARMS.apnea, {t:'Apnea'}); Object.assign(ALARMS.apnea2, {t:'Apnea'}); Object.assign(ALARMS.apvent, {t:'Backup ventilation active'});
-Object.assign(ALARMS.mvlow, {t:'Exp. minute volume: Low'}); Object.assign(ALARMS.mvhigh, {t:'Exp. minute volume: High'});
-Object.assign(ALARMS.o2low, {t:'FiO2: Low'}); Object.assign(ALARMS.o2high, {t:'FiO2: High'});
+/* The alarm texts, from the alarm list of the family's version 4.7 data sheet ([DS] pp. 18-19: "Expiratory minute
+   volume: high / low", "Airway pressure: high", "High continuous pressure" (automatic ventilation: above PEEP + 15
+   for over 15 s), "Continuous APL pressure" (manual), "Regulated pressure limited" (PRVC), "Apnea", "Long apnea"
+   (manual), "Check breathing circuit", "FiO2", "EtCO2", "FiCO2: high", "EtAA: low", "High continuous MAC", "Agent
+   mixture", "Limited battery capacity", "No battery capacity"). The capital after the colon follows [SG] p. 18
+   ("FiO2: Low"). The data sheet gives no priorities: those are the first machine's. Not in the data sheet, so the
+   simulator's own wording: the fresh gas, gas supply, mains and vaporizer level texts. */
+const alarmText = (id, fn) => Object.defineProperty(ALARMS[id], 't', {get:fn, enumerable:true, configurable:true});
+Object.assign(ALARMS.phigh, {t:'Airway pressure: High'});
+alarmText('pcont', () => V.mode === 'MAN' ? 'Continuous APL pressure' : 'High continuous pressure');
+alarmText('plimit', () => V.mode === 'APVcmv' ? 'Regulated pressure limited' : 'Tidal volume: Not delivered');
+Object.assign(ALARMS.plow, {t:'Check breathing circuit'});
+Object.assign(ALARMS.apnea, {t:'Apnea'}); Object.assign(ALARMS.apnea2, {t:'Long apnea'}); Object.assign(ALARMS.apvent, {t:'Backup ventilation active'});
+Object.assign(ALARMS.mvlow, {t:'Expiratory minute volume: Low'}); Object.assign(ALARMS.mvhigh, {t:'Expiratory minute volume: High'});
+Object.assign(ALARMS.inco2, {t:'FiCO2: High'}); Object.assign(ALARMS.o2low, {t:'FiO2: Low'}); Object.assign(ALARMS.o2high, {t:'FiO2: High'});
 Object.assign(ALARMS.etco2high, {t:'EtCO2: High'}); Object.assign(ALARMS.etco2low, {t:'EtCO2: Low'});
-Object.assign(ALARMS.xmachigh, {t:'Inspired agent: High MAC'}); Object.assign(ALARMS.xmachigh2, {t:'Inspired agent: High MAC'});
-Object.assign(ALARMS.xmaclow, {t:'MAC: Low'}); Object.assign(ALARMS.xmaclow2, {t:'MAC: Low'});
-Object.assign(ALARMS.agent2, {t:'Agent mixture detected'}); Object.assign(ALARMS.fglow, {t:'Leakage or fresh gas flow too low'});
+Object.assign(ALARMS.xmachigh, {t:'High continuous MAC'}); Object.assign(ALARMS.xmachigh2, {t:'High continuous MAC'});
+Object.assign(ALARMS.xmaclow, {t:'EtAA: Low'}); Object.assign(ALARMS.xmaclow2, {t:'EtAA: Low'});
+Object.assign(ALARMS.agent2, {t:'Agent mixture'}); Object.assign(ALARMS.fglow, {t:'Leakage or fresh gas flow too low'});
 Object.assign(ALARMS.nofg, {t:'No fresh gas flow'}); Object.assign(ALARMS.o2fail, {t:'O2 supply pressure: Low'});
 Object.assign(ALARMS.mains, {t:'Battery operation'}); Object.assign(ALARMS.battmed, {t:'Limited battery capacity'});
 Object.assign(ALARMS.batthi, {t:'Low battery voltage'}); Object.assign(ALARMS.battdead, {t:'No battery capacity'});
+/* the electronic vaporizer warns when little agent is left ([DS]: 300 ml, alarm at 30 ml); here it comes with the
+   facilitator's "Vaporiser empty" event. The wording is the simulator's. */
+ALARMS.vaplow = {t:'Vaporizer: Agent level low', p:'med'};
+HELP.vaplow = '<ul><li>The vaporizer is almost empty: no agent is reaching the fresh gas.</li><li>Refill it or fit another vaporizer. Until then keep the patient asleep another way.</li></ul>';
+PATIENT_ALARMS.push('vaplow');
+const baseMacAlarms = macAlarms;
+macAlarms = function (dt) { baseMacAlarms(dt); if (evOn('vapempty') && V.vap > 0) raise('vaplow'); else clear('vaplow'); };
 Object.keys(HELP).forEach(k => { HELP[k] = HELP[k].replace(/xMAC/g, 'MAC').replace(/vaporiser dial/g, 'agent setting').replace(/Paw high limit/g, 'upper pressure limit').replace(/Man\/Spon/g, 'manual ventilation').replace(/ALARM RESET/g, 'the alarm history').replace(/O2\+/g, 'O2 flush').replace(/Spont/g, 'SP'); });
 Object.assign(ALIM.phigh, {label:'Ppeak', min:10, max:120});
 Object.assign(ALIM.mvhigh, {label:'MVe', unit:'l/min'}); Object.assign(ALIM.mvlow, {label:'MVe', unit:'l/min'});

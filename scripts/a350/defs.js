@@ -193,7 +193,7 @@ function freshGas() {
   const extra = o2ok ? (G.flush ? FLUSH_LPM : 0) + (V.o2sw === 'add' ? V.auxO2 : 0) : 0;
   const total = f + extra;
   if (total <= 0) return {total:0, mixer:0, o2:21, n2o:0, ag:0};
-  return {total, mixer:f, o2:(f * o2 / 100 + extra) / total * 100, n2o:n2o ? f * (100 - o2) / total : 0, ag:f > 0 ? V.vap * f / total : 0};
+  return {total, mixer:f, o2:(f * o2 / 100 + extra) / total * 100, n2o:n2o ? f * (100 - o2) / total : 0, ag:f > 0 && !evOn('vapempty') ? V.vap * f / total : 0};
 }
 /* the APL valve works on the bag in Man/Spon and Standby; in the ventilator modes excess gas leaves through the
    ventilator's own exhaust (simulator's reading) */
@@ -205,8 +205,21 @@ function bagDP() {
 }
 /* the Y-piece on the circuit plug: a sealed breathing system, a few millilitres per cmH2O (the system test) */
 function sealedLung() { return {...P.base, C:0.004, R:4, tau:0.016, effort:0, sedated:true, vtBase:0.005}; }
+/* the facilitator's one-press events that act on the machine: an empty vaporiser ('vapempty'), an exhausted CO2
+   absorber ('soda') and the relaxant wearing off ('nmb'). The patient's side of every event is in data/engine-vent.js. */
+const evOn = id => probsNow.includes(id);
+/* An exhausted absorber: the exhaled CO2 comes round again. How much depends on how much of each breath is fresh gas:
+   nothing is rebreathed once the fresh-gas flow reaches the minute volume. Up to 2 kPa at low flows (the simulator's
+   value), reached over about half a minute. */
+function sodaTick(dt) {
+  const fg = G.fg || freshGas(), fresh = clamp(fg.total / Math.max(1, M.mv || 0), 0, 1);
+  const t = evOn('soda') && V.power && !V.standby ? 2 * (1 - fresh) : 0;
+  G.ico2 = (G.ico2 || 0) + (t - (G.ico2 || 0)) * (1 - Math.exp(-dt / 12));
+  if (G.ico2 < 0.01 && t === 0) G.ico2 = 0;
+}
 function gasTick(dt) {
   if (!P) return;
+  sodaTick(dt);
   const fg = freshGas(); G.fg = fg;
   const conn = !P.disc && !G.ySealed;
   const breathing = V.power && !V.standby && B.now - B.lastStart < 12;
@@ -226,7 +239,7 @@ function gasTick(dt) {
        Only the fitted vaporiser adds agent; what is left of another agent washes out. */
     const fresh = clamp(fg.total / Math.max(1, M.mv || 0), 0, 1), fitted = agentKey();
     AG_KEYS.forEach(a => { const c = G.ag[a]; const add = a === fitted ? fg.ag : 0; c.fi += (add * fresh + c.et * (1 - fresh) - c.fi) * k; if (!(add > 0) && c.fi < 0.001 && c.et < 0.001) c.fi = 0; });
-    G.used[fitted] += fg.mixer * V.vap / 100 * dt / 60;   /* L of agent vapour */
+    if (!evOn('vapempty')) G.used[fitted] += fg.mixer * V.vap / 100 * dt / 60;   /* L of agent vapour */
   }
   /* uptake: the lungs, the vessel-rich organs and muscle (uptakeStep). End-tidal rises quickly to a knee, then
      slowly as the body fills; when the vaporiser is turned off the body gives the agent back, so it falls the same way. */
@@ -280,12 +293,15 @@ function gasTrendTick(dt) {
     mac:moving ? xMAC() : null, mv:M.mv, pip:M.ppeak, cdyn:lp.c});
   if (G.trend.length > 720) G.trend.shift();
 }
-/* the capnogram: CO2 rises to end-tidal through expiration and falls to the inspired CO2 (0 here) on inspiration */
+/* the capnogram: CO2 rises to end-tidal through expiration and falls to the inspired CO2 (0 unless the absorber is exhausted) on inspiration */
 function co2Now() {
   const et = etco2kPa();
   if (et === null || !B.br) return 0;
-  if (B.phase === 'insp') return Math.max(0, (B.co2Last || 0) * Math.exp(-B.t / 0.08));
-  const v = et * (1 - Math.exp(-Math.max(0, B.t - 0.15) / 0.18)) * (1 + 0.03 * Math.min(1, B.t / 2));
+  const ic = Math.min(G.ico2 || 0, et);   /* an exhausted absorber: the trace no longer comes down to zero */
+  if (B.phase === 'insp') return Math.max(ic, (B.co2Last || 0) * Math.exp(-B.t / 0.08));
+  let v = ic + (et - ic) * (1 - Math.exp(-Math.max(0, B.t - 0.15) / 0.18)) * (1 + 0.03 * Math.min(1, B.t / 2));
+  /* the relaxant wearing off: the diaphragm twitches during expiration and draws a notch in the plateau */
+  if (evOn('nmb') && B.t > 0.9 && B.t < 1.35) v *= 1 - 0.3 * Math.sin(Math.PI * (B.t - 0.9) / 0.45);
   B.co2Last = v;
   return v;
 }

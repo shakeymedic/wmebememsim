@@ -239,7 +239,50 @@
             {children}
         </section>
     );
-    const MachinePanel = ({ sim, m }) => {
+    // One press puts an anaesthetic event in; a second press takes it out (treated). They are the
+    // session's ventilator problems (live.vent.probs), so the machine, the room monitor and the log
+    // all follow. What each does is in data/ventprofiles.js (PROBLEM_SIGNS) and data/engine-vent.js.
+    const MachineEvents = ({ sim, cfg, addLogEntry }) => {
+        const probs = VP.probList(cfg && cfg.probs);
+        const label = (id) => VP.ANAES_LABEL[id] || (VP.PROBLEMS.find(x => x.id === id) || {}).label || id;
+        const all = VP.ANAES_EVENTS.reduce((a, g) => a.concat(g[1]), []);
+        const active = probs.filter(id => all.indexOf(id) !== -1);
+        const setProbs = (list) => sim.dispatch({ type: 'SET_VENT_CONFIG', payload: { probs: list } });
+        const toggle = (id) => {
+            const on = probs.indexOf(id) === -1;
+            setProbs(on ? probs.concat(id) : probs.filter(x => x !== id));
+            if (addLogEntry) addLogEntry(on ? `Anaesthetic event started: ${label(id)} (facilitator)` : `Anaesthetic event ended: ${label(id)} (facilitator)`, on ? 'warning' : 'system');
+        };
+        return (
+            <Group title="Events (one press)" testid="mc-events" hint={active.length ? `${active.length} running: press again to end` : 'Press again to end one'}>
+                {VP.ANAES_EVENTS.map(([group, ids]) => (
+                    <div key={group} className="flex flex-col gap-1">
+                        <div className="text-[10px] uppercase text-slate-400 font-bold">{group}</div>
+                        <div className="grid grid-cols-2 gap-1">
+                            {ids.map(id => {
+                                const on = probs.indexOf(id) !== -1;
+                                return (
+                                    <button key={id} type="button" aria-pressed={on} data-event={id} onClick={() => toggle(id)}
+                                            className={`min-h-[2.75rem] px-2 py-1 rounded-lg border text-xs font-bold leading-tight text-left touch-manipulation ${on ? 'bg-red-700 border-red-300 text-white' : 'bg-slate-900 border-slate-600 text-slate-200'}`}>
+                                        {on ? 'End: ' : ''}{label(id)}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+                ))}
+                {active.length > 0 && (
+                    <div className="flex flex-col gap-1 text-[11px] text-amber-200" data-testid="mc-event-signs">
+                        {active.map(id => <div key={id}><span className="font-bold">{label(id)}:</span> {VP.PROBLEM_SIGNS[id] || ''}</div>)}
+                        <button type="button" className="min-h-[2.75rem] px-3 rounded-lg bg-emerald-700 text-white text-xs font-bold touch-manipulation"
+                                onClick={() => { setProbs(probs.filter(id => all.indexOf(id) === -1)); if (addLogEntry) addLogEntry('Anaesthetic events: all ended (facilitator)', 'system'); }}>End all events</button>
+                    </div>
+                )}
+                <div className="text-[10px] text-slate-400">The patient's numbers follow while the machine is ventilating and linked to the monitor. The sizes and times are the simulator's own.</div>
+            </Group>
+        );
+    };
+    const MachinePanel = ({ sim, m, cfg, addLogEntry }) => {
         const [large, setLarge] = useState(false);
         const [sure, setSure] = useState(false);
         React.useEffect(() => {
@@ -271,6 +314,7 @@
         );
         const body = (
             <div className="columns-1 md:columns-2 xl:columns-3 gap-3">
+                {cfg && <MachineEvents sim={sim} cfg={cfg} addLogEntry={addLogEntry} />}
                 <Group title="Machine" testid="mc-machine" hint={`${({ off: 'Off', selftest: 'Starting', standby: 'Standby', ventilating: 'In use', ambient: 'Standby' })[m.state] || m.state}${on && m.label ? ' \u00b7 ' + m.label : ''}`}>
                     <div className="grid grid-cols-2 gap-1">
                         {running
@@ -386,9 +430,9 @@
             </div>
         );
     };
-    const VentRemotePanel = ({ sim, m }) => {
+    const VentRemotePanel = ({ sim, m, cfg, addLogEntry }) => {
         if (!VP || !sim.sendVentCommand) return null;
-        if (VP.isAnaes(VP.modelOf(m.model))) return <MachinePanel sim={sim} m={m} />;
+        if (VP.isAnaes(VP.modelOf(m.model))) return <MachinePanel sim={sim} m={m} cfg={cfg} addLogEntry={addLogEntry} />;
         const send = (type, key, val) => sim.sendVentCommand(m.id, type, key, val);
         const on = m.state !== 'off';
         const ready = m.state === 'standby' || m.state === 'ambient';
