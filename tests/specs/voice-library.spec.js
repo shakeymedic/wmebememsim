@@ -92,8 +92,9 @@ test('every accent names a recorded voice for each patient, and its clips sit in
   for (const a of lib.accents) {
     expect(a.lang, a.id).toMatch(/^en-[A-Z]{2}$/);
     expect(lib.voices.map(v => v.id), `${a.id} must not share a name with a voice`).not.toContain(a.id);
+    expect(/^[a-z]+(-[a-z]+)*$/.test(a.id), a.id).toBe(true);
     if (a.id === 'original') continue;
-    for (const v of lib.voices) expect(a.voices[v.id], `${a.id}/${v.id}`).toMatch(/^en-[a-z]{2}-[a-z]+-\d+$/);
+    for (const v of lib.voices) expect(a.voices[v.id], `${a.id}/${v.id}`).toMatch(/^[a-z]{2,3}-[a-z]{2}-[a-z]+-\d+$/);
   }
   // A clip is either <voice>/<phrase> (original) or <accent>/<voice>/<phrase>
   for (const c of clips) {
@@ -120,7 +121,9 @@ test('the accent choice plays the accent\'s clip, falls back to the original one
 
   await page.getByRole('button', { name: /^Patient voice/ }).click();
   await page.locator('#voicePick').selectOption('woman');
-  await expect(page.locator('#accentPick option[value="scouse"]')).toHaveText('Liverpool (Scouse) (not recorded yet)');
+  // Only recorded accents are offered
+  await expect(page.locator('#accentPick option')).toHaveCount(2);
+  await expect(page.locator('#accentPick option[value="scouse"]')).toHaveCount(0);
   await page.locator('#accentPick').selectOption('irish');
   await expect(page.getByTestId('accent-note')).toContainText('1 of');
   await page.getByRole('button', { name: '"Yes."' }).click();

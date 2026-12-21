@@ -24,6 +24,8 @@ window.VOICE_LIBRARY = {
     // lang: the language tag used to look for a matching built-in device voice for typed words.
     // prompted: Google has no voice with this accent; the style text asks a southern English voice
     // for it. Whether that sounds right has to be judged by ear before it is recorded in full.
+    // secondLanguage: a voice whose own language is not English (Google's Urdu, Polish... voices)
+    // speaking the English phrases, for patients with English as a second language.
     accents: [
         { id: "original", label: "Original (mostly Manchester)", lang: "en-GB" },
         { id: "southern", label: "Southern English", lang: "en-GB", style: "with a southern English accent",
@@ -53,6 +55,32 @@ window.VOICE_LIBRARY = {
         { id: "welsh", label: "Welsh", lang: "en-GB", prompted: true, style: "speaking with a strong South Wales accent",
           voices: { "man": "en-gb-tutor-9", "woman": "en-gb-podcaster-3", "older-man": "en-gb-training-1", "older-woman": "en-gb-training-2", "teen": "en-gb-podcaster-4", "child": "en-gb-csagent-8" } },
         { id: "northern-irish", label: "Northern Irish (Belfast)", lang: "en-GB", prompted: true, style: "speaking with a strong Belfast accent",
+          voices: { "man": "en-gb-tutor-9", "woman": "en-gb-podcaster-3", "older-man": "en-gb-training-1", "older-woman": "en-gb-training-2", "teen": "en-gb-podcaster-4", "child": "en-gb-csagent-8" } },
+        { id: "pakistani", label: "Pakistani (Urdu)", lang: "en-GB", secondLanguage: true, style: "a Pakistani person speaking English as a second language, with a Urdu accent",
+          voices: { "man": "ur-pk-podcaster-1", "woman": "ur-pk-tutor-1", "older-man": "ur-pk-podcaster-1", "older-woman": "ur-pk-tutor-1", "teen": "ur-pk-podcaster-1", "child": "ur-pk-tutor-1" } },
+        { id: "bangladeshi", label: "Bengali", lang: "en-GB", secondLanguage: true, style: "a Bengali person speaking English as a second language, with a Bengali accent",
+          voices: { "man": "bn-in-podcaster-1", "woman": "bn-in-assistant-1", "older-man": "bn-in-podcaster-1", "older-woman": "bn-in-assistant-1", "teen": "bn-in-podcaster-1", "child": "bn-in-assistant-1" } },
+        { id: "punjabi", label: "Punjabi", lang: "en-GB", secondLanguage: true, style: "a Punjabi person speaking English as a second language, with a Punjabi accent",
+          voices: { "man": "pa-in-concierge-1", "woman": "pa-in-storyteller-1", "older-man": "pa-in-concierge-1", "older-woman": "pa-in-storyteller-1", "teen": "pa-in-concierge-1", "child": "pa-in-storyteller-1" } },
+        { id: "polish", label: "Polish", lang: "en-GB", secondLanguage: true, style: "a Polish person speaking English as a second language, with a Polish accent",
+          voices: { "man": "pl-pl-advisor-5", "woman": "pl-pl-advisor-2", "older-man": "pl-pl-advisor-5", "older-woman": "pl-pl-advisor-2", "teen": "pl-pl-advisor-5", "child": "pl-pl-advisor-2" } },
+        { id: "romanian", label: "Romanian", lang: "en-GB", secondLanguage: true, style: "a Romanian person speaking English as a second language, with a Romanian accent",
+          voices: { "man": "ro-ro-podcaster-2", "woman": "ro-ro-podcaster-1", "older-man": "ro-ro-podcaster-2", "older-woman": "ro-ro-podcaster-1", "teen": "ro-ro-podcaster-2", "child": "ro-ro-podcaster-1" } },
+        { id: "chinese", label: "Chinese (Mandarin)", lang: "en-GB", secondLanguage: true, style: "a Chinese person speaking English as a second language, with a Mandarin accent",
+          voices: { "man": "zh-cn-concierge-1", "woman": "zh-cn-techagent-1", "older-man": "zh-cn-concierge-1", "older-woman": "zh-cn-techagent-1", "teen": "zh-cn-concierge-1", "child": "zh-cn-techagent-1" } },
+        { id: "cantonese", label: "Hong Kong (Cantonese)", lang: "en-GB", secondLanguage: true, style: "a Hong Kong person speaking English as a second language, with a Cantonese accent",
+          voices: { "man": "yue-hk-concierge-1", "woman": "yue-hk-advisor-1", "older-man": "yue-hk-concierge-1", "older-woman": "yue-hk-advisor-1", "teen": "yue-hk-concierge-1", "child": "yue-hk-advisor-1" } },
+        { id: "arabic", label: "Arabic (Egyptian)", lang: "en-GB", secondLanguage: true, style: "a Egyptian person speaking English as a second language, with a Arabic accent",
+          voices: { "man": "ar-eg-advisor-7", "woman": "ar-eg-advisor-12", "older-man": "ar-eg-advisor-7", "older-woman": "ar-eg-advisor-12", "teen": "ar-eg-advisor-7", "child": "ar-eg-advisor-12" } },
+        { id: "brazilian", label: "Brazilian Portuguese", lang: "en-GB", secondLanguage: true, style: "a Brazilian person speaking English as a second language, with a Portuguese accent",
+          voices: { "man": "pt-br-advisor-11", "woman": "pt-br-advisor-3", "older-man": "pt-br-advisor-11", "older-woman": "pt-br-advisor-3", "teen": "pt-br-advisor-11", "child": "pt-br-advisor-3" } },
+        { id: "turkish", label: "Turkish", lang: "en-GB", secondLanguage: true, style: "a Turkish person speaking English as a second language, with a Turkish accent",
+          voices: { "man": "tr-tr-storyteller-1", "woman": "tr-tr-tutor-1", "older-man": "tr-tr-storyteller-1", "older-woman": "tr-tr-tutor-1", "teen": "tr-tr-storyteller-1", "child": "tr-tr-tutor-1" } },
+        { id: "ukrainian", label: "Ukrainian", lang: "en-GB", secondLanguage: true, style: "a Ukrainian person speaking English as a second language, with a Ukrainian accent",
+          voices: { "man": "uk-ua-advisor-2", "woman": "uk-ua-advisor-1", "older-man": "uk-ua-advisor-2", "older-woman": "uk-ua-advisor-1", "teen": "uk-ua-advisor-2", "child": "uk-ua-advisor-1" } },
+        { id: "jamaican", label: "Jamaican", lang: "en-GB", prompted: true, style: "speaking with a strong Jamaican accent",
+          voices: { "man": "en-gb-tutor-9", "woman": "en-gb-podcaster-3", "older-man": "en-gb-training-1", "older-woman": "en-gb-training-2", "teen": "en-gb-podcaster-4", "child": "en-gb-csagent-8" } },
+        { id: "nigerian", label: "Nigerian", lang: "en-GB", prompted: true, style: "speaking with a strong Nigerian accent",
           voices: { "man": "en-gb-tutor-9", "woman": "en-gb-podcaster-3", "older-man": "en-gb-training-1", "older-woman": "en-gb-training-2", "teen": "en-gb-podcaster-4", "child": "en-gb-csagent-8" } },
     ],
     groups: [

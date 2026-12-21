@@ -476,7 +476,10 @@
         const ACCENTS = VOICE_LIB.accents && VOICE_LIB.accents.length ? VOICE_LIB.accents : [{ id: 'original', label: 'Original', lang: 'en-GB' }];
         const [accentPick, setAccentPickRaw] = useState(() => { try { return (window.localStorage && window.localStorage.getItem('wmebem_accent')) || 'original'; } catch (e) { return 'original'; } });
         const setAccentPick = (a) => { setAccentPickRaw(a); try { window.localStorage && window.localStorage.setItem('wmebem_accent', a); } catch (e) {} };
-        const accent = ACCENTS.find(a => a.id === accentPick) || ACCENTS[0];
+        // Only accents with at least one recording are offered (plus the original); the rest of the list
+        // in data/voices.js is waiting to be recorded.
+        const offeredAccents = ACCENTS.filter(a => a.id === 'original' || VOICE_CLIPS.some(c => c.startsWith(a.id + '/')));
+        const accent = offeredAccents.find(a => a.id === accentPick) || offeredAccents[0];
         const clipFor = (accentId, phraseId) => accentId === 'original' ? `${voiceId}/${phraseId}` : `${accentId}/${voiceId}/${phraseId}`;
         const pickClip = (phraseId) => [clipFor(accent.id, phraseId), clipFor('original', phraseId)].find(c => VOICE_CLIPS.includes(c)) || null;
         const hasClip = (phraseId) => !!pickClip(phraseId);
@@ -501,10 +504,10 @@
                         {VOICE_LIB.voices.map(v => <option key={v.id} value={v.id}>{v.label}</option>)}
                     </select>
                     {!VOICE_LIB.voices.some(v => VOICE_CLIPS.some(c => c.startsWith(v.id + '/'))) && <p className="text-[10px] text-slate-400 mt-2">Recorded voices are not installed yet, so phrases use this device's built-in voice.</p>}
-                    {ACCENTS.length > 1 && <>
+                    {offeredAccents.length > 1 && <>
                         <label htmlFor="accentPick" className="text-xs font-bold text-slate-400 uppercase mt-3 mb-2 flex items-center gap-2"><Lucide icon="globe" className="w-3 h-3"/> Accent</label>
                         <select id="accentPick" data-testid="accent-pick" value={accent.id} onChange={(e) => setAccentPick(e.target.value)} className="w-full min-h-[44px] bg-slate-800 border border-slate-600 rounded px-3 py-2 text-white text-sm">
-                            {ACCENTS.map(a => { const n = accentClipCount(a.id); return <option key={a.id} value={a.id}>{a.label}{a.id !== 'original' && !n ? ' (not recorded yet)' : ''}</option>; })}
+                            {offeredAccents.map(a => { const n = accentClipCount(a.id); return <option key={a.id} value={a.id}>{a.label}{a.id !== 'original' && !n ? ' (not recorded for this voice)' : ''}</option>; })}
                         </select>
                         {accent.id !== 'original' && (() => {
                             const n = accentClipCount(accent.id);
