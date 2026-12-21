@@ -131,11 +131,13 @@ const V = {
   standbySince:0, startSuppress:0, gfx:'wave', spo2On:false, sound:false, loud:5,
   tests:{sys:null, leak:null}, testRun:null,
   /* the breathing system and gas supply around the ventilator */
-  apl:30, vap:0, o2sw:'aux', auxO2:0, light:false, more:false, caseStart:0, modeSince:0
+  apl:30, vap:0, agent:'sev', o2sw:'aux', auxO2:0, light:false, more:false, caseStart:0, modeSince:0
 };
 /* the gas in the machine and the circle (gasTick), and the hardware's moment-to-moment state */
-const G = {fio2:21, fin2o:0, etn2o:0, fiag:0, etag:0, bag:2.0, circP:0, flush:false, squeeze:null, ySealed:false, fg:null,
+const G = {fio2:21, eto2:16, fin2o:0, etn2o:0, n2oV:0, n2oM:0, ag:null, bag:2.0, circP:0, flush:false, squeeze:null, ySealed:false, fg:null,
   lastCO2:0, fgLowT:0, pcontT:0, plowT:0, apneaT:0,
+  /* the xMAC monitoring ([IFU1] pp. 118-119) and the agent used so far */
+  reqFg:0, macMon:false, macLim:0, macPeak:0, macLowT:0, macHiT:0, macHi2T:0, used:{sev:0, iso:0, des:0}, trend:[], trT:0,
   /* hands-free bagging (the simulator's, not Dräger's): squeezes the bag by itself at a set rate until it is stopped */
   autoBag:false, bagRate:12, abSq:false, abLast:-1e9};
 let E = null;          // current edit {scope:'ctrl'|'lim'|'draft', key, val, t0}
@@ -147,14 +149,37 @@ let helpFor = null;    // alarm id whose troubleshooting help is shown
 
 /* ======================= the machine's gas: fresh gas, the circle, the bag and the vaporiser ======================= */
 /* A teaching model, not Dräger's. The IFU gives: O2+ 25-75 L/min bypassing the vaporisers; Add. O2 up to at least
-   10 L/min; FG flow Off or 0.2-15 L/min; MAC at 40 years (sevoflurane 2.1%, N2O 105%) with the Mapleson age
-   correction ([IFU2] p. 169). The rest are the simulator's values. */
+   10 L/min; FG flow Off or 0.2-15 L/min; MAC at 40 years (sevoflurane 2.1%, isoflurane 1.15%, desflurane 6.0%,
+   N2O 105%) with the Mapleson age correction ([IFU1] p. 103; [IFU2] p. 169). The rest are the simulator's values. */
 const VO2 = 0.25;          /* L/min of oxygen the patient takes up */
 const BAG_L = 3;           /* the breathing bag */
 const BAG_SQUEEZE = 35;    /* cmH2O: the most a firm squeeze of the bag reaches */
 const SYS_L = 6;           /* L of gas the fresh gas has to wash through: circle, absorber and lungs */
 const FLUSH_LPM = 50;      /* O2+ */
-const MAC40 = {sev:2.1, n2o:105};
+const MAC40 = {sev:2.1, iso:1.15, des:6.0, n2o:105};   /* Vol% at 40 years ([IFU1] p. 103) */
+/* The vaporisers that can be fitted. The dial ranges are those of common vaporisers (sevoflurane to 8%, isoflurane
+   to 5%, desflurane to 18%); the colours are the usual agent colours (yellow, purple, blue). lam is the blood/gas
+   partition coefficient (textbook values) and liq the mL of vapour one mL of liquid gives at 20 °C (approximate):
+   both are for the simulator's uptake model and its "agent used" figure, not from the IFU. */
+const AGENTS = {
+  sev:{name:'Sevoflurane', short:'Sev', max:8, lam:0.65, liq:184, colour:'#facc15'},
+  iso:{name:'Isoflurane', short:'Iso', max:5, lam:1.4, liq:196, colour:'#c084fc'},
+  des:{name:'Desflurane', short:'Des', max:18, lam:0.42, liq:210, colour:'#60a5fa'}
+};
+const AG_KEYS = Object.keys(AGENTS);
+const N2O_LAM = 0.47;
+const newAgentGas = () => { const o = {}; AG_KEYS.forEach(k => { o[k] = {fi:0, et:0, v:0, m:0}; }); return o; };
+G.ag = newAgentGas();
+const agentKey = () => AGENTS[V.agent] ? V.agent : 'sev';
+/* G.fiag and G.etag are the inspired and end-tidal concentration of the agent on the fitted vaporiser */
+Object.defineProperty(G, 'fiag', {get() { return G.ag[agentKey()].fi; }, set(v) { G.ag[agentKey()].fi = v; }, enumerable:true});
+Object.defineProperty(G, 'etag', {get() { return G.ag[agentKey()].et; }, set(v) { const c = G.ag[agentKey()]; c.et = v; c.v = v; c.m = Math.min(c.m, v) || 0; }, enumerable:true});
+/* the lungs and the body, for the uptake of the agents and N2O and the end-tidal oxygen (the simulator's model) */
+const FRC_L = 2.5;         /* L of gas in the lungs at the end of expiration */
+const Q_VRG = 3.5;         /* L/min of blood to the vessel-rich organs (brain, heart, liver, kidneys) */
+const Q_MUS = 1.5;         /* L/min of blood to muscle and the rest */
+const T_VRG = 3;           /* min: how fast the vessel-rich organs fill */
+const T_MUS = 75;          /* min: how fast muscle and the rest fill */
 const macAge = (mac40, age) => mac40 * Math.pow(10, -0.00269 * (age - 40));
 const patientAge = () => clamp(Number(V.set.age) || 40, 1, 110);
 /* the fresh gas leaving the machine now: total L/min and its O2, N2O and agent (all %) */
@@ -197,21 +222,32 @@ function gasTick(dt) {
     G.fio2 += (o2T - G.fio2) * k;
     const n2oT = fg.total > vo2 + 0.05 ? Math.min(100 - o2T, fg.n2o * fg.total / (fg.total - vo2)) : G.fin2o;
     G.fin2o += (n2oT - G.fin2o) * k;
-    /* the agent: below the minute volume the patient rebreathes exhaled gas, so Fi lies between the fresh gas and Et */
-    const fresh = clamp(fg.total / Math.max(1, M.mv || 0), 0, 1);
-    G.fiag += (fg.ag * fresh + G.etag * (1 - fresh) - G.fiag) * k;
+    /* the agents: below the minute volume the patient rebreathes exhaled gas, so Fi lies between the fresh gas and Et.
+       Only the fitted vaporiser adds agent; what is left of another agent washes out. */
+    const fresh = clamp(fg.total / Math.max(1, M.mv || 0), 0, 1), fitted = agentKey();
+    AG_KEYS.forEach(a => { const c = G.ag[a]; const add = a === fitted ? fg.ag : 0; c.fi += (add * fresh + c.et * (1 - fresh) - c.fi) * k; if (!(add > 0) && c.fi < 0.001 && c.et < 0.001) c.fi = 0; });
+    G.used[fitted] += fg.mixer * V.vap / 100 * dt / 60;   /* L of agent vapour */
   }
-  /* uptake: end-tidal follows inspired within a minute or so while the lungs are ventilated, settling at Et/Fi
-     about 0.85 (a simplification of the uptake curve: the slow later rise is left out) */
-  if (conn && breathing) {
-    const ke = 1 - Math.exp(-dt / 40);
-    G.etag += (G.fiag * 0.85 - G.etag) * ke; G.etn2o += (G.fin2o * 0.9 - G.etn2o) * ke;
+  /* uptake: the lungs, the vessel-rich organs and muscle (uptakeStep). End-tidal rises quickly to a knee, then
+     slowly as the body fills; when the vaporiser is turned off the body gives the agent back, so it falls the same way. */
+  const va = conn && breathing ? 0.7 * Math.max(0, M.mv || 0) : 0;
+  if (conn) {
+    AG_KEYS.forEach(a => uptakeStep(G.ag[a], G.ag[a].fi, AGENTS[a].lam, va, dt));
+    const n = {et:G.etn2o, v:G.n2oV, m:G.n2oM};
+    uptakeStep(n, G.fin2o, N2O_LAM, va, dt);
+    G.etn2o = n.et; G.n2oV = n.v; G.n2oM = n.m;
+    /* end-tidal oxygen: the lungs wash in towards the inspired oxygen less about 5% (the oxygen taken up and the
+       CO2 added); with no breathing the uptake empties them at about VO2 / FRC a minute */
+    if (va > 0) G.eto2 += (Math.max(5, G.fio2 - 5) - G.eto2) * (1 - Math.exp(-dt / 60 * va / FRC_L));
+    else if (V.power && !V.standby) G.eto2 = Math.max(5, G.eto2 - VO2 / FRC_L * 100 * dt / 60);
   }
+  gasTrendTick(dt);
   /* the bag: fresh gas fills it; the patient's uptake and any leak empty it */
   const setMV = V.set.vt / 1000 * V.set.rate;
   const leak = (P.disc ? (V.mode === 'MAN' || V.standby ? fg.total + 2 : Math.max(fg.total, setMV)) : 0) + (P.circLeak ? 3 : 0)
     + (V.mode === 'MAN' && P.fit !== 'good' ? (P.fit === 'large' ? 15 : 5) : 0);
   G.bag = clamp(G.bag + (fg.total - vo2 - leak) * dt / 60, 0, BAG_L + 2);
+  G.reqFg = vo2 + leak;   /* what the breathing system is losing now: the least fresh gas that keeps the bag full */
   /* a squeeze of the bag in Man/Spon pushes the excess out through the APL valve, so the bag cannot stay overfull
      while someone is hand-ventilating */
   if (G.squeeze !== null && V.mode === 'MAN' && V.power && !V.standby) G.bag = Math.min(G.bag, BAG_L);
@@ -220,6 +256,29 @@ function gasTick(dt) {
   let p = G.bag > BAG_L ? (G.bag - BAG_L) * 40 : 0;
   if (p > vent) { p = vent; G.bag = BAG_L + vent / 40; }
   G.circP = p;
+}
+/* One gas in the lungs and the body. c = {et, v, m}: the alveolar (end-tidal) concentration and the concentrations
+   the vessel-rich organs and muscle are in balance with, all in Vol%. Alveolar ventilation va (L/min) brings the
+   inspired gas in; the blood takes lam x flow x (alveolar - tissue) away. A textbook-style teaching model: the
+   numbers give Et/Fi of about 0.85 (sevoflurane), 0.73 (isoflurane) and 0.9 (desflurane) after 30 minutes. */
+function uptakeStep(c, fi, lam, va, dt) {
+  const dtm = dt / 60, up = lam * (Q_VRG + Q_MUS), rate = (va + up) / FRC_L;
+  const target = (va * fi + lam * (Q_VRG * c.v + Q_MUS * c.m)) / (va + up);
+  c.et += (target - c.et) * (1 - Math.exp(-rate * dtm));
+  c.v += (c.et - c.v) * (1 - Math.exp(-dtm / T_VRG));
+  c.m += (c.et - c.m) * (1 - Math.exp(-dtm / T_MUS));
+  if (fi <= 0 && c.et < 0.001 && c.v < 0.001 && c.m < 0.001) { c.et = 0; c.v = 0; c.m = 0; }
+}
+/* the trends: one point every 5 s of therapy, an hour kept */
+function gasTrendTick(dt) {
+  if (!V.power || V.standby || V.selftest > 0) return;
+  G.trT += dt;
+  if (G.trT < 5) return;
+  G.trT = 0;
+  const moving = B.now - B.lastStart < 12 && !G.ySealed && !P.disc, lp = loopParams();
+  G.trend.push({t:B.now, fio2:G.fio2, eto2:moving ? G.eto2 : null, co2:moving ? etco2kPa() : null, fi:G.fiag, et:moving ? G.etag : null,
+    mac:moving ? xMAC() : null, mv:M.mv, pip:M.ppeak, cdyn:lp.c});
+  if (G.trend.length > 720) G.trend.shift();
 }
 /* the capnogram: CO2 rises to end-tidal through expiration and falls to the inspired CO2 (0 here) on inspiration */
 function co2Now() {
@@ -235,8 +294,39 @@ function etco2kPa() {
   if (!V.power || V.standby || V.selftest > 0 || LIVE.etco2 === null || G.ySealed || P.disc) return null;
   return LIVE.etco2;
 }
+/* xMAC: the agents and N2O added together as multiples of their age-corrected MAC ([IFU1] p. 103) */
 function xMAC() {
   const age = patientAge();
-  return G.etag / macAge(MAC40.sev, age) + G.etn2o / macAge(MAC40.n2o, age);
+  return AG_KEYS.reduce((s, a) => s + G.ag[a].et / macAge(MAC40[a], age), 0) + G.etn2o / macAge(MAC40.n2o, age);
+}
+function inspMAC() {
+  const age = patientAge();
+  return AG_KEYS.reduce((s, a) => s + G.ag[a].fi / macAge(MAC40[a], age), 0) + G.fin2o / macAge(MAC40.n2o, age);
+}
+/* the agents the gas module can see (more than 0.04%), the fitted vaporiser's first */
+function agentsSeen() {
+  const f = agentKey();
+  return AG_KEYS.filter(a => a === f ? (G.ag[a].fi > 0.04 || G.ag[a].et > 0.04) : (G.ag[a].fi > 0.1 || G.ag[a].et > 0.1)).sort((a, b) => (b === f) - (a === f));
+}
+/* The Econometer and the low-flow wizard ([IFU1] pp. 104-107). The IFU gives the bar graphs, the ranges and what
+   they mean: Econometer Surplus (yellow) / Efficient (green) / Deficit (red), from how well the breathing bag is
+   filled; low-flow wizard Required FG flow against Total flow, judged Too high (yellow) / Efficient (green) /
+   Too low (red) / Refill bag (red). The thresholds are not given: here the required flow is the patient's uptake
+   plus any leak, a flow more than 1 L/min above it counts as surplus, and a bag under 0.6 L as a deficit. */
+function lowFlow() {
+  const fg = G.fg || freshGas(), req = Math.max(0, G.reqFg || 0), total = fg.total;
+  const ev = G.bag < 0.3 ? 'Refill bag' : total < req + 0.02 ? 'Too low' : total > req + 1 ? 'Too high' : 'Efficient';
+  const eco = G.bag < 0.6 || total < req + 0.02 ? 'Deficit' : total > req + 1 ? 'Surplus' : 'Efficient';
+  return {req, total, ev, eco, pos:eco === 'Deficit' ? 12 : clamp(33 + (total - req) / 1 * 33, 36, 96)};
+}
+/* Cdyn, R and TC, shown with the loops ([IFU1] p. 110). Cdyn is VT / (Pplat - PEEP) of the last machine or bag
+   breath; R is the simulated airway's resistance; TC is R x Cdyn. Not measured on a spontaneous breath. */
+function loopParams() {
+  const none = {c:null, r:null, tc:null};
+  if (!V.power || V.standby || M.vte === null || M.pplat === null || M.peep === null || (B.br && B.br.kind === 'spont')) return none;
+  const dp = M.pplat - M.peep;
+  if (!(dp > 1) || !(M.vte > 0)) return none;
+  const c = M.vte / dp, r = P && P.pr && Number.isFinite(P.pr.R) ? P.pr.R : null;
+  return {c, r, tc:r === null ? null : r * c / 1000};
 }
 

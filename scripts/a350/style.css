@@ -125,7 +125,25 @@ body.t1fs .fs-exit:hover,body.t1fs .fs-exit:focus-visible{opacity:1}
 .smp .gr{border-bottom:1px solid #222d38;font-size:14px;color:#cfd8e0}
 .smp .gr .n small{display:block;font-size:11px;color:#93a3b3}
 .smp .gr b{font-weight:400;font-size:24px;color:#fff;text-align:right;font-variant-numeric:tabular-nums}
-.smp .gr.o2 b{color:#fff}.smp .gr.co2 b{color:#d8d8d8}.smp .gr.ag b{color:#f2a7d4}.smp .gr.mac b{color:#f2a7d4}
+.smp .gr.o2 b{color:#fff}.smp .gr.co2 b{color:#d8d8d8}.smp .gr.ag b{color:#facc15}.smp .gr.ag-iso b{color:#c084fc}.smp .gr.ag-des b{color:#60a5fa}.smp .gr.mac b{color:#f2a7d4}
+.smp .gr.al.low b{color:#39d5ff}
+.smp .eco{padding:6px 8px;border-bottom:1px solid #222d38;font-size:12px;color:#cfd8e0}
+.smp .eco .n{display:flex;justify-content:space-between;align-items:baseline;color:#cfd8e0}.smp .eco .n small{color:#93a3b3;font-size:11px}
+.smp .eco b{display:block;margin-top:3px;font-size:14px;font-weight:600;text-align:center}
+.smp .eco b.g{color:#4ade80}.smp .eco b.y{color:#ffd400}.smp .eco b.r{color:#ff4b3e}
+.smp .ebar{position:relative;display:flex;height:12px;margin-top:4px;border-radius:2px;overflow:visible}
+.smp .ebar i{flex:1;display:block}.smp .ebar i.r{background:#b3261e}.smp .ebar i.g{background:#1f9d49}.smp .ebar i.y{background:#c9a400}
+.smp .ebar em{position:absolute;top:-3px;width:4px;height:18px;margin-left:-2px;background:#fff;border-radius:2px}
+.smp .fbar{height:8px;margin:2px 0 4px;background:#222d38;border-radius:2px}.smp .fbar i{display:block;height:8px;background:#93a3b3;border-radius:2px}.smp .fbar i.t{background:#7fd3ff}
+.trcv{display:block;width:1080px;height:430px}
+.vsel{position:absolute;left:10px;top:44px;display:flex;flex-direction:column;gap:6px}
+.vsel button{width:64px;height:34px;border-radius:6px;border:2px solid #6c757d;background:#f5f6f7;font-size:15px;font-weight:700;color:#222;padding:0;cursor:pointer}
+.vsel button[aria-pressed="true"]{color:#111;border-color:#111;box-shadow:inset 0 0 0 2px #111}
+.vsel button[data-agent="sev"]{background:#fde68a}.vsel button[data-agent="iso"]{background:#e9d5ff}.vsel button[data-agent="des"]{background:#bfdbfe}
+.vsel button:not([aria-pressed="true"]){opacity:.6}
+.hw-vap[data-agent="sev"]{background:#fdf3c4;border-color:#b58900}.hw-vap[data-agent="sev"] .vdial{border-color:#b58900}.hw-vap[data-agent="sev"] .vdial span{background:#b58900}
+.hw-vap[data-agent="iso"]{background:#ecdcf7;border-color:#7e3fb0}.hw-vap[data-agent="iso"] .vdial{border-color:#7e3fb0}.hw-vap[data-agent="iso"] .vdial span{background:#7e3fb0}
+.hw-vap[data-agent="des"]{background:#d6e6fb;border-color:#1d5fae}.hw-vap[data-agent="des"] .vdial{border-color:#1d5fae}.hw-vap[data-agent="des"] .vdial span{background:#1d5fae}
 .smp .gr.al.med b{color:#ffd400}.smp .gr.al.hi b{color:#ff4b3e}
 /* the Standby page (over the monitoring area) */
 .sbpage{position:absolute;left:0;top:56px;width:1160px;height:530px;background:#10161d;padding:24px 40px;z-index:2}

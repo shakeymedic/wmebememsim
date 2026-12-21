@@ -598,6 +598,9 @@
                 return { ...initialCoreState, runId: action.runId || newRunId(), rhythm: initialRhythm, icp: startICP, isOffline: state.isOffline, syncStatus: state.syncStatus, sidePicture: !!state.sidePicture,
                     // The joined screens are still joined: keep them, or the badge says "no screens linked" until the next heartbeat.
                     remotePresence: state.remotePresence,
+                    // The anaesthetic monitor stays set up from one scenario to the next (a suite that runs
+                    // anaesthetic sessions all day), but a new patient starts on room air.
+                    anaes: state.anaes && window.ANAES ? { ...window.ANAES.clean(state.anaes), g: { ...window.ANAES.ROOM_AIR }, meas: false } : null,
                     showWetflag: action.payload.showWetflag === true, deteriorationMode: detMode0,
                     defibSettings: cleanDefibSettings(initialCoreState.defibSettings, action.payload.defibSettings),
                     pacingThreshold: Number(action.payload.pacingThreshold) > 0 ? Number(action.payload.pacingThreshold) : initialCoreState.pacingThreshold,
@@ -659,6 +662,7 @@
                     cprInProgress: p.cprInProgress === undefined ? state.cprInProgress : !!p.cprInProgress,
                     // The room monitor's devices, capnography shape and sound (older snapshots lack them).
                     ventPanelOpen: p.ventPanelOpen === undefined ? state.ventPanelOpen : !!p.ventPanelOpen,
+                    anaes: (p.anaes && typeof p.anaes === 'object' && window.ANAES) ? window.ANAES.clean(p.anaes) : null,
                     defibPanelOpen: p.defibPanelOpen === undefined ? state.defibPanelOpen : !!p.defibPanelOpen,
                     etco2Pathology: typeof p.etco2Pathology === 'string' ? p.etco2Pathology : state.etco2Pathology,
                     audioOutput: typeof p.audioOutput === 'string' ? p.audioOutput : state.audioOutput,
@@ -864,6 +868,43 @@
                 } };
             }
             case 'SET_VENT_MIRROR': return { ...state, ventMirror: action.payload || {} };
+            // THE ANAESTHETIC MONITOR (data/anaes.js). SET_ANAES merges the facilitator's change into
+            // the configuration (null switches it off and forgets it); ANAES_TICK moves the gas on.
+            case 'SET_ANAES': {
+                const AN = window.ANAES;
+                if (!AN) return state;
+                const p = action.payload;
+                if (p === null) return { ...state, anaes: null };
+                const cur = state.anaes || AN.defaults();
+                const ov = p.ov === null ? {} : { ...(cur.ov || {}), ...(p.ov || {}) };
+                Object.keys(ov).forEach(k => { if (ov[k] === null || ov[k] === '' || !Number.isFinite(Number(ov[k]))) delete ov[k]; });
+                const next = AN.clean({ ...cur, ...p, vent: { ...(cur.vent || {}), ...(p.vent || {}) }, lim: { ...(cur.lim || {}), ...(p.lim || {}) }, ov,
+                    g: p.g || cur.g, m: cur.m });
+                // A different agent in the vaporiser: what the patient has breathed of the old one is not modelled.
+                if (next.agent !== cur.agent) { next.g.fiag = 0; next.g.etag = 0; }
+                return { ...state, anaes: next };
+            }
+            case 'ANAES_TICK': {
+                const AN = window.ANAES;
+                const a = state.anaes;
+                if (!AN || !a || !a.on) return state;
+                const p = action.payload || {};
+                let g, m, meas, agent = a.agent;
+                if (a.src === 'machine') {
+                    const mirror = AN.machineOf(state.ventMirror, p.now);
+                    if (mirror) { const r = AN.fromMachine(mirror); g = AN.round(r.g); m = r.m; meas = r.measuring; if (r.agent && AN.AGENTS[r.agent]) agent = r.agent; }
+                    else { g = a.g; m = null; meas = false; }
+                } else {
+                    const rr = Number(p.rr) || 0;
+                    m = AN.mechOf(a, rr, p.weight);
+                    const b = AN.breath(m);
+                    meas = !!(a.conn && rr > 0);
+                    g = AN.round(AN.step(a, Number(p.dt) || 0, b ? b.mv : 0, meas));
+                }
+                const age = Number.isFinite(Number(p.age)) ? Math.round(Number(p.age) * 10) / 10 : 40;
+                const same = JSON.stringify([g, m, meas, age, agent]) === JSON.stringify([a.g, a.m, !!a.meas, a.age, a.agent]);
+                return same ? state : { ...state, anaes: { ...a, agent, g, m, meas, age } };
+            }
             case 'ADD_VENT_SAMPLE': return action.payload ? { ...state, ventSamples: [...(state.ventSamples || []), action.payload].slice(-480) } : state;
             case 'SET_VENT_LINK': return { ...state, ventLink: action.payload !== false };
             case 'SET_DEFIB_SETTINGS': return { ...state, defibSettings: cleanDefibSettings(state.defibSettings, action.payload) };
@@ -906,6 +947,9 @@
                 isMuted: !!action.payload.isMuted,
                 activeLoops: action.payload.activeLoops || {},
                 isParalysed: !!action.payload.isParalysed,
+                // The anaesthetic monitor: the configuration, the gas now and the lungs, or off.
+                anaes: (action.payload.anaes && typeof action.payload.anaes === 'object' && window.ANAES)
+                    ? window.ANAES.clean(action.payload.anaes) : null,
                 potassium: Number.isFinite(action.payload.potassium) ? action.payload.potassium : state.potassium,
                 activeDrugs: Array.isArray(action.payload.activeDrugs) ? action.payload.activeDrugs : [],
                 deteriorationMode: action.payload.deteriorationMode === 'auto' ? 'auto' : 'manual',

@@ -27,14 +27,25 @@ $('#btnSound').addEventListener('click', e => { V.sound = !V.sound; e.currentTar
 
 /* ---------- the machine's hardware (the simulator's arrangement and scales; the supply pressures shown are
    typical UK pipeline values, not measured) ---------- */
-/* the vaporiser: a sevoflurane dial, 0 to 8% in 0.2% steps (simulator's scale) */
+/* the vaporiser: one dial, for the agent that is fitted (sevoflurane 0 to 8%, isoflurane 0 to 5%, desflurane 0 to
+   18%; the steps are the simulator's: 0.2% up to 2%, then 0.5%, and 1% above 8%) */
 function setVap(v) {
-  const was = V.vap; V.vap = clamp(Math.round(v * 5) / 5, 0, 8);
-  if (V.vap !== was) logEvent('Vaporiser: sevoflurane ' + fmt(V.vap, 1) + '%', 'info');
+  const was = V.vap; V.vap = clamp(Math.round(v * 10) / 10, 0, AGENTS[agentKey()].max);
+  if (V.vap !== was) logEvent('Vaporiser: ' + AGENTS[agentKey()].name.toLowerCase() + ' ' + fmt(V.vap, 1) + '%', 'info');
   renderHW();
 }
-$('#vapUp').addEventListener('click', () => setVap(V.vap + (V.vap >= 2 ? 0.5 : 0.2)));
-$('#vapDn').addEventListener('click', () => setVap(V.vap - (V.vap > 2 ? 0.5 : 0.2)));
+const vapStep = (v, dir) => { const x = dir > 0 ? v : v - 0.001; return x >= 8 ? 1 : x >= 2 ? 0.5 : 0.2; };
+$('#vapUp').addEventListener('click', () => setVap(V.vap + vapStep(V.vap, 1)));
+$('#vapDn').addEventListener('click', () => setVap(V.vap - vapStep(V.vap, -1)));
+/* fitting another vaporiser: only with the dial at 0, as on a real back bar (one vaporiser is on at a time) */
+function setAgent(a) {
+  if (!AGENTS[a] || a === agentKey()) return;
+  if (V.vap > 0) { toast('Turn the vaporiser dial to 0 before fitting another vaporiser.'); return; }
+  V.agent = a;
+  logEvent('Vaporiser fitted: ' + AGENTS[a].name.toLowerCase(), 'info');
+  renderAll();
+}
+$('#vapSel').addEventListener('click', e => { const b = e.target.closest('[data-agent]'); if (b) setAgent(b.dataset.agent); });
 /* O2+: oxygen straight into the breathing system while it is held (it bypasses the vaporiser) */
 const kFlush = $('#kFlush');
 function flush(on) {
@@ -138,8 +149,12 @@ function setYPiece(sealed) {
 $('#ypiece').addEventListener('click', () => setYPiece(!G.ySealed));
 function renderHW() {
   const fgOn = V.power && !V.standby;
+  const agk = agentKey();
   $('#vapVal').textContent = fmt(V.vap, 1);
-  $('#vapNeedle').style.transform = 'rotate(' + (V.vap / 8 * 270 - 135) + 'deg)';
+  $('#vapNeedle').style.transform = 'rotate(' + (V.vap / AGENTS[agk].max * 270 - 135) + 'deg)';
+  $('#vapName').textContent = AGENTS[agk].name + ' 0 to ' + AGENTS[agk].max + '%';
+  $('#hwVap').dataset.agent = agk;
+  $$('#vapSel button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.agent === agk); });
   kFlush.classList.toggle('lit', G.flush);
   const sw = $('#o2sw'); sw.textContent = V.o2sw === 'add' ? 'Add. O2' : 'Aux. O2'; sw.classList.toggle('add', V.o2sw === 'add');
   $('#auxVal').textContent = V.auxO2;

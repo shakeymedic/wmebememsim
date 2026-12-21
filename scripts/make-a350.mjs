@@ -160,9 +160,10 @@ between('function ventStateNow() {', 'let lastMirror = ', read('mirror.js'));
 sub("inv:isInvasive() ? 1 : 0,", "inv:isInvasive() && V.mode !== 'MAN' ? 1 : 0,");
 /* the gas in the circle survives a reload (FiO2, the agent and the bag), so the patient is not suddenly on air */
 sub("v, onNivMin:P.onNivMin}));",
-    "v, onNivMin:P.onNivMin, gas:{fio2:G.fio2, fin2o:G.fin2o, etn2o:G.etn2o, fiag:G.fiag, etag:G.etag, bag:G.bag}}));");
+    "v, onNivMin:P.onNivMin, gas:{fio2:G.fio2, eto2:G.eto2, fin2o:G.fin2o, etn2o:G.etn2o, n2oV:G.n2oV, n2oM:G.n2oM, ag:G.ag, used:G.used, bag:G.bag}}));");
 sub("  P.onNivMin = Number(s.onNivMin) || 0;\n",
-    "  P.onNivMin = Number(s.onNivMin) || 0;\n  if (s.gas) ['fio2', 'fin2o', 'etn2o', 'fiag', 'etag', 'bag'].forEach(k => { if (Number.isFinite(Number(s.gas[k]))) G[k] = Number(s.gas[k]); });\n");
+    "  P.onNivMin = Number(s.onNivMin) || 0;\n  if (!AGENTS[V.agent]) V.agent = 'sev';\n  if (s.gas) {\n    ['fio2', 'eto2', 'fin2o', 'etn2o', 'n2oV', 'n2oM', 'fiag', 'etag', 'bag'].forEach(k => { if (Number.isFinite(Number(s.gas[k]))) G[k] = Number(s.gas[k]); });\n    AG_KEYS.forEach(a => { const c = s.gas.ag && s.gas.ag[a]; if (c) ['fi', 'et', 'v', 'm'].forEach(k => { if (Number.isFinite(Number(c[k]))) G.ag[a][k] = clamp(Number(c[k]), 0, 20); }); if (s.gas.used && Number.isFinite(Number(s.gas.used[a]))) G.used[a] = Math.max(0, Number(s.gas.used[a])); });\n  }\n");
+sub("'loud', 'apl', 'vap', 'o2sw', 'auxO2', 'light'];", "'loud', 'apl', 'vap', 'agent', 'gfx', 'o2sw', 'auxO2', 'light'];");
 between('function deviceDefaults() {', '/* ---------- what the facilitator sees ---------- */', read('defaults.js'));
 sub(`      case 'o2':
         if (V.power && !P.o2fail) { if (V.o2Enrich > 0) { V.o2Enrich = 0; logEvent('O2 enrichment cancelled', 'info'); } else { V.o2Enrich = O2_ENRICH_S; logEvent('O2 enrichment started', 'info'); } renderAll(); }
@@ -170,10 +171,10 @@ sub(`      case 'o2':
         if (V.power) remoteEdit('ctrl', 'o2', 100);
         break;`);
 sub("  engineStep(dt);\n  if (V.selftest > 0) { V.selftest -= dt; if (V.selftest <= 0) { V.selftest = 0; win = 'standby'; logEvent('Self-test passed', 'info'); renderAll(); } }",
-    "  engineStep(dt);\n  gasTick(dt);\n  bagTick();\n  editTick(dt);\n  if (V.selftest > 0) { V.selftest -= dt; if (V.selftest <= 0) { V.selftest = 0; win = null; logEvent('Machine switched on: Standby', 'info'); renderAll(); } }");
-sub("['monitoring', 'alarms', 'system', 'standby'].includes(win)", "['alarms', 'tests'].includes(win)");
+    "  engineStep(dt);\n  gasTick(dt);\n  loopTick();\n  bagTick();\n  editTick(dt);\n  if (V.selftest > 0) { V.selftest -= dt; if (V.selftest <= 0) { V.selftest = 0; win = null; logEvent('Machine switched on: Standby', 'info'); renderAll(); } }");
+sub("['monitoring', 'alarms', 'system', 'standby'].includes(win)", "(['alarms', 'tests', 'views'].includes(win) || (win === 'trends' && winTab === 'data'))");
 sub("    $('#simClock').textContent = V.power && !V.standby ? 'Ventilating ' + clockStr() : '';", "    $('#simClock').textContent = V.power && !V.standby ? 'In use ' + clockStr() : '';");
-sub("window.__vent = {V, get P() { return P; }, B,", "window.__vent = {V, G, get P() { return P; }, B,");
+sub("window.__vent = {V, get P() { return P; }, B,", "window.__vent = {V, G, LOOP, xMAC, inspMAC, alarmIds:() => [...active.keys()], ff:s => { for (let t = 0; t < s; t += 0.05) advance(0.05); }, get P() { return P; }, B,");
 
 // Nothing of the ventilator screens, and no manufacturer's name, may show on the anaesthetic machine page (comments that explain the shared engine aside).
 const visible = html.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');

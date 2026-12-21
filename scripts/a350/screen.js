@@ -100,13 +100,22 @@ function renderSMP(pri) {
   const el = $('#smp');
   if (!V.power || V.selftest > 0) { el.innerHTML = ''; return; }
   const sb = V.standby, et = etco2kPa(), moving = !sb && B.now - B.lastStart < 12 && !G.ySealed && !P.disc;
-  const rows = [['O2', '%', G.fio2, moving ? Math.max(0, G.fio2 - 4.5) : null, 0, 'o2', 'Oxygen: inspired (in) and end-tidal (et). The end-tidal oxygen shows how well the lungs are filled with oxygen, for example after pre-oxygenation.']];
+  const rows = [['O2', '%', G.fio2, moving ? G.eto2 : null, 0, 'o2', 'Oxygen: inspired (in) and end-tidal (et). The end-tidal oxygen shows how well the lungs are filled with oxygen, for example after pre-oxygenation.']];
   rows.push(['CO2', 'kPa', et === null ? null : 0, et === null || !moving ? null : et, 1, 'co2', 'Carbon dioxide: inspired (in, normally 0) and end-tidal (et). No CO2 while ventilating means no gas exchange: disconnection, oesophageal tube or no cardiac output.']);
   if (G.fin2o > 0.5 || G.etn2o > 0.5) rows.push(['N2O', '%', G.fin2o, moving ? G.etn2o : null, 0, '', 'Nitrous oxide, inspired and end-tidal.']);
-  if (G.fiag > 0.04 || G.etag > 0.04) rows.push(['Sev', '%', G.fiag, moving ? G.etag : null, 1, 'ag', 'Sevoflurane, inspired and end-tidal. The end-tidal value is what the patient\'s brain follows.']);
-  const mac = xMAC();
-  el.innerHTML = `<div class="gh"><span></span><span>in</span><span>et</span></div>` + rows.map(r => `<div class="gr ${r[5]} ${pri && pri[r[5]] ? 'al ' + pri[r[5]] : ''}" data-tip="${esc(r[6])}"><span class="n">${r[0]}<small>${r[1]}</small></span><b>${sb || r[2] === null ? '--' : fmt(r[2], r[4])}</b><b>${sb || r[3] === null ? '--' : fmt(r[3], r[4])}</b></div>`).join('')
-    + (mac > 0.05 ? `<div class="gr mac" data-tip="xMAC: the end-tidal agents added together as multiples of their age-corrected MAC. 1 MAC is the end-tidal concentration at which half of patients do not move to a surgical incision."><span class="n">xMAC<small>age ${patientAge()}</small></span><b></b><b>${sb ? '--' : fmt(mac, 1)}</b></div>` : '');
+  agentsSeen().forEach(a => rows.push([AGENTS[a].short, '%', G.ag[a].fi, moving ? G.ag[a].et : null, 1, 'ag ag-' + a, AGENTS[a].name + ', inspired and end-tidal. The end-tidal value is what the patient\'s brain follows.']));
+  const mac = xMAC(), imac = inspMAC();
+  const alOf = c => { const k = c.split(' ')[0]; return pri && pri[k] ? 'al ' + pri[k] : ''; };
+  el.innerHTML = `<div class="gh"><span></span><span>in</span><span>et</span></div>` + rows.map(r => `<div class="gr ${r[5]} ${alOf(r[5])}" data-tip="${esc(r[6])}"><span class="n">${r[0]}<small>${r[1]}</small></span><b>${sb || r[2] === null ? '--' : fmt(r[2], r[4])}</b><b>${sb || r[3] === null ? '--' : fmt(r[3], r[4])}</b></div>`).join('')
+    + (mac > 0.05 || imac > 0.05 ? `<div class="gr mac ${alOf('mac')}" data-tip="xMAC: the agents and N2O added together as multiples of their age-corrected MAC, inspired (in) and end-tidal (et). 1 MAC is the end-tidal concentration at which half of patients do not move to a surgical incision.${G.macMon ? ' The xMAC low alarm is watching: its limit is ' + fmt(G.macLim, 1) + '.' : ''}"><span class="n">xMAC<small>age ${patientAge()}${G.macMon ? ' · low ' + fmt(G.macLim, 1) : ''}</small></span><b>${sb ? '--' : fmt(imac, 1)}</b><b>${sb || !moving ? '--' : fmt(mac, 1)}</b></div>` : '') + (sb ? '' : ecoHTML());
+}
+/* the Econometer and the low-flow wizard, under the gas values ([IFU1] pp. 104-107; on the real machine they are
+   parameter fields of the "Advanced gas monitoring" option, and where they sit is configurable) */
+function ecoHTML() {
+  const f = lowFlow(), cls = {Surplus:'y', 'Too high':'y', Efficient:'g', Deficit:'r', 'Too low':'r', 'Refill bag':'r'};
+  const top = Math.max(4, Math.ceil(Math.max(f.total, f.req))), w = v => Math.round(clamp(v / top, 0, 1) * 100);
+  return `<div class="eco" id="eco" data-tip="Econometer: shows whether the breathing system is getting enough fresh gas, from how well the bag is filled. Surplus (yellow): you could turn the flow down and save gas and agent. Efficient (green): nothing to do. Deficit (red): not enough fresh gas; check the bag and refill it, for example with O2+."><span class="n">Econometer</span><div class="ebar"><i class="r"></i><i class="g"></i><i class="y"></i><em style="left:${Math.round(f.pos)}%"></em></div><b class="${cls[f.eco]}" id="ecoState">${f.eco}</b></div>`
+    + `<div class="eco lfw" id="lfw" data-tip="Low-flow wizard: the fresh-gas flow the breathing system needs now (the patient's uptake and any leak) against the total flow you are giving, on the same scale. Too high (yellow): the flow could come down. Too low or Refill bag (red): turn the flow up and check the bag."><span class="n">Required FG flow<small>${fmt(f.req, 2)} L/min</small></span><div class="fbar"><i style="width:${w(f.req)}%"></i></div><span class="n">Total flow<small>${fmt(f.total, 2)} L/min</small></span><div class="fbar"><i class="t" style="width:${w(f.total)}%"></i></div><b class="${cls[f.ev]}" id="lfwState">${f.ev}</b></div>`;
 }
 /* the header bar: patient category and data (left) */
 function renderModeName() {
@@ -137,7 +146,7 @@ function renderAlarmBar() {
 const MENU_TIP = {
   mAlarms:'Alarms: the alarm limits, the current alarms (with what to check) and the log.',
   mAuto:'Autoset limits: sets the minute volume and Paw high limits around the values measured now.',
-  mViews:'Views: other screen layouts. Not simulated here.', mTrends:'Trends and data. Not simulated here.', mProc:'Procedures (for example a lung recruitment). Not simulated here.',
+  mViews:'Views: show the curves, or the loops (pressure-volume and flow-volume) with Cdyn, R and TC, and save a reference loop.', mTrends:'Trends and data: how the oxygen, CO2, agent, xMAC, minute volume and pressure have changed over the case, and the values measured now.', mProc:'Procedures (for example a lung recruitment). Not simulated here.',
   mSetup:'System setup: alarm volume and the colour scheme.',
   mTests:'Tests: the system test and leak test before the first patient. Only in Standby.',
   mStart:'Start: choose the patient, then start the therapy with the rotary knob.',
@@ -149,7 +158,7 @@ function renderMenu() {
   const el = $('#mmenu');
   if (!V.power || V.selftest > 0) { el.innerHTML = ''; return; }
   const b = (id, label, opts = {}) => `<button class="mm ${win === opts.open ? 'open' : ''}" data-kf ${opts.open ? `data-open="${opts.open}"` : `id="${id}"`} ${opts.dis ? 'aria-disabled="true"' : ''} data-tip="${esc(MENU_TIP[id] || '')}">${label}</button>`;
-  el.innerHTML = b('mAlarms', 'Alarms...', {open:'alarms'}) + b('mAuto', 'Autoset limits') + b('mViews', 'Views...', {dis:true}) + b('mTrends', 'Trends/ Data...', {dis:true})
+  el.innerHTML = b('mAlarms', 'Alarms...', {open:'alarms'}) + b('mAuto', 'Autoset limits') + (V.standby ? b('mViews', 'Views...', {dis:true}) : b('mViews', 'Views...', {open:'views'})) + b('mTrends', 'Trends/ Data...', {open:'trends'})
     + b('mProc', 'Proce- dures...', {dis:true}) + b('mSetup', 'System setup...', {open:'setup'}) + (V.standby ? b('mTests', 'Tests...', {open:'tests'}) : '')
     + '<span class="sp"></span>' + (V.standby ? b('mStart', 'Start...', {open:'start'}) : b('mStandby', 'Standby...'));
 }
@@ -195,8 +204,9 @@ function openWin(id, tab) {
   if (!V.power || V.selftest > 0) return;
   if (id === 'tests' && !V.standby) { scrToast('Tests are only available in Standby.'); return; }
   if (id === 'start' && !V.standby) return;
+  if (id === 'views' && V.standby) return;
   if (E && E.scope === 'lim' && id !== 'alarms') E = null;
-  win = id; winTab = tab || ({alarms:'limits'})[id] || ''; helpFor = null; cursor = -1;
+  win = id; winTab = tab || ({alarms:'limits', trends:'graph'})[id] || ''; helpFor = null; cursor = -1;
   renderAll();
 }
 function closeWin() {
@@ -243,6 +253,35 @@ function renderWindow() {
       ${r ? `<div class="prog"><i style="width:${Math.round(100 * r.t / r.dur)}%"></i></div>` : ''}
       <div class="tc-msg" id="tcMsg">${r ? r.msg : (V.testMsg || 'Before the system test: seal the Y-piece on the circuit plug of the bag elbow, set the APL valve to 30, vaporiser dial at 0, O2 switch to Aux. O2. Then start the test.')}</div>
       <p class="wnote">On the machine the system test takes about 8 minutes and the leak test about 2. Here they are shortened, and the checks inside them are summarised, not the manufacturer's own sequence.</p></div>`;
+  } else if (win === 'views') {
+    const lp = loopParams(), nv = (v, dp) => v === null ? '--' : fmt(v, dp);
+    h = X + `<div class="wtitle">Views</div><div class="wbody">
+      <div class="wgrp">Monitoring area</div>
+      <div class="wrow"><button class="wb ${V.gfx !== 'loops' ? 'green' : ''}" data-kf data-gfx="wave" data-tip="Curves: airway pressure, flow and CO2 against time.">Curves</button><button class="wb ${V.gfx === 'loops' ? 'green' : ''}" data-kf data-gfx="loops" data-tip="Loops: the pressure-volume loop and the flow-volume loop of each breath, with the last five breaths behind it and the CO2 curve underneath.">Loops</button></div>
+      <div class="wgrp">Reference loop</div>
+      <div class="wrow"><button class="wb" data-kf id="loopSave" data-tip="Save ref.: keeps the last complete breath as a white reference loop, so you can see how the lungs change (for example after a recruitment, or when bronchospasm starts).">Save ref.</button><button class="wb" data-kf id="loopDel" ${LOOP.ref ? '' : 'disabled'} data-tip="Delete ref.: removes the reference loop.">Delete ref.</button><span class="wnote">${LOOP.ref ? 'Reference loop saved at ' + esc(LOOP.ref.at) + '.' : 'No reference loop saved.'}</span></div>
+      <div class="wgrp">Measured with the loops</div>
+      <p class="wnote" style="font-size:16px">Cdyn <b>${nv(lp.c, 0)}</b> mL/cmH2O · R <b>${nv(lp.r, 0)}</b> cmH2O/L/s · TC <b>${nv(lp.tc, 2)}</b> s</p>
+      <p class="wnote">Cdyn is the tidal volume divided by the pressure it took (plateau less PEEP). R is the resistance of the airway and tube. TC, the time constant, is R × Cdyn: the lungs need about three time constants to empty. They are not measured on a spontaneous breath. On the real machine the loops are an option ("Advanced ventilation monitoring").</p></div>`;
+  } else if (win === 'trends') {
+    h = X + tabs([['graph', 'Graphical trends'], ['data', 'Data']]);
+    if (winTab === 'graph') {
+      h += `<div class="wbody" style="top:52px;bottom:8px;padding:0"><canvas id="trCv" class="trcv" aria-label="Trends of oxygen, CO2, agent, xMAC, minute volume and peak pressure"></canvas></div>`;
+    } else {
+      const lp = loopParams(), nv = (v, dp, u) => v === null || v === undefined || V.standby ? '--' : fmt(v, dp) + (u ? ' ' + u : '');
+      const mins = V.standby ? 0 : Math.max(0, (B.now - V.caseStart) / 60);
+      const used = AG_KEYS.filter(a => G.used[a] > 0.001).map(a => `<tr><td>${AGENTS[a].name} used</td><td>${fmt(G.used[a] * 1000 / AGENTS[a].liq, 1)} mL of liquid (about ${fmt(G.used[a], 1)} L of vapour)</td></tr>`).join('');
+      const fg = G.fg || freshGas();
+      h += `<div class="wbody" style="top:52px;bottom:8px"><table class="wtable"><tbody>
+        <tr><td>Tidal volume in / out</td><td>${nv(M.vti, 0, 'mL')} / ${nv(M.vte, 0, 'mL')}</td></tr>
+        <tr><td>Minute volume · rate</td><td>${nv(M.mv, 1, 'L/min')} · ${nv(M.ftot, 0, '/min')}</td></tr>
+        <tr><td>PIP · Pplat · Pmean · PEEP</td><td>${nv(M.ppeak, 0)} · ${nv(M.pplat, 0)} · ${nv(M.pmean, 0)} · ${nv(M.peep, 0, 'cmH2O')}</td></tr>
+        <tr><td>Cdyn · R · TC</td><td>${nv(lp.c, 0, 'mL/cmH2O')} · ${nv(lp.r, 0, 'cmH2O/L/s')} · ${nv(lp.tc, 2, 's')}</td></tr>
+        <tr><td>Fresh gas now</td><td>${V.standby ? '--' : fmt(fg.total, 1) + ' L/min, O2 ' + fmt(fg.o2, 0) + '%' + (fg.n2o > 0.5 ? ', N2O ' + fmt(fg.n2o, 0) + '%' : '') + (fg.ag > 0.04 ? ', ' + AGENTS[agentKey()].short + ' ' + fmt(fg.ag, 1) + '%' : '')}</td></tr>
+        <tr><td>xMAC inspired / end-tidal</td><td>${nv(inspMAC(), 1)} / ${nv(xMAC(), 1)} (age ${patientAge()})</td></tr>
+        <tr><td>Time in use</td><td>${V.standby ? '--' : Math.floor(mins) + ' min'}</td></tr>${used}
+      </tbody></table><p class="wnote">"Agent used" is worked out from the vaporiser setting and the fresh-gas flow (the simulator's sum, with approximate vapour volumes): a lower flow uses less agent.</p></div>`;
+    }
   } else if (win === 'setup') {
     h = X + `<div class="wtitle">System setup</div><div class="wbody">
       <div class="wgrp">Alarm volume</div><div class="wrow">${[1,2,3,4,5,6,7,8,9,10].map(n => `<button class="wb ${V.loud === n ? 'green' : ''}" data-kf data-loud="${n}" style="min-width:44px;padding:0">${n}</button>`).join('')}</div>
@@ -257,7 +296,7 @@ function bufferHTML() {
   let h = `<div class="wbody" style="top:52px"><div class="abuf">${rows.map(r => `<button class="r ${ALARMS[r.id].p} ${r.act ? '' : 'inact'}" data-kf data-help="${r.id}"><time>${r.at}</time>${PRI_MARK[ALARMS[r.id].p]} ${esc(ALARMS[r.id].t)}${r.act ? '' : ' (over)'}<span class="i" aria-hidden="true">i</span></button>`).join('') || '<p class="wnote">No alarms.</p>'}</div>`;
   if (helpFor) { const hp = HELP[helpFor]; h += `<div class="help"><h6>${esc(ALARMS[helpFor].t)}</h6>${hp ? hp : '<p>No help text in this simulator.</p>'}<p class="wnote">The simulator's summary, not the manufacturer's text.</p></div>`; }
   h += '</div>';
-  if (inactive.size) h += '<div class="wfoot"><button class="wb" data-kf id="bufReset">ALARM RESET</button></div>';
+  if (inactive.size || active.has('xmaclow') || active.has('xmaclow2')) h += '<div class="wfoot"><button class="wb" data-kf id="bufReset" data-tip="ALARM RESET: clears the alarms that are over from the list, and acknowledges xMAC low.">ALARM RESET</button></div>';
   return h;
 }
 function bindHelp() {}

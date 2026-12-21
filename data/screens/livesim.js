@@ -2059,6 +2059,13 @@
                             </Section>
                         )}
 
+                        {/* ---- ANAESTHESIA: gases, MAC and spirometry on the patient monitor (data/screens/anaescontrol.js). ---- */}
+                        {window.AnaesControls && (
+                        <Section id="anaes" title="Anaesthesia" summary={window.AnaesControls.summaryOf(state)} defaultOpen={false} remember={!quickSim}>
+                            <window.AnaesControls.AnaesPanel sim={sim} state={state} />
+                        </Section>
+                        )}
+
                         {/* ---- VENTILATOR: the transport ventilator (vent/index.html) or ICU ventilator (vent/c6.html) or anaesthetic machine (vent/a350.html) on the
                              room monitor or its own tablet. Its settings, tests and alarms arrive in the event log. ---- */}
                         {VP && (

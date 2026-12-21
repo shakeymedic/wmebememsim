@@ -774,6 +774,7 @@
         const thresholds = (window.getAlarmThresholds && window.getAlarmThresholds(scenario?.patientAge ?? 40)) || { hr: {low:40,high:130}, rr:{low:8,high:30}, spO2:90 };
 
         const tileCount = 4 + (hasArtLine ? 1 : 0) + (etco2Enabled ? 1 : 0);
+        const anaesOn = !!(state.anaes && state.anaes.on && window.AnaesMonitor && hasMonitoring);
         const denseTiles = tileCount >= 5;      // smaller type so the numbers fit a tablet-width tile
         // A pulseless ORGANISED rhythm (PEA, pulseless VT, agonal) is held at HR 0 but still draws
         // complexes; a real monitor counts them, so the tile shows the rate that is drawn (the
@@ -1019,7 +1020,10 @@
                     {/* Phones: portrait gets taller tiles (at 28vh a 16:9 phone left the NIBP number no room
                         beside its Cycle / Auto buttons); a short landscape screen (a phone on its side) puts
                         all the tiles in one row, as a tablet does, so each is tall enough for its number. */}
-                    <div data-testid="obs-tiles" className={`flex-none grid grid-cols-2 ${getGridCols()} auto-rows-fr gap-2 ${tileCount > 4 ? 'h-[46vh]' : 'h-[38vh]'} md:h-[28vh] ${shortLandscapeCols()} [@media(orientation:landscape)_and_(max-height:500px)]:h-[32vh]`}>
+                    {/* The anaesthetic layout: gases, MAC and spirometry under the traces (data/screens/anaesmonitor.js),
+                        when the facilitator has switched the anaesthetic monitor on. The obs tiles give up some height for it. */}
+                    {anaesOn && <window.AnaesMonitor anaes={state.anaes} etco2={vitals.etco2} etco2Enabled={etco2Enabled} />}
+                    <div data-testid="obs-tiles" className={`flex-none grid grid-cols-2 ${getGridCols()} auto-rows-fr gap-2 ${anaesOn ? (tileCount > 4 ? 'h-[34vh]' : 'h-[28vh]') : (tileCount > 4 ? 'h-[46vh]' : 'h-[38vh]')} ${anaesOn ? 'md:h-[20vh]' : 'md:h-[28vh]'} ${shortLandscapeCols()} [@media(orientation:landscape)_and_(max-height:500px)]:h-[32vh]`}>
                         <VitalDisplay label="Heart Rate" value={hrShown} prev={prevVitals.hr} unit="bpm" alert={hrNoCount || hrShown > thresholds.hr.high || hrShown < thresholds.hr.low} visible={sEcg} isMonitor={true} hideTrends={true} dense={denseTiles} noCount={hrNoCount} />
                         
                         <div className="relative h-full min-w-0">

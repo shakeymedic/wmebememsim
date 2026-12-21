@@ -114,6 +114,7 @@ $('#screen').addEventListener('click', e => {
   if (b.dataset.tab) { winTab = b.dataset.tab; helpFor = null; renderWindow(); return; }
   if (b.dataset.sex) { V.sex = b.dataset.sex; renderAll(); return; }
   if (b.dataset.loud) { V.loud = +b.dataset.loud; beep(1, 0.2, 700); renderWindow(); return; }
+  if (b.dataset.gfx) { V.gfx = b.dataset.gfx === 'loops' ? 'loops' : 'wave'; logEvent('View: ' + (V.gfx === 'loops' ? 'loops' : 'curves'), 'info'); closeWin(); return; }
   if (b.dataset.night) { V.night = b.dataset.night === '1'; renderAll(); return; }
   if (b.dataset.help) { helpFor = helpFor === b.dataset.help ? null : b.dataset.help; renderWindow(); return; }
   if (b.dataset.test) { startTest(b.dataset.test); return; }
@@ -129,7 +130,9 @@ $('#screen').addEventListener('click', e => {
     case 'sbStart': startVentilation(); break;
     case 'wCancel': case 'wClose': closeWin(); break;
     case 'limAuto': autoLimits(); break;
-    case 'bufReset': inactive.clear(); helpFor = null; renderWindow(); break;
+    case 'bufReset': macAck(); inactive.clear(); helpFor = null; renderAll(); break;
+    case 'loopSave': loopSaveRef(); renderWindow(); break;
+    case 'loopDel': if (LOOP.ref) { LOOP.ref = null; logEvent('Reference loop deleted', 'info'); } renderWindow(); break;
     case 'dlgX': $('#dlg').hidden = true; break;
     case 'dlgGo': $('#dlg').hidden = true; goStandby(); break;
   }
