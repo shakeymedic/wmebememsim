@@ -542,7 +542,13 @@
     const scenarioReducer = (state, action) => {
         switch (action.type) {
             case 'CLEAR_SESSION': return { ...initialScenarioState };
-            case 'LOAD_SCENARIO': return { ...initialScenarioState, scenario: action.payload };
+            case 'LOAD_SCENARIO': {
+                // The patient notes count their times back from notesAt (data/notes.js); a scenario made
+                // some other way (Builder, a resumed copy) gets it now so every screen shows the same times.
+                const sc = action.payload;
+                const stamped = (sc && typeof sc === 'object' && !Number.isFinite(Number(sc.notesAt))) ? { ...sc, notesAt: Date.now() } : sc;
+                return { ...initialScenarioState, scenario: stamped };
+            }
             case 'RESTORE_SESSION': return { scenario: window.rehydrateScenario(action.payload.scenario), investigationsRevealed: action.payload.investigationsRevealed || {}, loadingInvestigations: action.payload.loadingInvestigations || {} };
             case 'SYNC_FROM_MASTER': 
                 const syncedScenario = { 
@@ -555,7 +561,7 @@
                 // A result the controller no longer has (the database drops nulls) must not linger
                 // here from an earlier sync: e.g. an X-ray the facilitator chose and then undid.
                 if (action.payload.investigations && typeof action.payload.investigations === 'object') {
-                    ['vbg', 'ecg', 'chestXray', 'urine', 'ct', 'pocus'].forEach(k => {
+                    ['vbg', 'ecg', 'chestXray', 'urine', 'ct', 'pocus', 'notesLink'].forEach(k => {
                         if (action.payload.investigations[k] === undefined) syncedScenario[k] = null;
                     });
                 }

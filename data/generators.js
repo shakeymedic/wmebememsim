@@ -579,6 +579,16 @@ window.generatePatientFromTemplate = (base, opts = {}) => {
     }
 
     const history = generateHistory(patientAge, sex);
+    // A built-in scenario's hand-written notes (data/notes/*.js) give its history, so the Full scenario
+    // window, the EPR and the ambulance record all agree. An authored scenario field still wins.
+    const handNotes = (base.id && window.PATIENT_NOTES && window.PATIENT_NOTES[base.id]) || null;
+    const fromNotes = (key) => {
+        if (!handNotes || !Array.isArray(handNotes[key]) || !handNotes[key].length) return null;
+        const PN = window.PatientNotes;
+        const who = { id: base.id, patientName: (typeof base.patientName === 'string' && base.patientName.trim()) ? base.patientName.trim() : '', patientAge, sex };
+        const out = handNotes[key].map(t => (PN && PN.fillText) ? PN.fillText(t, who) : String(t)).map(t => t.trim()).filter(Boolean);
+        return out.length ? out : null;
+    };
     // An authored weight wins over the age estimate, for the same reason.
     const authoredWeight = num(base.weight);
     const weight = (Number.isFinite(authoredWeight) && authoredWeight > 0) ? authoredWeight
@@ -618,7 +628,7 @@ window.generatePatientFromTemplate = (base, opts = {}) => {
     // ACS on an oral anticoagulant: the P2Y12 inhibitor is clopidogrel, not ticagrelor or prasugrel
     // (ESC 2023 ACS; the scenarios' own briefs say so). The random history can give AF + edoxaban,
     // so swap the recommended tile to match this patient.
-    const dhx = base.dhx || history.dhx;
+    const dhx = base.dhx || fromNotes('dhx') || history.dhx;
     let recommendedFields = {};
     const onOac = (dhx || []).some(d => /\b(apixaban|edoxaban|rivaroxaban|dabigatran|warfarin)\b/i.test(String(d)));
     if (onOac && Array.isArray(base.recommendedActions) && base.recommendedActions.some(k => k === 'Ticagrelor' || k === 'Prasugrel')) {
@@ -633,9 +643,11 @@ window.generatePatientFromTemplate = (base, opts = {}) => {
        patientName, patientAge, sex,
        profile: formatProfileTemplate(template, patientAge, sex),
        vitals: finalVitals,
-       pmh: base.pmh || history.pmh,
+       pmh: base.pmh || fromNotes('pmh') || history.pmh,
        dhx,
-       allergies: base.allergies || history.allergies,
+       allergies: base.allergies || fromNotes('all') || history.allergies,
+       // When this patient was made: the notes count their times back from here (data/notes.js).
+       notesAt: Date.now(),
        vbg,
        hf: opts.hf || null,
        weight, wetflag,

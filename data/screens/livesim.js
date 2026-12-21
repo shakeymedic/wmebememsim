@@ -590,6 +590,15 @@
         // Course scenarios (e.g. ETC) carry a mark sheet: the pathway, results and criteria.
         const [showMarkSheet, setShowMarkSheet] = useState(false);
         const hasMarkSheet = !!(window.MarkScheme && window.MarkScheme.get(scenario));
+        // The patient's notes (data/notes.js, data/screens/notesview.js): the facilitator reads them, prints
+        // them and decides whether the team can open them on the patient screens.
+        const [showNotes, setShowNotes] = useState(false);
+        const hasNotes = !!(window.PatientNotes && window.NotesView && window.PatientNotes.available(scenario));
+        const toggleNotesShown = () => {
+            const on = scenario.notesShown === false;
+            sim.dispatch({ type: 'UPDATE_SCENARIO', payload: { ...scenario, notesShown: on } });
+            addLogEntry(on ? 'Patient notes can be opened on the patient screens (facilitator)' : 'Patient notes hidden from the patient screens (facilitator)', 'system');
+        };
         const [showJoin, setShowJoin] = useState(false);
         const [showFlagsModal, setShowFlagsModal] = useState(false);
         // Alarm tones now live in the shared engine (so the STUDENT monitor alarms too) and are routed
@@ -714,7 +723,7 @@
                 if ((e.key === 'w' || e.key === 'W') && showWetflagModal) { setShowWetflagModal(false); return; }
                 if (e.key === '?' && showKeyHelp) { setShowKeyHelp(false); return; }
                 // Arrest View is a layout on the team's monitor, not a window here, so it does not block.
-                const modalOpen = showJoin || modalVital || showDrugCalc || showTimerModal || invModal || showNIBPModal || showLogModal || showRhythmModal || showKeyHelp || showFlagsModal || showArrestMenu || showROSCMenu || showSetup || showMarkSheet || showVolume || showWetflagModal;
+                const modalOpen = showJoin || modalVital || showDrugCalc || showTimerModal || invModal || showNIBPModal || showLogModal || showRhythmModal || showKeyHelp || showFlagsModal || showArrestMenu || showROSCMenu || showSetup || showMarkSheet || showNotes || showVolume || showWetflagModal;
                 if (modalOpen) return;
                 if (e.key === ' ') {
                     if (active?.matches?.('button, a, [role="button"]')) return;
@@ -728,7 +737,7 @@
             };
             window.addEventListener('keydown', handler);
             return () => window.removeEventListener('keydown', handler);
-        }, [isRunning, showJoin, modalVital, showDrugCalc, showTimerModal, invModal, showNIBPModal, showLogModal, showRhythmModal, showKeyHelp, showFlagsModal, showArrestMenu, showROSCMenu, showSetup, showMarkSheet, showVolume, showWetflagModal]);
+        }, [isRunning, showJoin, modalVital, showDrugCalc, showTimerModal, invModal, showNIBPModal, showLogModal, showRhythmModal, showKeyHelp, showFlagsModal, showArrestMenu, showROSCMenu, showSetup, showMarkSheet, showNotes, showVolume, showWetflagModal]);
 
         // A blank entry is never logged (Enter or a stray click on an empty box used to add empty
         // lines to the log and the debrief timeline).
@@ -1390,6 +1399,7 @@
                                 title="End the simulation and show the feedback (objectives, key moments, teaching points) on the patient monitor"
                                 className="h-8 !px-2 font-bold whitespace-nowrap text-red-300 border-red-700/70 hover:border-red-400"><Lucide icon="monitor"/><span className="ml-1 max-xl:hidden">Feedback</span></Button>
                         {hasMarkSheet && <Button variant="outline" onClick={() => setShowMarkSheet(true)} className="h-8 px-2 whitespace-nowrap text-fuchsia-300 border-fuchsia-600/60"><Lucide icon="clipboard-check"/> Mark sheet</Button>}
+                        {hasNotes && <Button variant="outline" onClick={() => setShowNotes(true)} data-testid="open-patient-notes" ariaLabel="Patient notes" title="The ambulance record, triage note, EPR summary and the sim details" className="h-8 px-2 whitespace-nowrap text-sky-200 border-sky-600/60"><Lucide icon="file-text"/><span className="ml-1">Notes</span></Button>}
                         {/* START/PAUSE lives beside the phone obs on small screens. */}
                         {!isRunning ? ( <Button variant="success" onClick={start} className={`h-8 px-4 font-bold max-md:hidden ${notStarted ? 'ring-2 ring-amber-400' : ''}`}><Lucide icon="play"/> START</Button> ) : ( <Button variant="warning" onClick={pause} className="h-8 px-4 max-md:hidden"><Lucide icon="pause"/> PAUSE</Button> )}
                         {notStarted && <NotStartedBadge className="max-md:hidden" />}
@@ -2873,6 +2883,8 @@
                     </Modal>
                 )}
 
+                {showNotes && hasNotes && <window.NotesView.NotesViewer facilitator notes={window.PatientNotes.build(window.PatientNotes.inputFor(scenario))} scenario={scenario}
+                    shown={scenario.notesShown !== false} onToggleShown={toggleNotesShown} onClose={() => setShowNotes(false)} />}
                 {showMarkSheet && hasMarkSheet && <window.MarkScheme.MarkSheetModal scenario={scenario} onClose={() => setShowMarkSheet(false)} onShowImage={showCourseImage} onClearImage={clearInvOnMonitor} />}
                 {showWetflagModal && (
                     <WetflagPicker onClose={() => setShowWetflagModal(false)} scenarioWf={scenarioWf} card={state.wetflagCard} shown={showWetflag && !!shownWf}

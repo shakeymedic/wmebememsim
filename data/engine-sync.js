@@ -291,7 +291,13 @@
                             chestXray: cur.scenario.chestXray || gen.chestXray || null,
                             urine: cur.scenario.urine || gen.urine || null,
                             ct: cur.scenario.ct || gen.ct || null,
-                            pocus: cur.scenario.pocus || gen.pocus || null
+                            pocus: cur.scenario.pocus || gen.pocus || null,
+                            // The patient notes (data/notes.js): the few facts the patient screens need to
+                            // make the same notes, and whether the facilitator lets the team open them.
+                            // Rides in `investigations` (free-form in the rules) so no rules change is needed.
+                            notesLink: (window.PatientNotes && window.PatientNotes.available(cur.scenario))
+                                ? { ...window.PatientNotes.inputFor(cur.scenario), shown: cur.scenario.notesShown !== false }
+                                : null
                         };
                     })(),
                     activeInterventions: Array.from(cur.activeInterventions),

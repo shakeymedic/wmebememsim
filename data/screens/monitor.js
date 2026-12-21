@@ -560,6 +560,13 @@
         }, [audioContextState, audioEnabled]);
         const [invToast, setInvToast] = useState(null); 
         const [show12Lead, setShow12Lead] = useState(false);
+        // The patient notes (data/notes.js), when the facilitator lets the team open them. A linked
+        // screen receives the facts in the sync (scenario.notesLink); on the controller's own device
+        // the scenario itself has them.
+        const [showNotes, setShowNotes] = useState(false);
+        const PN = window.PatientNotes;
+        const notesInput = (scenario && scenario.notesLink) || ((PN && scenario && scenario.id && PN.available(scenario)) ? { ...PN.inputFor(scenario), shown: scenario.notesShown !== false } : null);
+        const notesOn = !!(PN && window.NotesView && notesInput && notesInput.shown !== false);
         const [viewImage, setViewImage] = useState(null);     // full-screen view of a result image
         const [viewEcg, setViewEcg] = useState(null);         // full-screen view of a drawn 12-lead result
         const INV = window.INVESTIGATIONS;
@@ -900,6 +907,9 @@
                     </Modal>
                 )}
 
+                {showNotes && notesOn && (
+                    <window.NotesView.NotesViewer notes={PN.build(notesInput)} onClose={() => setShowNotes(false)} />
+                )}
                 {show12Lead && (
                     <Modal label="12-lead analysis" onClose={() => setShow12Lead(false)}>
                         <div className="bg-black/90 flex flex-col items-center justify-center p-4 animate-fadeIn">
@@ -1100,6 +1110,7 @@
                         {[['VBG', 'droplet', 'VBG'], ['ABG', 'droplet', 'ABG'], ['CXR', 'image', 'X-ray'], ['Urine', 'flask-conical', 'Urine'], ['POCUS', 'waves', 'POCUS'], ['CT Head', 'scan', 'CT']].map(([label, icon, type]) => (
                             <InvBtn key={type} label={label} icon={icon} onClick={() => { setShow12Lead(false); revealInvestigation(type); if (sim.sendDeviceEvent) sim.sendDeviceEvent('INVESTIGATION', { type }); }} loading={loadingInvestigations?.[type]} />
                         ))}
+                        {notesOn && <InvBtn label="Notes" icon="file-text" onClick={() => { setShow12Lead(false); setShowNotes(true); }} />}
                     </div>
                 </div>
 
