@@ -241,7 +241,7 @@
     // ---- the documents --------------------------------------------------------------------------
     const ARRIVAL_WORDS = {
         amb: 'Ambulance', hems: 'Air ambulance / HEMS', walk: 'Self-presented', gp: 'GP referral', '111': 'NHS 111 referral',
-        police: 'Police', ed: 'Already in the department', transfer: 'Inter-hospital transfer', ward: 'From a ward'
+        police: 'Police', ed: 'Already in the department', transfer: 'Inter-hospital transfer', ward: 'Inpatient on a ward'
     };
     const MTS = {
         Red: 'Red (1) Immediate', Orange: 'Orange (2) Very urgent, within 10 minutes', Yellow: 'Yellow (3) Urgent, within 60 minutes',
@@ -458,8 +458,72 @@
             { type: 'p', text: F(N.gp) }
         ] });
 
-        // 3. ED triage note
-        {
+        // 3w. WARD PATIENT (arr 'ward'): the nurse's SBAR call, the ward obs chart with NEWS2, the drug
+        // chart, the admission clerking, any operation note and the ward notes, instead of the
+        // ambulance and triage papers.
+        const ward = N.arr === 'ward';
+        if (ward) {
+            const wardName = F(N.wardName || 'Ward 12');
+            if (N.sbar) {
+                const sb = N.sbar;
+                docs.push({ key: 'sbar', title: 'Call from the ward (SBAR)', blocks: [
+                    { type: 'kv', rows: [['Time of call', hhmm(at - between(r, 4, 9) * MIN)], ['From', `Staff nurse, ${wardName}`], ['Bed', `Bay ${between(r, 1, 6)}, bed ${between(r, 1, 6)}`]] },
+                    { type: 'kv', rows: [['S  Situation', F(sb.s || '')], ['B  Background', F(sb.b || '')], ['A  Assessment', F(sb.a || '')], ['R  Request', F(sb.r || '')]] }
+                ] });
+            }
+            // Obs chart: hours before now. Authored sets (N.obsTrend: [{ago: hours, ...obs}]) or made from
+            // the start obs, moving back towards normal the further back they go.
+            {
+                const HOUR = 60 * MIN;
+                const trend = Array.isArray(N.obsTrend) && N.obsTrend.length
+                    ? N.obsTrend.map(o => [set(Object.assign({}, start, o, (fin(o.bpSys) && !fin(o.bpDia)) ? { bpDia: undefined } : {}), o.onO2), num(o.ago)])
+                    : [[set(jitter(towards(start, normal, 0.8), r)), 12], [set(jitter(towards(start, normal, 0.55), r)), 8], [set(jitter(towards(start, normal, 0.3), r)), 4]];
+                // N.onO2: the patient is on ward oxygen now (NEWS2 scores it).
+                trend.push([set(start, N.onO2), 0]);
+                const rows = trend.map(([o, ago]) => obsRow(o, ago ? `${ago} h ago` : 'Now', hhmm(at - ago * HOUR)));
+                const blocks = [{ type: 'table', head: OBS_HEAD, rows }];
+                if (adultNews && !arrest) blocks.push({ type: 'kv', rows: [['NEWS2', trend.map(([o, ago]) => `${news2(o, N.news2scale2)} (${ago ? `${ago} h ago` : 'now'})`).join(' \u2192 ')]] });
+                if (N.fluidBal) blocks.push({ type: 'kv', rows: [['Fluid balance', F(N.fluidBal)]] });
+                if (N.obsNote) blocks.push({ type: 'p', text: F(N.obsNote) });
+                docs.push({ key: 'obs', title: 'Ward obs chart', blocks });
+            }
+            if (N.drugs) {
+                const D = N.drugs, blocks = [];
+                const tab = (title, head, rowsIn) => { const rws = list(rowsIn).map(x => (Array.isArray(x) ? x : [x]).map(F)); if (rws.length) { blocks.push({ type: 'h', text: title }); blocks.push({ type: 'table', head, rows: rws }); } };
+                tab('Regular', ['Medicine', 'Dose and route', 'Times', 'Last given'], D.reg);
+                tab('As required (PRN)', ['Medicine', 'Dose and route', 'Maximum', 'Last given'], D.prn);
+                tab('Once only', ['Medicine', 'Dose and route', 'Given'], D.once);
+                tab('Infusions and fluids', ['Infusion', 'Rate', 'Started'], D.fluids);
+                if (D.note) blocks.push({ type: 'p', text: F(D.note) });
+                blocks.push({ type: 'kv', rows: [['Allergies', allergyText]] });
+                docs.push({ key: 'drugs', title: 'Drug chart', blocks });
+            }
+            if (N.clerk) {
+                const C = N.clerk;
+                const blocks = [{ type: 'kv', rows: [['Admitted', `${ddmmyyyy(at - (fin(N.admitDays) ? num(N.admitDays) : 1) * DAY)}${fin(N.admitDays) ? ` (day ${num(N.admitDays)})` : ''}`], ['Admitting team', F(C.team || 'Acute medicine')], ['Clerked by', F(C.by || 'FY2 doctor')]] }];
+                [['Presenting complaint', C.pc], ['History', C.hpc], ['Examination', C.exam], ['Impression', C.imp]].forEach(([h, t]) => { if (t) { blocks.push({ type: 'h', text: h }); blocks.push({ type: 'p', text: F(t) }); } });
+                if (C.plan) { blocks.push({ type: 'h', text: 'Plan' }); blocks.push({ type: 'list', items: list(C.plan).map(F) }); }
+                if (C.esc) blocks.push({ type: 'kv', rows: [['Escalation status', F(C.esc)]] });
+                docs.push({ key: 'clerk', title: 'Admission clerking', blocks });
+            }
+            if (N.op) {
+                const O = N.op;
+                const blocks = [{ type: 'kv', rows: [
+                    ['Date', `${ddmmyyyy(at - (fin(O.day) ? num(O.day) : 1) * DAY)}${fin(O.day) ? ` (post-op day ${num(O.day)})` : ''}`],
+                    ['Procedure', F(O.proc || '')], ['Surgeon', F(O.surgeon || 'Consultant surgeon')], ['Anaesthetic', F(O.anaes || 'General anaesthetic')],
+                    ['Blood loss', F(O.ebl || 'Not recorded')]] }];
+                if (O.findings) { blocks.push({ type: 'h', text: 'Findings and procedure' }); blocks.push({ type: 'p', text: F(O.findings) }); }
+                if (O.post) { blocks.push({ type: 'h', text: 'Post-operative instructions' }); blocks.push({ type: 'list', items: list(O.post).map(F) }); }
+                docs.push({ key: 'op', title: 'Operation note', blocks });
+            }
+            const wn = list(N.wardNotes);
+            if (wn.length) docs.push({ key: 'progress', title: 'Ward notes', blocks: [
+                { type: 'table', head: ['When', 'Who', 'Entry'], rows: wn.map(x => Array.isArray(x) ? [F(x[0]), F(x[1]), F(x[2])] : ['', '', F(x)]) }
+            ] });
+        }
+
+        // 3. ED triage note (not for a ward patient)
+        if (!ward) {
             const blocks = [];
             const mts = list(N.mts);
             const colour = mts[2] || (input.acuity === 'Resus' ? 'Orange' : 'Yellow');

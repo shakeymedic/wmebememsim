@@ -1459,6 +1459,266 @@ window.RAW_SCENARIOS = [
         "WETFLAG for 10 kg (RCUK chart, 1-year row): tube 4.0 uncuffed or 3.5 cuffed; energy 4 J/kg = 40 J (the simulated defibrillator's nearest setting is 50 J); fluid 100 mL; adrenaline 1 mL of 1:10,000; glucose 10% 20 mL; lorazepam 1 mg."
       ]
     }
+  },
+  // =============================================================================================
+  // WARD PATIENTS (category 'Ward'): inpatients who become unwell on a ward, for ward-based
+  // teams (FY doctors, medical and surgical registrars on call, outreach, ward nurses). The team
+  // is called to the bedside. Notes are the ward's own: SBAR call, obs chart, drug chart, clerking,
+  // operation note, ward notes (data/notes/ward.js). A cannula already in place is set-up kit.
+  // =============================================================================================
+  {
+    id: 'WD001', title: 'Post-op Bleeding: Day 1 After Bowel Surgery', category: 'Ward', ageRange: 'Adult', acuity: 'Resus',
+    ageGenerator: () => getRandomInt(60, 78),
+    patientProfileTemplate: "A {age}-year-old on the surgical ward, the evening after a laparoscopic right hemicolectomy for a caecal cancer. The nurse has called because the heart rate has climbed over 4 hours, the BP has fallen and the urine output is 10 mL/h. The abdomen is more distended and tender. Cannula and urinary catheter in place.",
+    presentingComplaint: 'Post-op tachycardia and low BP',
+    instructorBrief: {
+      progression: "Intra-abdominal bleeding from the operative bed. Haemorrhagic shock that worsens unless the team gives blood and gets the surgeon back. Prophylactic enoxaparin is due at 18:00: it should be held. A first fluid bolus gives a brief rise (press IMPROVE a little, then it drifts down again). Improves once blood is running and the patient is going back to theatre.",
+      interventions: ["Call for help early (surgical registrar, outreach)", "Two large cannulae, bloods incl. group and save, crossmatch, coagulation", "Blood (major haemorrhage protocol if needed)", "Hold the prophylactic enoxaparin", "Back to theatre (or interventional radiology)"],
+      learningObjectives: ["Recognise post-operative haemorrhage from a rising NEWS2", "Start a major haemorrhage response on a ward", "Escalate to the operating surgeon early"]
+    },
+    vitalsMod: { hr: 128, bpSys: 86, bpDia: 52, spO2: 95, rr: 26, temp: 36.1, gcs: 15, bm: 8.2 },
+    deterioration: { active: true, rate: 0.1, type: 'shock' },
+    ecg: { type: 'Sinus Tachy', findings: "Sinus tachycardia, 128/min. No ischaemic changes." },
+    vbg: { pH: 7.28, pCO2: 4.4, pO2: 4.6, HCO3: 17, BE: -8, Lac: 4.8, K: 4.4, Glu: 8.2, Na: 138 },
+    stabilisers: ['Blood', 'Surgery'],
+    recommendedActions: ['Obs', 'Oxygen', 'Fluids', 'Blood', 'Surgery'],
+    setupKit: ['IV Access', 'Catheter'],
+    investigations: {
+      pocus: "POCUS: free fluid in the right paracolic gutter and Morison's pouch. Collapsing IVC. Normal heart.",
+      ct: "CT abdomen (arterial phase): large haematoma in the right colic bed with active contrast blush from a branch of the ileocolic stump. Anastomosis intact.",
+      chestXray: "CXR: lung fields clear. No free air beyond what is expected after laparoscopy."
+    },
+    evolution: { improved: { vitals: { hr: 102, bpSys: 108, bpDia: 64, rr: 20 } }, deteriorated: { vitals: { hr: 145, bpSys: 68, bpDia: 38, rr: 30, gcs: 13 } } }
+  },
+  {
+    id: 'WD002', title: 'Fast AF After Hip Replacement', category: 'Ward', ageRange: 'Elderly', acuity: 'Majors',
+    ageGenerator: () => getRandomInt(72, 86),
+    patientProfileTemplate: "A {age}-year-old on the orthopaedic ward, day 3 after a hip hemiarthroplasty for a fractured neck of femur. Palpitations and feeling faint since getting up with the physio. Heart rate 150 and irregular. Cannula in place. Potassium this morning was 3.1.",
+    presentingComplaint: 'Palpitations and dizziness',
+    instructorBrief: {
+      progression: "New atrial fibrillation with a fast ventricular rate, driven by low potassium and magnesium, dehydration and pain. Not shocked unless the team delays (then press DETERIORATE: BP 82, confused, chest tight = adverse features, so synchronised cardioversion under sedation is right). If stable: replace potassium and magnesium, fluids if dry, rate control. Improves with magnesium and rate control.",
+      interventions: ["ABCDE, 12-lead ECG", "Look for adverse features (RCUK tachycardia algorithm)", "Correct potassium and magnesium", "Rate control (beta-blocker or digoxin; amiodarone if structural heart disease)", "Synchronised DC cardioversion if adverse features develop", "Anticoagulation decision with the team"],
+      learningObjectives: ["Use the RCUK tachycardia algorithm on a ward", "Find and correct the causes of post-op AF", "Know when to shock"]
+    },
+    vitalsMod: { hr: 152, bpSys: 104, bpDia: 68, spO2: 95, rr: 22, temp: 37.2, gcs: 15, bm: 6.4 },
+    deterioration: { active: true, rate: 0.05, type: 'cardiac' },
+    ecg: { type: 'AF', findings: "Atrial fibrillation, ventricular rate about 150/min. Narrow QRS. Flattened T waves and prominent U waves (low potassium)." },
+    vbg: { pH: 7.44, pCO2: 4.7, pO2: 5.0, HCO3: 24, BE: 0, Lac: 1.6, K: 3.0, Glu: 6.4, Na: 136 },
+    stabilisers: ['MagnesiumInfusion', 'Amiodarone', 'Digoxin', 'Cardioversion'],
+    recommendedActions: ['Obs', 'Fluids', 'MagnesiumInfusion', 'Digoxin', 'Analgesia'],
+    setupKit: ['IV Access'],
+    investigations: { chestXray: "CXR: no consolidation, no effusion, no pulmonary oedema. Normal heart size.", pocus: "POCUS: hyperdynamic left ventricle, irregular rhythm, no pericardial effusion. IVC small and collapsing." },
+    evolution: { improved: { vitals: { hr: 96, bpSys: 122, bpDia: 74 }, ecg: { type: 'AF', findings: "Atrial fibrillation, rate controlled at about 95/min." } }, deteriorated: { vitals: { hr: 175, bpSys: 82, bpDia: 50, gcs: 14 } } }
+  },
+  {
+    id: 'WD003', title: 'Opioid Toxicity on a PCA', category: 'Ward', ageRange: 'Elderly', acuity: 'Resus',
+    ageGenerator: () => getRandomInt(70, 84),
+    patientProfileTemplate: "A {age}-year-old on the surgical ward, day 1 after an open hernia repair, on a morphine PCA. Chronic kidney disease. The nurse cannot wake the patient properly: breathing slowly, pinpoint pupils, saturations 86% on air.",
+    presentingComplaint: 'Drowsy, slow breathing',
+    instructorBrief: {
+      progression: "Morphine (and its metabolites) building up with poor kidney function, plus a dose of oral oxycodone given for 'breakthrough' pain. Respiratory depression with type 2 failure. Gets worse (RR 4, SpO2 78%) if not supported. Improves with airway support, oxygen and small titrated doses of naloxone; stopping the PCA matters. If a large bolus of naloxone is given, the patient wakes in severe pain and agitated (say so). Re-sedates after about 20 minutes unless the team plans a naloxone infusion or close monitoring.",
+      interventions: ["Airway manoeuvres, bag-valve-mask if needed, oxygen", "Stop the PCA and other opioids", "Naloxone in small titrated doses", "Plan for re-sedation (repeat doses or infusion), check kidney function", "Ask the pain team to review analgesia"],
+      learningObjectives: ["Recognise opioid toxicity on a ward", "Titrate naloxone to breathing, not to full wakefulness", "Know that morphine accumulates in kidney failure"]
+    },
+    vitalsMod: { hr: 62, bpSys: 112, bpDia: 64, spO2: 86, rr: 6, temp: 36.4, gcs: 8, bm: 7.1 },
+    deterioration: { active: true, rate: 0.1, type: 'respiratory' },
+    vbg: { pH: 7.21, pCO2: 9.1, pO2: 4.2, HCO3: 27, BE: 1, Lac: 1.4, K: 5.1, Glu: 7.1, Na: 139 },
+    stabilisers: ['Naloxone', 'NaloxoneIM', 'Bagging'],
+    recommendedActions: ['Obs', 'Manoeuvres', 'Oxygen', 'Naloxone', 'CheckVBG'],
+    setupKit: ['IV Access'],
+    investigations: { chestXray: "CXR: low lung volumes. Mild basal atelectasis. No consolidation." },
+    evolution: { improved: { vitals: { rr: 14, spO2: 95, gcs: 14, hr: 84 } }, deteriorated: { vitals: { rr: 4, spO2: 78, gcs: 6, hr: 54 } } }
+  },
+  {
+    id: 'WD004', title: 'Pulmonary Embolism After Laparotomy', category: 'Ward', ageRange: 'Adult', acuity: 'Resus',
+    ageGenerator: () => getRandomInt(45, 70),
+    patientProfileTemplate: "A {age}-year-old on the surgical ward, day 6 after an emergency laparotomy and small bowel resection. Sudden breathlessness and chest pain on the way back from the toilet. Saturations 88% on air, heart rate 124. Two doses of enoxaparin were missed while nil by mouth for a second procedure. Cannula in place.",
+    presentingComplaint: 'Sudden breathlessness after surgery',
+    instructorBrief: {
+      progression: "Pulmonary embolism with right heart strain (intermediate-high risk). Soft BP. If the team delays, press DETERIORATE: BP 78 = high-risk (massive) PE. Recent major surgery is a relative contraindication to thrombolysis: the team should get senior help, discuss with the surgeon and the medical registrar, and weigh reduced-dose lysis or catheter treatment where available. Treatment dose heparin if not shocked. Improves with oxygen, anticoagulation and time.",
+      interventions: ["Oxygen, ABCDE, ECG", "Bedside echo or POCUS for right heart strain", "CTPA when safe to move", "Unfractionated heparin infusion (easier to stop after recent surgery)", "If shocked: thrombolysis decision with seniors; surgical bleeding risk"],
+      learningObjectives: ["Recognise post-operative PE", "Risk-stratify PE (ESC)", "Weigh thrombolysis against recent surgery"]
+    },
+    vitalsMod: { hr: 124, bpSys: 96, bpDia: 64, spO2: 88, rr: 30, temp: 37.4, gcs: 15, bm: 6.8 },
+    deterioration: { active: true, rate: 0.08, type: 'respiratory' },
+    ecg: { type: 'Sinus Tachy', findings: "Sinus tachycardia, 124/min. Right bundle branch block. T wave inversion V1 to V3. S1 Q3 T3." },
+    vbg: { pH: 7.47, pCO2: 3.6, pO2: 4.0, HCO3: 22, BE: -2, Lac: 2.6, K: 4.0, Glu: 6.8, Na: 137 },
+    stabilisers: ['Heparin', 'Thrombolysis'],
+    recommendedActions: ['Obs', 'Oxygen', 'Heparin'],
+    setupKit: ['IV Access'],
+    investigations: {
+      pocus: "POCUS: dilated right ventricle, larger than the left, with a flattened septum (D sign). IVC full. No pericardial effusion. Left leg veins: non-compressible left femoral vein.",
+      ct: "CTPA: saddle embolus extending into both main pulmonary arteries. RV:LV ratio 1.4 with straightening of the septum. Post-operative changes in the abdomen not imaged.",
+      chestXray: "CXR: small left basal effusion. Otherwise clear."
+    },
+    evolution: { improved: { vitals: { hr: 102, spO2: 95, rr: 22, bpSys: 112 } }, deteriorated: { vitals: { hr: 140, bpSys: 78, bpDia: 50, spO2: 82, gcs: 13 } } }
+  },
+  {
+    id: 'WD005', title: 'Anastomotic Leak and Sepsis', category: 'Ward', ageRange: 'Adult', acuity: 'Resus',
+    ageGenerator: () => getRandomInt(55, 75),
+    patientProfileTemplate: "A {age}-year-old on the surgical ward, day 4 after an anterior resection for rectal cancer. Worsening abdominal pain since last night, new fever and confusion. Heart rate 122, BP 92/50. Cannula in place.",
+    presentingComplaint: 'Abdominal pain and fever after surgery',
+    instructorBrief: {
+      progression: "Anastomotic leak with faecal peritonitis and septic shock. Patient guards and has a rigid lower abdomen. Gets worse without antibiotics and fluids within the hour, and without the surgical team (press DETERIORATE). Improves partially with fluids and antibiotics; only theatre fixes it. Critical care should be involved.",
+      interventions: ["Sepsis: antibiotics within 1 hour (local guide), blood cultures, lactate", "Fluid bolus and reassess", "CT abdomen", "Senior surgeon: return to theatre", "Critical care referral"],
+      learningObjectives: ["Recognise a leak from day 3 to 5 after bowel surgery", "Run the sepsis response on a ward", "Source control is the treatment"]
+    },
+    vitalsMod: { hr: 122, bpSys: 92, bpDia: 50, spO2: 94, rr: 26, temp: 38.7, gcs: 14, bm: 9.4 },
+    deterioration: { active: true, rate: 0.08, type: 'shock' },
+    ecg: { type: 'Sinus Tachy', findings: "Sinus tachycardia, 122/min. No acute changes." },
+    vbg: { pH: 7.27, pCO2: 4.3, pO2: 4.4, HCO3: 16, BE: -9, Lac: 5.2, K: 4.6, Glu: 9.4, Na: 134 },
+    stabilisers: ['Antibiotics', 'Surgery', 'Fluids'],
+    recommendedActions: ['Obs', 'Oxygen', 'Fluids', 'Antibiotics', 'Catheter', 'Surgery'],
+    setupKit: ['IV Access'],
+    investigations: {
+      ct: "CT abdomen and pelvis with contrast: free fluid and free gas in the pelvis around the colorectal anastomosis, with a defect at its posterior wall and contrast leaving the bowel. Generalised peritoneal enhancement.",
+      chestXray: "Erect CXR: free gas under both diaphragms (can be normal soon after surgery; not reliable alone). Small bilateral effusions.",
+      urine: "Urine output 15 mL in the last 2 hours. Urinalysis: concentrated, no nitrites."
+    },
+    evolution: { improved: { vitals: { hr: 104, bpSys: 106, bpDia: 60, temp: 38.0, gcs: 15 } }, deteriorated: { vitals: { hr: 138, bpSys: 74, bpDia: 40, rr: 32, gcs: 12 } } }
+  },
+  {
+    id: 'WD006', title: 'Hypoglycaemia While Nil by Mouth', category: 'Ward', ageRange: 'Elderly', acuity: 'Majors',
+    ageGenerator: () => getRandomInt(68, 85),
+    patientProfileTemplate: "A {age}-year-old on the medical ward, admitted with a urine infection. Type 2 diabetes on insulin and gliclazide. Nil by mouth since midnight for a scope that was later cancelled. The morning insulin and gliclazide were both given. Now sweaty, confused and hard to rouse. Cannula in place.",
+    presentingComplaint: 'Confused and sweaty',
+    instructorBrief: {
+      progression: "Hypoglycaemia (BM 1.8) from insulin and a sulfonylurea given while nil by mouth. GCS 11, not safe to swallow, so IV glucose (10%) or IM glucagon. Improves 10 minutes after glucose. Gliclazide makes it come back: the team must recheck the BM every 15 minutes at first, give a long-acting carbohydrate once safe to eat, and review the drug chart. If missed, press DETERIORATE (seizure, GCS 7).",
+      interventions: ["Check the glucose in any confused or drowsy patient", "IV 10% glucose (or IM glucagon if no access)", "Recheck BM after 10 to 15 minutes, repeat as needed", "Food or an infusion once awake; watch for recurrence with gliclazide", "Drug chart review and Datix"],
+      learningObjectives: ["Hospital hypoglycaemia treatment (JBDS)", "Why sulfonylureas cause recurrent hypoglycaemia", "Prescribing for patients who are nil by mouth"]
+    },
+    vitalsMod: { hr: 104, bpSys: 148, bpDia: 82, spO2: 96, rr: 18, temp: 36.9, gcs: 11, bm: 1.8 },
+    deterioration: { active: true, rate: 0.06, type: 'neuro' },
+    vbg: { pH: 7.38, pCO2: 5.0, pO2: 5.2, HCO3: 23, BE: -1, Lac: 2.1, K: 3.8, Glu: 1.8, Na: 136 },
+    stabilisers: ['Dextrose', 'Glucagon', 'GlucagonIV'],
+    recommendedActions: ['Obs', 'CheckGlucose', 'Dextrose'],
+    setupKit: ['IV Access'],
+    investigations: { ct: "CT head: no acute abnormality. Small-vessel change in keeping with age.", urine: "Urine from the catheter bag: cloudy; culture from admission grew E. coli sensitive to the current antibiotic." },
+    evolution: { improved: { vitals: { gcs: 15, hr: 86, bm: 7.4 } }, deteriorated: { vitals: { gcs: 7, hr: 118, bm: 1.4 } } }
+  },
+  {
+    id: 'WD007', title: 'Aspiration Pneumonia After a Stroke', category: 'Ward', ageRange: 'Elderly', acuity: 'Majors',
+    ageGenerator: () => getRandomInt(76, 92),
+    patientProfileTemplate: "An {age}-year-old on the stroke ward, day 5 after a left middle cerebral artery stroke. Unsafe swallow; NG feeding started yesterday. Now coughing, breathing fast and needing more oxygen. Temperature 38.4. Cannula in place.",
+    presentingComplaint: 'Breathless and feverish',
+    instructorBrief: {
+      progression: "Aspiration pneumonia (hospital-acquired) after a vomit with the NG feed running. Hypoxia improves with oxygen and suction. Antibiotics per the local hospital-acquired pneumonia guide. Check the NG tube position before restarting feed. The family have asked about resuscitation: the team should check the ward's existing escalation plan (ReSPECT form says ward-based care, not for CPR) and involve the consultant. Gets worse if oxygen is not given.",
+      interventions: ["Oxygen to target 94 to 98% (or 88 to 92% if at risk of CO2 retention)", "Suction, sit up, stop the feed", "Antibiotics (hospital-acquired pneumonia guide), cultures, CXR", "Check the NG tube position", "Respect the escalation plan; talk to the family"],
+      learningObjectives: ["Aspiration after stroke", "Use an existing ReSPECT plan on a ward", "Communicate with a family about ceilings of care"]
+    },
+    vitalsMod: { hr: 112, bpSys: 136, bpDia: 76, spO2: 88, rr: 28, temp: 38.4, gcs: 13, bm: 9.8 },
+    deterioration: { active: true, rate: 0.06, type: 'respiratory' },
+    vbg: { pH: 7.43, pCO2: 4.6, pO2: 4.0, HCO3: 23, BE: -1, Lac: 2.4, K: 4.2, Glu: 9.8, Na: 141 },
+    stabilisers: ['Oxygen', 'Antibiotics'],
+    recommendedActions: ['Obs', 'Oxygen', 'Suction', 'Antibiotics'],
+    setupKit: ['IV Access', 'NGTube'],
+    investigations: { chestXray: "CXR: right lower lobe consolidation. NG tube tip below the left hemidiaphragm, in the stomach. No effusion." },
+    evolution: { improved: { vitals: { spO2: 94, rr: 22, hr: 98, temp: 37.8 } }, deteriorated: { vitals: { spO2: 82, rr: 34, hr: 126, gcs: 11 } } }
+  },
+  {
+    id: 'WD008', title: 'Bowel Obstruction Before Emergency Laparotomy', category: 'Ward', ageRange: 'Elderly', acuity: 'Resus',
+    ageGenerator: () => getRandomInt(70, 85),
+    patientProfileTemplate: "A {age}-year-old on the surgical admissions unit, waiting for theatre with an adhesional small bowel obstruction. Admitted 18 hours ago. Vomiting faeculent fluid, worse pain, heart rate now 118, BP 98/58. No NG tube yet. Cannula in place.",
+    presentingComplaint: 'Vomiting and worsening abdominal pain',
+    instructorBrief: {
+      progression: "Small bowel obstruction with a closed loop that is becoming ischaemic: rising lactate, constant pain, early sepsis. The team should decompress with an NG tube, give fluids and antibiotics, give analgesia, work out the NELA risk score, and escalate so the patient goes to theatre now with critical care booked. Gets worse with delay (press DETERIORATE). Improves partially with fluids and an NG tube; surgery fixes it.",
+      interventions: ["NG tube on free drainage", "Fluid resuscitation, catheter, fluid balance", "Analgesia and antiemetic", "Antibiotics if sepsis or ischaemia suspected", "NELA risk score, consultant surgeon and anaesthetist involved, critical care bed", "Theatre within the NELA timeframe"],
+      learningObjectives: ["Pre-operative optimisation for emergency laparotomy (NELA)", "Signs of a strangulated bowel", "Escalation when a patient waits too long for theatre"]
+    },
+    vitalsMod: { hr: 118, bpSys: 98, bpDia: 58, spO2: 95, rr: 24, temp: 37.9, gcs: 15, bm: 7.6 },
+    deterioration: { active: true, rate: 0.06, type: 'shock' },
+    ecg: { type: 'Sinus Tachy', findings: "Sinus tachycardia, 118/min. No acute changes." },
+    vbg: { pH: 7.31, pCO2: 4.5, pO2: 4.5, HCO3: 19, BE: -6, Lac: 4.1, K: 3.4, Glu: 7.6, Na: 133 },
+    stabilisers: ['Surgery', 'Fluids', 'NGTube'],
+    recommendedActions: ['Obs', 'NGTube', 'Fluids', 'Catheter', 'Analgesia', 'Antiemetic', 'Antibiotics', 'Surgery'],
+    setupKit: ['IV Access'],
+    investigations: {
+      ct: "CT abdomen and pelvis (today, repeated): closed-loop small bowel obstruction in the pelvis with two transition points, reduced wall enhancement and mesenteric fluid in keeping with early ischaemia. Small volume free fluid.",
+      chestXray: "Erect CXR: no free gas under the diaphragm. Lungs clear.",
+      pocus: "POCUS: dilated fluid-filled small bowel loops with to-and-fro movement. Small amount of free fluid. IVC small."
+    },
+    evolution: { improved: { vitals: { hr: 102, bpSys: 112, bpDia: 64, rr: 20 } }, deteriorated: { vitals: { hr: 134, bpSys: 82, bpDia: 46, rr: 30, temp: 38.6 } } }
+  },
+  {
+    id: 'WD009', title: 'Anaphylaxis to a First IV Antibiotic', category: 'Ward', ageRange: 'Adult', acuity: 'Resus',
+    ageGenerator: () => getRandomInt(25, 60),
+    patientProfileTemplate: "A {age}-year-old on the medical admissions unit with a cellulitis. The first dose of IV co-amoxiclav started 5 minutes ago. Now flushed, wheezy, with a swollen lip and feeling faint. The antibiotic is still running through the cannula.",
+    presentingComplaint: 'Rash, wheeze and faint during an infusion',
+    instructorBrief: {
+      progression: "Anaphylaxis to co-amoxiclav. The allergy box on the drug chart says 'penicillin? as a child - rash' but the patient told the clerking doctor 'none'. Gets worse fast (press DETERIORATE) until the infusion is stopped and IM adrenaline given. Second IM dose at 5 minutes if no better; refractory anaphylaxis needs an adrenaline infusion with critical care. Improves after adrenaline and fluids.",
+      interventions: ["Stop the infusion (disconnect the line)", "Call for help, lie flat (legs up), high-flow oxygen", "IM adrenaline 500 micrograms (adult), repeat after 5 minutes if needed", "IV fluid bolus", "Mast cell tryptase timings", "Update the allergy record, Yellow Card, Datix"],
+      learningObjectives: ["RCUK anaphylaxis algorithm on a ward", "Allergy checking before a first dose", "Refractory anaphylaxis"]
+    },
+    vitalsMod: { hr: 132, bpSys: 78, bpDia: 42, spO2: 91, rr: 28, temp: 37.6, gcs: 15, bm: 6.2 },
+    deterioration: { active: true, rate: 0.12, type: 'airway' },
+    ecg: { type: 'Sinus Tachy', findings: "Sinus tachycardia, 132/min." },
+    vbg: { pH: 7.33, pCO2: 4.4, pO2: 4.8, HCO3: 19, BE: -5, Lac: 3.6, K: 4.0, Glu: 6.2, Na: 139 },
+    stabilisers: ['AdrenalineIM', 'AdrenalineInfusion'],
+    recommendedActions: ['Obs', 'Oxygen', 'AdrenalineIM', 'Fluids'],
+    setupKit: ['IV Access'],
+    investigations: { chestXray: "CXR: hyperinflated. No consolidation." },
+    evolution: { improved: { vitals: { hr: 104, bpSys: 112, bpDia: 66, spO2: 97, rr: 18 } }, deteriorated: { vitals: { hr: 150, bpSys: 60, bpDia: 30, spO2: 84, rr: 34, gcs: 13 } } }
+  },
+  {
+    id: 'WD010', title: 'Hyperkalaemia With Kidney Injury After Surgery', category: 'Ward', ageRange: 'Elderly', acuity: 'Resus',
+    ageGenerator: () => getRandomInt(70, 85),
+    patientProfileTemplate: "A {age}-year-old on the orthopaedic ward, day 2 after a knee replacement. Little urine since theatre. Still on ramipril, with regular ibuprofen for pain. The lab has phoned a potassium of 7.1. Feels weak and sick. Cannula in place.",
+    presentingComplaint: 'Lab phoned a high potassium',
+    instructorBrief: {
+      progression: "Acute kidney injury (pre-renal, plus ACE inhibitor and NSAID) with severe hyperkalaemia and ECG changes. Without treatment the ECG widens (press DETERIORATE: broad complex, brady) and the patient may arrest. Calcium protects the heart first; insulin-glucose and salbutamol move potassium into cells; stop the ramipril and ibuprofen; fluids; renal referral if not responding. Glucose checks after insulin. Improves with treatment.",
+      interventions: ["Repeat potassium on a blood gas, 12-lead ECG, continuous monitoring", "IV calcium (gluconate or chloride) with ECG changes", "Insulin-glucose, nebulised salbutamol, glucose checks", "Stop nephrotoxic and potassium-raising drugs", "Fluids, catheter, strict fluid balance", "Renal team if refractory or anuric"],
+      learningObjectives: ["UK Kidney Association hyperkalaemia treatment", "Medicines that cause AKI (sick day rules)", "Glucose monitoring after insulin-glucose"]
+    },
+    vitalsMod: { hr: 52, bpSys: 106, bpDia: 58, spO2: 95, rr: 20, temp: 36.8, gcs: 15, bm: 6.6 },
+    deterioration: { active: true, rate: 0.07, type: 'cardiac' },
+    ecg: { type: 'Hyperkalaemia', findings: "Sinus bradycardia, 52/min. Peaked T waves, flattened P waves, QRS 130 ms." },
+    vbgClinicalState: 'hyperkalemia',
+    vbg: { pH: 7.29, pCO2: 4.6, pO2: 4.8, HCO3: 17, BE: -8, Lac: 1.6, K: 7.1, Glu: 6.6, Na: 133 },
+    stabilisers: ['Calcium', 'CalciumChloride', 'InsulinDextrose'],
+    recommendedActions: ['Obs', 'Calcium', 'InsulinDextrose', 'Nebs', 'Fluids', 'Catheter', 'CheckGlucose'],
+    setupKit: ['IV Access'],
+    investigations: { pocus: "POCUS: bladder small, about 60 mL. No hydronephrosis. IVC small and collapsing.", urine: "Catheter residual 60 mL. Urine dipstick: protein 1+, no blood, no nitrites.", chestXray: "CXR: clear. No pulmonary oedema." },
+    evolution: { improved: { vitals: { hr: 74, bpSys: 118 }, ecg: { type: 'Sinus Rhythm', findings: "Sinus rhythm 74/min. T waves smaller, QRS 100 ms." } }, deteriorated: { vitals: { hr: 36, bpSys: 78, bpDia: 40, gcs: 13 } } }
+  },
+  {
+    id: 'WD011', title: 'Night-time Fall on a Blood Thinner', category: 'Ward', ageRange: 'Elderly', acuity: 'Majors',
+    ageGenerator: () => getRandomInt(80, 94),
+    patientProfileTemplate: "An {age}-year-old on the care of the elderly ward, admitted 4 days ago with delirium and a urine infection. Found on the floor beside the bed at 03:00 with a cut on the forehead. Takes apixaban for atrial fibrillation. Now has a headache, was sick once and is drowsier than earlier.",
+    presentingComplaint: 'Unwitnessed fall with head injury',
+    instructorBrief: {
+      progression: "Acute subdural haematoma in a patient on apixaban. GCS 13 (E3 V4 M6) from 15 at the evening check. The fall was not witnessed and the GCS is below 15, so NICE NG232 calls for CT head within 1 hour (on an anticoagulant with no other reason, it would be within 8 hours). The team should check for other injuries (hip, neck), do neuro obs, CT head now, hold the apixaban, and once CT shows bleeding give reversal per the local guide (commonly prothrombin complex concentrate) after advice from a haematologist, and refer to the neurosurgeons. Gets drowsier if delayed (press DETERIORATE: GCS 10, left pupil larger). Falls bundle, family told, duty of candour.",
+      interventions: ["Full secondary survey; assess the neck and image it if NICE NG232 criteria are met", "Neuro obs every 30 minutes, CT head (NICE NG232)", "Hold apixaban; reversal per local guide after CT confirms bleeding", "Neurosurgical referral", "Post-fall review: lying and standing BP, cause of the fall, delirium plan"],
+      learningObjectives: ["Post-fall assessment on a ward", "NICE NG232 on anticoagulated patients", "Reversal of a direct oral anticoagulant"]
+    },
+    vitalsMod: { hr: 88, bpSys: 168, bpDia: 84, spO2: 95, rr: 18, temp: 37.0, gcs: 13, bm: 7.0 },
+    deterioration: { active: true, rate: 0.05, type: 'neuro' },
+    ecg: { type: 'AF', findings: "Atrial fibrillation, rate about 85/min. No acute changes." },
+    vbg: { pH: 7.40, pCO2: 5.1, pO2: 5.3, HCO3: 24, BE: 0, Lac: 1.4, K: 4.1, Glu: 7.0, Na: 132 },
+    stabilisers: ['Octaplex', 'Surgery'],
+    recommendedActions: ['Obs', 'Analgesia', 'Antiemetic', 'Octaplex', 'WoundDressing'],
+    setupKit: ['IV Access'],
+    investigations: { ct: "CT head: acute left subdural haematoma, 11 mm thick, with 6 mm midline shift. No skull fracture. CT cervical spine: no fracture; degenerative change.", chestXray: "CXR: no rib fractures seen. Clear lungs." },
+    evolution: { improved: { vitals: { gcs: 14, bpSys: 150 } }, deteriorated: { vitals: { gcs: 10, hr: 64, bpSys: 186, bpDia: 90, rr: 14 } } }
+  },
+  {
+    id: 'WD012', title: 'Neck Swelling After Thyroid Surgery', category: 'Ward', ageRange: 'Adult', acuity: 'Resus',
+    ageGenerator: () => getRandomInt(35, 65),
+    patientProfileTemplate: "A {age}-year-old on the ENT and head and neck ward, 5 hours after a total thyroidectomy. The nurse says the neck is swelling, the patient feels it is tight and is struggling to swallow and breathe. Noisy breathing. Cannula in place.",
+    presentingComplaint: 'Swelling neck and noisy breathing after surgery',
+    instructorBrief: {
+      progression: "Expanding neck haematoma compressing the airway (venous congestion and laryngeal oedema). Stridor gets worse fast. The team must call for help (ENT surgeon, anaesthetist), sit the patient up, give oxygen, and if the airway is threatened open the wound at the bedside: SCOOP (skin exposure, cut sutures, open skin, open muscles, pack wound). Improves once the wound is opened and the clot released (press IMPROVE). Without it, press DETERIORATE (SpO2 80%, agitation, then drowsy). Intubation is likely to be difficult and needs the most experienced anaesthetist; front-of-neck access may be needed.",
+      interventions: ["Call for help (ENT surgeon and senior anaesthetist), sit up, oxygen", "Open the wound at the bedside (SCOOP) if airway compromise", "Theatre to evacuate and stop the bleeding", "Plan for a difficult airway (DAS)", "Check calcium later (hypoparathyroidism)"],
+      learningObjectives: ["Post-thyroidectomy haematoma (DAS / BAETS guidance)", "Bedside wound opening (SCOOP)", "Difficult airway planning"]
+    },
+    vitalsMod: { hr: 116, bpSys: 158, bpDia: 92, spO2: 91, rr: 28, temp: 36.9, gcs: 15, bm: 6.9 },
+    deterioration: { active: true, rate: 0.12, type: 'airway' },
+    ecg: { type: 'Sinus Tachy', findings: "Sinus tachycardia, 116/min." },
+    vbg: { pH: 7.35, pCO2: 5.9, pO2: 4.6, HCO3: 24, BE: 0, Lac: 2.2, K: 4.0, Glu: 6.9, Na: 140 },
+    stabilisers: ['Surgery', 'RSI'],
+    recommendedActions: ['Obs', 'Oxygen', 'Surgery'],
+    setupKit: ['IV Access', 'WoundDressing'],
+    investigations: { chestXray: "CXR: not needed before the airway is safe. If done later: clear lungs, trachea central." },
+    evolution: { improved: { vitals: { hr: 96, spO2: 97, rr: 18, bpSys: 140 } }, deteriorated: { vitals: { hr: 134, spO2: 80, rr: 34, gcs: 13 } } }
   }
 ];
 
@@ -2014,6 +2274,19 @@ window.RAW_SCENARIOS = [
         PT009: { 'Run a structured primary survey in an injured child': [], 'Recognise shock in a child before the blood pressure falls': [], 'Give blood and tranexamic acid early for haemorrhage': [['Blood'], ['TXA']], 'Give early analgesia and splint the femur': [['Analgesia', 'Fentanyl', 'Ketamine', 'NerveBlock'], ['TractionSplint', 'Splinting']], 'Keep the injured child warm': [['Warming']], 'Choose targeted imaging and plan transfer': [] },
         PA039: { 'Recognise a duct-dependent lesion presenting as shock': [], 'Compare arm and leg pulses, blood pressure and saturations': [], 'Start prostaglandin early after consultant discussion': [['Prostin']], 'Manage apnoea without stopping the prostaglandin': [['Bagging', 'RSI']], 'Treat possible sepsis at the same time': [['Antibiotics', 'Ceftriaxone', 'Gentamicin', 'Benzylpenicillin']] },
         PA040: { 'Recognise a febrile child at high risk of sepsis using the NICE NG254 criteria': [], 'Fully undress a febrile child and find a non-blanching rash': [], 'Give a broad-spectrum antibiotic within 1 hour': [['Ceftriaxone', 'Antibiotics']], 'Give a 10 mL/kg fluid bolus and reassess after each one': [['Fluids']], 'Use lactate and glucose to guide escalation': [['CheckVBG'], ['CheckGlucose']], 'Involve the consultant, paediatrics and critical care early': [] },
+        // Ward patients
+        WD001: { 'Recognise post-operative haemorrhage from a rising NEWS2': [], 'Start a major haemorrhage response on a ward': [['Blood']], 'Escalate to the operating surgeon early': [['Surgery']] },
+        WD002: { 'Use the RCUK tachycardia algorithm on a ward': [], 'Find and correct the causes of post-op AF': [['MagnesiumInfusion']], 'Know when to shock': [] },
+        WD003: { 'Recognise opioid toxicity on a ward': [], 'Titrate naloxone to breathing, not to full wakefulness': [['Naloxone', 'NaloxoneIM', 'NaloxoneIN']], 'Know that morphine accumulates in kidney failure': [] },
+        WD004: { 'Recognise post-operative PE': [], 'Risk-stratify PE (ESC)': [], 'Weigh thrombolysis against recent surgery': [] },
+        WD005: { 'Recognise a leak from day 3 to 5 after bowel surgery': [], 'Run the sepsis response on a ward': [['Antibiotics', 'Tazocin', 'Gentamicin', 'Ceftriaxone'], ['Fluids']], 'Source control is the treatment': [['Surgery']] },
+        WD006: { 'Hospital hypoglycaemia treatment (JBDS)': [['Dextrose', 'Glucagon', 'GlucagonIV']], 'Why sulfonylureas cause recurrent hypoglycaemia': [], 'Prescribing for patients who are nil by mouth': [] },
+        WD007: { 'Aspiration after stroke': [['Oxygen'], ['Antibiotics', 'Tazocin', 'Gentamicin', 'Ceftriaxone']], 'Use an existing ReSPECT plan on a ward': [], 'Communicate with a family about ceilings of care': [] },
+        WD008: { 'Pre-operative optimisation for emergency laparotomy (NELA)': [['NGTube'], ['Fluids']], 'Signs of a strangulated bowel': [], 'Escalation when a patient waits too long for theatre': [['Surgery']] },
+        WD009: { 'RCUK anaphylaxis algorithm on a ward': [['AdrenalineIM', 'AdrenalineIVSmall', 'AdrenalinePush', 'AdrenalineInfusion']], 'Allergy checking before a first dose': [], 'Refractory anaphylaxis': [] },
+        WD010: { 'UK Kidney Association hyperkalaemia treatment': [['Calcium', 'CalciumChloride'], ['InsulinDextrose']], 'Medicines that cause AKI (sick day rules)': [], 'Glucose monitoring after insulin-glucose': [['CheckGlucose', 'CheckCBG', 'CheckVBG']] },
+        WD011: { 'Post-fall assessment on a ward': [], 'NICE NG232 on anticoagulated patients': [], 'Reversal of a direct oral anticoagulant': [['Octaplex']] },
+        WD012: { 'Post-thyroidectomy haematoma (DAS / BAETS guidance)': [['Oxygen']], 'Bedside wound opening (SCOOP)': [['Surgery']], 'Difficult airway planning': [] },
     };
 })();
 
