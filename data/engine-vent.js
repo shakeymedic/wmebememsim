@@ -172,9 +172,13 @@
         if (qs > 0) spo2T = (1 - qs) * spo2T + qs * 65;
         // A tube in the oesophagus: no oxygen reaches the lungs, so the patient desaturates over a minute or two.
         if (tubeOut) spo2T = Math.min(spo2T, 70);
+        // A closed airway (laryngospasm; can't intubate, can't oxygenate): the same, whatever the oxygen setting.
+        // Laryngospasm lets a little past; nothing passes in the other until there is a front-of-neck airway.
+        var shut = hasProb(cfg, 'cico') ? 55 : hasProb(cfg, 'laryngo') ? 72 : 0;
+        if (shut) spo2T = Math.min(spo2T, shut);
         // Below 85% the fall slows (oxygen stores and a mixed venous reserve): a mask coming off a
         // hypoxic patient takes a minute or two to bottom out, not seconds.
-        var rate = tubeOut && spo2T < p.spo2 ? 0.015 : spo2T < p.spo2 && p.spo2 < 85 ? 0.02 : SPO2_RATE;
+        var rate = shut && spo2T < p.spo2 ? 0.009 : tubeOut && spo2T < p.spo2 ? 0.015 : spo2T < p.spo2 && p.spo2 < 85 ? 0.02 : SPO2_RATE;
         spo2T = Math.max(spo2T, 50);
         var spo2 = p.spo2 + (spo2T - p.spo2) * rate;
         // CO2: the trainer's curve of PaCO2 against alveolar ventilation.
@@ -191,7 +195,7 @@
         var rr = clamp(Math.round(num(ph.rr, 0)), 0, 60);
         // No gas through the circuit: nothing to measure at the mouth.
         // An embolus: blood no longer reaches ventilated lung, so far less CO2 comes out with each breath.
-        var etco2 = conn && rr > 0 && !tubeOut ? clamp((paco2 - gap) * (1 - 0.55 * f.embol), 0, 15) : 0;
+        var etco2 = conn && rr > 0 && !tubeOut && !hasProb(cfg, 'cico') ? clamp((paco2 - gap) * (1 - 0.55 * f.embol) * (hasProb(cfg, 'laryngo') ? 0.25 : 1), 0, 15) : 0;   // laryngospasm: a tiny trace
         // HR rises with hypoxia and hypercapnia; air trapping lowers BP (as in the trainer).
         // Only on an invasive ventilator: in NIV the measured AutoPEEP mostly reflects a short
         // expiration from leak and TI max, not a hyperinflated chest.

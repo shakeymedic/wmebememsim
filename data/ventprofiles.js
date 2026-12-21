@@ -52,7 +52,7 @@
     // Two more values ride with the lung adjustments but are not sliders (they are not in LUNG_ORDER): the
     // Anaesthetic Quick Sim's "already anaesthetised" start (run = 1: the anaesthetic machine starts the case
     // itself, scripts/a350/hardware.js preAnaesthetise) and the patient's weight in kg for it (wt).
-    LUNG_ADJ.run = { name: 'Case already under way', unit: '', min: 0, max: 1, step: 1, def: function () { return 0; } };
+    LUNG_ADJ.run = { name: 'Case already under way', unit: '', min: 0, max: 2, step: 1, def: function () { return 0; } };
     LUNG_ADJ.wt = { name: 'Weight', unit: 'kg', min: 1, max: 250, step: 1, def: function () { return 0; } };
     var LUNG_ORDER = ['c', 'r', 'm', 'o', 'e'];
 
@@ -89,13 +89,16 @@
         { id: 'embol', label: 'Gas or air embolism' },
         { id: 'brady', label: 'Sudden bradycardia' },
         { id: 'soda', label: 'CO2 absorber exhausted' },
-        { id: 'vapempty', label: 'Vaporiser empty' }
+        { id: 'vapempty', label: 'Vaporiser empty' },
+        // 21 Dec 2026, for the can't intubate, can't oxygenate scenario: nothing goes in by mask or supraglottic
+        // airway whatever is done; only front-of-neck access ends it.
+        { id: 'cico', label: "Airway obstructed (can't oxygenate)" }
     ];
     // The one-press events of the anaesthetic machine panel, in its order. Some are older problems
     // under the name an anaesthetist would use.
     var ANAES_EVENTS = [
         ['Patient', ['aware', 'nmb', 'laryngo', 'bronch', 'anaph', 'mh', 'embol', 'brady']],
-        ['Airway and circuit', ['disc', 'tubeout', 'endo', 'block', 'kink', 'circ']],
+        ['Airway and circuit', ['disc', 'tubeout', 'endo', 'block', 'kink', 'circ', 'cico']],
         ['Machine', ['soda', 'vapempty', 'o2fail', 'mains']]
     ];
     var ANAES_LABEL = { disc: 'Patient disconnection', tubeout: 'Tube in the oesophagus', endo: 'Endobronchial tube', block: 'Blocked tube',
@@ -104,7 +107,7 @@
     // the first-line treatment of each, so the facilitator does not have to press the event off as well.
     // Events with no single treatment (a disconnection, an embolus, the machine faults) are ended by hand.
     var ANAES_TREAT = { mh: ['Dantrolene'], aware: ['Propofol', 'Midazolam', 'Ketamine'], nmb: ['Roc', 'Sux'],
-        laryngo: ['Sux', 'Propofol'], anaph: ['AdrenalineIVSmall', 'AdrenalinePush'], brady: ['Atropine', 'Glycopyrronium'] };
+        laryngo: ['Sux', 'Propofol', 'Roc'], cico: ['FONA'], anaph: ['AdrenalineIVSmall', 'AdrenalinePush'], brady: ['Atropine', 'Glycopyrronium'] };
     // The facilitator's problem buttons, grouped as a DOPES check would find them.
     var PROBLEM_GROUPS = [
         ['Tube and circuit', ['tubeout', 'endo', 'block', 'kink', 'disc']],
@@ -128,7 +131,8 @@
         mh: 'End-tidal CO2 climbs over five minutes however hard they ventilate, heart rate rises by up to 50, temperature rises about 1 °C every four minutes and oxygen saturation drifts down. Say out loud: masseter spasm, rigidity. Press again once it is treated (agent off, dantrolene, cooling).',
         aware: 'Heart rate up about 30 and blood pressure up about 35 within a minute. Say out loud: tears, sweating, moving. Press again once anaesthesia has been deepened.',
         nmb: 'The patient starts to breathe: extra breaths, a notch in the CO2 trace, fighting the ventilator, a small rise in heart rate and blood pressure. Press again once more relaxant has been given.',
-        laryngo: 'Very high airway resistance: almost no tidal volume, high pressures, CO2 trace lost or tiny, oxygen saturation falls. Press again once it has broken (CPAP, deepening, suxamethonium).',
+        laryngo: 'Very high airway resistance: almost no tidal volume, high pressures, CO2 trace lost or tiny, oxygen saturation falls towards the low 70s over two to three minutes whatever the oxygen. Press again once it has broken (CPAP, deepening, suxamethonium).',
+        cico: 'Almost nothing goes in by face mask or supraglottic airway: no chest movement, no CO2 trace, oxygen saturation falls. A relaxant does not end it; front-of-neck access (FONA) does.',
         anaph: 'Blood pressure falls by about 45 and heart rate rises by about 40 over a minute and a half, with bronchospasm (high pressures, smaller breaths). Press again once treated (adrenaline, fluid).',
         embol: 'End-tidal CO2 falls suddenly to under half, oxygen saturation falls, blood pressure down about 35, heart rate up about 25. Press again once treated.',
         brady: 'Heart rate falls by about 45 within 15 seconds, blood pressure by about 25. Press again once the stimulus stops or atropine or glycopyrronium is given.',
@@ -211,6 +215,9 @@
         // bronchospasm of anaphylaxis raise the resistance; when the relaxant wears off the patient
         // breathes again.
         if (probs.indexOf('laryngo') !== -1) setR(Math.min(90, out.R + 60));
+        if (probs.indexOf('cico') !== -1) setR(Math.min(95, out.R + 80));
+        // ...and the patient's own efforts against a closed airway move almost nothing
+        if (probs.indexOf('laryngo') !== -1 || probs.indexOf('cico') !== -1) out.vtBase = Math.min(out.vtBase, 0.03);
         if (probs.indexOf('anaph') !== -1) setR(Math.min(60, out.R * 3));
         if (probs.indexOf('nmb') !== -1) { out.sedated = false; if (!out.effort || out.effort < 6) out.effort = 6; }
         return out;

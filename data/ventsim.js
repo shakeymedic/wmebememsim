@@ -175,6 +175,78 @@
           targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5 },
           recommended: ['Bagging'],
           problems: ['disc', 'circ', 'leakL', 'kink'] },
+        // ---- eight more (21 Dec 2026), on the anaesthetic machines only. Each was read against the handbook's
+        // guideline (June 2023 edition) before it was written; the number is in the name. The last one, the
+        // patient who does not wake, has no guideline in the handbook and says so. lung.run starts the machine
+        // with the case under way: 1 = intubated, ventilated, sevoflurane running; 2 = no tube in, manual
+        // ventilation by face mask with 100% oxygen (scripts/a350/hardware.js).
+        { id: 'an-laryngo', devices: ['a350', 'flow'], name: 'Laryngospasm after extubation (QRH 3-6)', group: 'Anaesthetic emergencies',
+          description: '26-year-old just extubated at the end of a septoplasty, a little light, with blood in the mouth. Crowing, then silent; the chest tugs in, the bag does not move and the SpO2 is falling. Call for help, jaw thrust, stop all stimulation and clear the airway under direct vision. Give CPAP with 100% oxygen by face mask without forcing gas into the stomach. If it does not break: deepen with propofol, then a neuromuscular blocker (suxamethonium, or rocuronium), and think about re-intubating. Decompress the stomach afterwards and watch for negative-pressure pulmonary oedema. Propofol or a relaxant ends the spasm.',
+          profile: 'normal', breathing: true, airway: 'none', age: 26, sex: 'Male',
+          vitals: { hr: 112, bpSys: 138, bpDia: 84, rr: 22, spO2: 91, etco2: 5.6, gcs: 6, temp: 36.5 },
+          targets: { spo2: [94, 100] },
+          lung: { run: 2 },
+          recommended: ['Manoeuvres', 'Suction', 'CPAP', 'OPA', 'NPA', 'Propofol', 'Sux', 'Roc', 'Bagging', 'RSI', 'NGTube'],
+          problems: ['laryngo', 'apnoea'], startProblems: ['laryngo'] },
+        { id: 'an-last', devices: ['a350', 'flow'], name: 'Local anaesthetic toxicity (QRH 3-10)', group: 'Anaesthetic emergencies',
+          description: '64-year-old, 60 kg, under general anaesthesia for a laparotomy, intubated and ventilated. The surgeon has just placed bilateral rectus sheath blocks with a large volume of bupivacaine. Minutes later: HR 44 with broad complexes, BP 72/40. Stop any more local anaesthetic, call for help, the arrest trolley and the lipid rescue pack. 100% oxygen, avoid a high CO2 (mild hyperventilation). Give 20% lipid emulsion: 1.5 ml/kg over 2-3 minutes, then 15 ml/kg/h; repeat the bolus at 5 and 10 minutes and double the rate if the circulation is not restored (maximum 12 ml/kg). Treat hypotension and arrhythmia conventionally. In arrest: CPR, lipid, adrenaline in small doses (1 microgram/kg or less), no vasopressin; recovery can take over an hour. Set Patient condition to Auto for a patient who worsens until lipid is given.',
+          profile: 'normal', breathing: false, airway: 'tube', age: 64, sex: 'Female',
+          vitals: { hr: 44, bpSys: 72, bpDia: 40, rr: 12, spO2: 96, etco2: 3.9, gcs: 3, temp: 36.3 },
+          targets: { spo2: [94, 100], etco2: [4.0, 5.0] },
+          lung: { run: 1 },
+          rhythm: 'Sinus Bradycardia', deterioration: { active: true, rate: 0.1, type: 'shock' }, stabilisers: ['Lipid'],
+          recommended: ['Lipid', 'CPR', 'AdrenalineIVSmall', 'Atropine', 'Glycopyrronium', 'Metaraminol', 'Ephedrine', 'Fluids', 'Midazolam', 'Lorazepam', 'Defib'],
+          problems: [] },
+        { id: 'an-bleed', devices: ['a350', 'flow'], name: 'Massive blood loss (QRH 3-2)', group: 'Anaesthetic emergencies',
+          description: '71-year-old having an open bowel resection, intubated and ventilated. The surgeon reports sudden heavy bleeding from the pelvis: suction filling fast, HR 126, BP 76/42, ETCO2 falling. Call for help and note the time. Raise the oxygen and cautiously reduce the anaesthetic. Check the cannulae, ask the surgeon to control the bleeding, and have one person call the blood bank to activate the major haemorrhage protocol. Warm the patient and the fluids and use a rapid infuser. Monitor with point-of-care tests, replace calcium and consider tranexamic acid (adult 1 g, then 1 g over 8 hours). Goals: Hb above 80 g/l, platelets above 75, fibrinogen above 1.0 g/l. Set Patient condition to Auto for a patient who worsens until blood is given.',
+          profile: 'normal', breathing: false, airway: 'tube', age: 71, sex: 'Male',
+          vitals: { hr: 126, bpSys: 76, bpDia: 42, rr: 12, spO2: 96, etco2: 3.5, gcs: 3, temp: 35.6 },
+          targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5 },
+          lung: { run: 1 },
+          deterioration: { active: true, rate: 0.12, type: 'shock' }, stabilisers: ['Blood'],
+          recommended: ['Blood', 'TXA', 'CalciumChloride', 'Calcium', 'Warming', 'Fluids', 'Metaraminol', 'ArtLine', 'CheckVBG', 'CPR'],
+          problems: [] },
+        { id: 'an-cico', devices: ['a350', 'flow'], name: "Can't intubate, can't oxygenate (QRH 3-3)", group: 'Anaesthetic emergencies',
+          description: '52-year-old with a BMI of 41, induced for an emergency laparotomy. Three attempts at intubation have failed, a supraglottic airway would not seat, and face-mask ventilation with two people and an oral airway now moves nothing. SpO2 84% and falling, no CO2 trace. Check that the best airway management is in place with 100% oxygen and keep the patient anaesthetised; one final attempt at rescue oxygenation if not already made. Declare CICO out loud, call for help, the airway rescue trolley and the arrest trolley, and give a neuromuscular blocker now. Neck fully extended, laryngeal handshake, then scalpel cricothyroidotomy: stab, twist, bougie, tube (cuffed 6 mm). A vertical incision and blunt dissection if the membrane cannot be felt. Only front-of-neck access (FONA) ends the obstruction.',
+          profile: 'normal', breathing: false, airway: 'none', age: 52, sex: 'Male',
+          vitals: { hr: 118, bpSys: 152, bpDia: 92, rr: 0, spO2: 84, etco2: 0, gcs: 3, temp: 36.6 },
+          targets: { spo2: [90, 100] },
+          lung: { run: 2 },
+          recommended: ['Bagging', 'Manoeuvres', 'OPA', 'NPA', 'Roc', 'Sux', 'Propofol', 'CICO', 'FONA', 'TubeConfirm', 'CPR', 'AdrenalineIV'],
+          problems: ['cico'], startProblems: ['cico'] },
+        { id: 'an-embol', devices: ['a350', 'flow'], name: 'Gas embolism at laparoscopy (QRH 3-5)', group: 'Anaesthetic emergencies',
+          description: '38-year-old for a laparoscopic cholecystectomy, intubated and ventilated. As the abdomen is insufflated the ETCO2 falls suddenly, the SpO2 drops, BP 78/44 and HR 124. Call for help, note the time and send for the arrest trolley. Stop the trigger: ask the surgeon to stop and release the gas. 100% oxygen (and no nitrous oxide), ventilate adequately. Start CPR at once if indicated: it can break up a large embolus. Give IV crystalloid fast (500-1000 ml); inotropes may be needed. For gas: flood the wound, lower the surgical field below the heart, left lateral position if possible, aspirate a central line if one is in. Think of the other causes: pneumothorax, anaphylaxis, bleeding, bronchospasm. The facilitator ends the embolus when it has been managed.',
+          profile: 'normal', breathing: false, airway: 'tube', age: 38, sex: 'Female',
+          vitals: { hr: 84, bpSys: 116, bpDia: 68, rr: 12, spO2: 98, etco2: 4.8, gcs: 3, temp: 36.5 },
+          targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5 },
+          lung: { run: 1 },
+          recommended: ['Fluids', 'CPR', 'Metaraminol', 'Ephedrine', 'AdrenalineIVSmall', 'Noradrenaline', 'AdrenalineIV', 'CVC', 'ArtLine', 'CheckVBG'],
+          problems: ['embol', 'ptx', 'anaph'], startProblems: ['embol'] },
+        { id: 'an-highblock', devices: ['a350', 'flow'], name: 'High spinal block (QRH 3-11)', group: 'Anaesthetic emergencies',
+          description: '68-year-old awake under a spinal anaesthetic for a knee replacement, given ten minutes ago. Now nauseated, with tingling and weak hands, a quiet voice and shallow breathing: HR 42, BP 66/38. Reassure the patient, who may be fully aware, and call for help. 100% oxygen by the face mask; chin lift or jaw thrust may be enough, otherwise a supraglottic airway or intubation with a reduced dose of induction drug. Fast IV fluid and raise the legs (no head-down tilt). Atropine 0.6-1.2 mg or glycopyrronium 0.2-0.4 mg for the bradycardia; metaraminol 1-2 mg, phenylephrine 50-100 micrograms or ephedrine 6-12 mg, repeated, for the pressure. The facilitator can stop the breathing as the block rises. Set Patient condition to Auto to make it worse until a vasopressor or an anticholinergic is given.',
+          profile: 'normal', breathing: true, airway: 'none', age: 68, sex: 'Female',
+          vitals: { hr: 42, bpSys: 66, bpDia: 38, rr: 10, spO2: 93, etco2: 5.8, gcs: 14, temp: 36.2 },
+          targets: { spo2: [94, 100] },
+          lung: { run: 2 },
+          rhythm: 'Sinus Bradycardia', deterioration: { active: true, rate: 0.08, type: 'shock' }, stabilisers: ['Metaraminol', 'Ephedrine', 'Atropine', 'Glycopyrronium'],
+          recommended: ['Atropine', 'Glycopyrronium', 'Metaraminol', 'Ephedrine', 'Fluids', 'Manoeuvres', 'Bagging', 'Propofol', 'RSI', 'CPR'],
+          problems: ['apnoea'] },
+        { id: 'an-aware', devices: ['a350', 'flow'], name: 'Light anaesthesia: hypertension and tachycardia (QRH 2-5, 2-7)', group: 'Anaesthetic emergencies',
+          description: '45-year-old having a laparoscopic hysterectomy, intubated, paralysed and ventilated with sevoflurane. Over a minute the heart rate and blood pressure climb; there are tears and sweating. The vaporiser has run empty. Recheck the pressure, increase the anaesthetic and ask the surgeon to stop. Then work through oxygen delivery, airway, breathing and circulation before settling on depth: look at the end-tidal agent and xMAC, the vaporiser setting and its filling level. Deepen with an intravenous drug while the vaporiser is refilled (propofol 1 mg/kg; alfentanil 10 micrograms/kg can be diagnostic). Propofol, midazolam or ketamine ends the awareness event; the facilitator refills the vaporiser by pressing Vaporiser empty again. Talk about what to tell the patient afterwards.',
+          profile: 'normal', breathing: false, airway: 'tube', age: 45, sex: 'Female',
+          vitals: { hr: 74, bpSys: 118, bpDia: 70, rr: 12, spO2: 99, etco2: 4.8, gcs: 3, temp: 36.5 },
+          targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5 },
+          lung: { run: 1 },
+          recommended: ['Propofol', 'Alfentanil', 'Fentanyl', 'Midazolam', 'Ketamine', 'Roc', 'Labetalol'],
+          problems: ['aware', 'vapempty', 'nmb', 'cough'], startProblems: ['aware', 'vapempty'] },
+        { id: 'an-wake', devices: ['a350', 'flow'], name: 'Not waking or breathing at the end of the case', group: 'Anaesthetic emergencies',
+          description: '74-year-old, 58 kg, at the end of a two-hour laparotomy, intubated and ventilated with sevoflurane. No handbook guideline covers this one; it is the simulator\'s own teaching scenario. Turn the vapour off and wash it out with a high fresh-gas flow and oxygen. The end-tidal agent falls, but the patient neither breathes nor wakes. Keep ventilating and work through the causes in order: residual neuromuscular blockade (nerve stimulator; reverse it), opioid (pinpoint pupils; naloxone in small doses), a low or high CO2, hypothermia (35.2 degrees here: warm), blood glucose, remaining agent or other sedatives, and then a neurological cause. The facilitator switches the breathing on (Ventilator section) once the cause the team is working on has been treated.',
+          profile: 'normal', breathing: false, airway: 'tube', age: 74, sex: 'Female',
+          vitals: { hr: 62, bpSys: 104, bpDia: 58, rr: 12, spO2: 98, etco2: 4.4, gcs: 3, temp: 35.2 },
+          targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5 },
+          lung: { run: 1 },
+          recommended: ['Sugammadex', 'Naloxone', 'Warming', 'CheckGlucose', 'CheckVBG', 'Flumazenil', 'Suction', 'Antiemetic'],
+          problems: ['apnoea', 'cough', 'nmb'] },
         // ---- the Anaesthetic Quick Sim: no story. The patient is already anaesthetised, intubated and on the
         // ventilator with sevoflurane running (lung.run: the machine starts the case itself), and stable. The
         // facilitator sets the patient before starting (buildScenario opts.patient) and then changes what they
@@ -336,7 +408,7 @@
             stats.push('Ventilation first started at ' + clock(t(starts[0])) + (how ? ' in ' + how[1] : ''));
             if (leak.length && flow.length && t(leak[0]) <= t(starts[0]) && t(flow[0]) <= t(starts[0])) good.push('Pre-use check done before connecting: ' + checkNames);
             else improve.push('The ' + checkNames + ' were not both passed before ventilation started' + (a350 ? ' (Standby > Tests...)' : ' (System > Tests & calib)'));
-        } else if (vs && !vs.quick) {
+        } else if (vs && !vs.quick && !(vs.lung && vs.lung.run)) {
             improve.push('The ventilator was never started by the candidate');
         }
         if (limits.length) good.push('Alarm limits reviewed (' + limits.length + ' change' + (limits.length === 1 ? '' : 's') + ')');

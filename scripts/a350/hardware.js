@@ -212,6 +212,7 @@ function machineCommand(type, key, val) {
    machine is then switched on, checked, ventilating and delivering sevoflurane when the candidate first sees it,
    with the gases settled as they would be some minutes into a case. Done once (V.pre is kept with the settings),
    and only on a machine that is still switched off. lung.wt is the patient's weight in kg, when one was given.
+   run = 2 is the same for a patient with no tube in: see preManual below.
    The start values are the simulator's own: 7 ml/kg (of the weight given, 350 to 600 ml), 12 breaths a minute,
    PEEP 5, 50% oxygen in air, 2 l/min of fresh gas and about 1 MAC of sevoflurane for the patient's age. */
 let PRE_QUIET = false;
@@ -225,8 +226,9 @@ function preSettings(wt) {
 }
 function preAnaesthetise(config) {
   const L = (config && config.lung) || {};
-  if (L.run !== 1 || V.pre || V.power) return;
+  if ((L.run !== 1 && L.run !== 2) || V.pre || V.power) return;
   V.pre = true;
+  if (L.run === 2) { preManual(); return; }
   const wt = Number(L.wt) > 0 ? Number(L.wt) : null;
   PRE_QUIET = true;
   try {
@@ -247,6 +249,22 @@ function preAnaesthetise(config) {
     V.audioPause = 0;
   } finally { PRE_QUIET = false; }
   logEvent('Case already under way: ventilating (' + modeLabel() + ') with sevoflurane', 'info');
+  renderAll();
+}
+/* run = 2: a patient with no tube in (just extubated, awake under a spinal, or a failed intubation). The machine is
+   on and checked, in manual ventilation with the face mask, 100% oxygen at a high flow and no vapour. */
+function preManual() {
+  PRE_QUIET = true;
+  try {
+    V.power = true; V.selftest = 0; V.standby = true; V.tests = {sys:'ok', leak:'ok'};
+    V.set.o2 = 100; V.set.carrier = 0; V.set.fgf = 8; V.vap = 0; V.apl = 0;   /* the valve fully open: no pressure held */
+    if (V.set.agent !== undefined) V.set.agent = 0;
+    const prev = V.mode; V.mode = 'MAN'; D = null; if (prev !== 'MAN') modeEntered(prev);
+    startVentilation();
+    for (let t = 0; t < 60; t += 0.05) advance(0.05);
+    V.audioPause = 0;
+  } finally { PRE_QUIET = false; }
+  logEvent('Case already under way: manual ventilation by face mask with 100% oxygen', 'info');
   renderAll();
 }
 /* called after each snapshot from the session, once the machine has been set up or restored (make-a350.mjs) */

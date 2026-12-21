@@ -625,7 +625,11 @@
                         vent: { profile: window.VENT_PROFILES.profiles[action.payload.ventSim.profile] ? action.payload.ventSim.profile : 'normal',
                             breathing: action.payload.ventSim.breathing === true || action.payload.ventSim.breathing === false ? action.payload.ventSim.breathing : null,
                             lung: ventSimLung(action.payload.ventSim.lung), probs: window.VENT_PROFILES.probList(action.payload.ventSim.startProblems || []), assess: action.payload.ventSim.mode === 'assessment',
-                            model: window.VENT_PROFILES.modelOf(action.payload.ventSim.device) },
+                            model: window.VENT_PROFILES.modelOf(action.payload.ventSim.device),
+                            // A case that starts under way with no tube in (lung.run = 2: just extubated, a failed
+                            // intubation) is on the face mask even though the patient is unconscious; without this an
+                            // unconscious patient is assumed to have a tube. A tube placed later takes over (engine.js).
+                            ...(action.payload.ventSim.airway === 'none' && Number((action.payload.ventSim.lung || {}).run) === 2 ? { airway: 'mask' } : {}) },
                         ventPanelOpen: true
                     } : {}),
                     // Always a FRESH Set: initialCoreState holds one shared instance, so spreading it
