@@ -143,6 +143,25 @@
           "deteriorationMode": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l1": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l2": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l3": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l4": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l5": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l6": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$tooDeep": { ".validate": false } } } } } } } },
           "potassium": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l1": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l2": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l3": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l4": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l5": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l6": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$tooDeep": { ".validate": false } } } } } } } },
           "pocReadings": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l1": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l2": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l3": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l4": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l5": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l6": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$tooDeep": { ".validate": false } } } } } } } },
+          // The anaesthetic monitor (data/anaes.js): false when off, else its settings, the gas now (g),
+          // the facilitator's typed values (ov), alarm limits (lim) and the lungs the loops are drawn from (m).
+          "anaes": {
+            ".validate": "!newData.isString() || newData.val().length <= 8",
+            "on": { ".validate": "newData.isBoolean()" },
+            "src": { ".validate": "newData.isString() && newData.val().length <= 8" },
+            "agent": { ".validate": "newData.isString() && newData.val().length <= 4" },
+            "vap": { ".validate": "newData.isNumber()" }, "fgf": { ".validate": "newData.isNumber()" }, "fgo2": { ".validate": "newData.isNumber()" }, "age": { ".validate": "newData.isNumber()" },
+            "carrier": { ".validate": "newData.isString() && newData.val().length <= 4" },
+            "conn": { ".validate": "newData.isBoolean()" },
+            "meas": { ".validate": "newData.isBoolean()" },
+            "lung": { ".validate": "newData.isString() && newData.val().length <= 16" },
+            "vent": { "mode": { ".validate": "newData.isString() && newData.val().length <= 6" }, "vt": { ".validate": "newData.isNumber()" }, "peep": { ".validate": "newData.isNumber()" }, "ie": { ".validate": "newData.isNumber()" }, "pinsp": { ".validate": "newData.isNumber()" }, "$other": { ".validate": false } },
+            "g": { "$gas": { ".validate": "newData.isNumber()" } },
+            "ov": { "$gas": { ".validate": "newData.isNumber()" } },
+            "lim": { "$limit": { ".validate": "newData.isNumber()" } },
+            "m": { "mode": { ".validate": "newData.isString() && newData.val().length <= 6" }, "on": { ".validate": "newData.isBoolean()" }, "$measure": { ".validate": "newData.isNumber()" } },
+            "$other": { ".validate": false }
+          },
           "updatedAt": { ".validate": "newData.isNumber()" },
           "$other": { ".validate": false }
         },

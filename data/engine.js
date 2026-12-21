@@ -1343,6 +1343,25 @@
                 dispatch({ type: 'RELEASE_MANUAL_HOLD', payload: ['rr'] });
             }
         }, [isMonitorMode, state.ventMirror]);
+        // THE ANAESTHETIC MONITOR'S GAS (data/anaes.js). The controller is the only place the gas
+        // moves: every 2 s it steps the facilitator-set model, or copies a linked anaesthetic
+        // machine's readings, and the result reaches the patient screens in the sync payload. It runs
+        // whether or not the scenario clock does, so pre-oxygenation can be practised before START.
+        const anaesOn = !!(state.anaes && state.anaes.on);
+        useEffect(() => {
+            if (isMonitorMode || !anaesOn) return;
+            let last = Date.now();
+            const tick = () => {
+                const cur = stateRef.current, now = Date.now();
+                const dt = Math.min(30, (now - last) / 1000); last = now;
+                const w = Number(cur.scenario?.wetflag?.weight);
+                dispatch({ type: 'ANAES_TICK', payload: { dt, now, rr: Number(cur.vitals?.rr) || 0,
+                    weight: Number.isFinite(w) && w > 0 ? w : 70, age: cur.scenario?.patientAge ?? 40 } });
+            };
+            tick();
+            const id = setInterval(tick, 2000);
+            return () => clearInterval(id);
+        }, [isMonitorMode, anaesOn]);
         const manualUpdateVital = (key, value) => manualUpdateVitals({ [key]: value });
         
         // =====================================================================================
@@ -2153,6 +2172,12 @@
         // Defib Sim controller
         goToDefibStep,
         setMetronome: (on) => { dispatch({ type: 'SET_METRONOME', payload: !!on }); addLogEntry(`CPR metronome ${on ? 'ON' : 'OFF'} (on the defib)`, 'system'); },
+        // The anaesthetic monitor (data/anaes.js). patch = null switches it off; logMsg is what the
+        // facilitator did, in words, for the event log and debrief.
+        setAnaes: (patch, logMsg) => {
+            dispatch({ type: 'SET_ANAES', payload: patch });
+            if (logMsg) addLogEntry(logMsg, 'system');
+        },
         setNoise: (patch) => {
             dispatch({ type: 'SET_NOISE', payload: patch });
             const names = { interference: 'mains interference', movement: 'movement artefact', leadoff: 'lead off', tremor: 'shivering / tremor' };

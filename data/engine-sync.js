@@ -146,6 +146,17 @@
             if (!VE) return { profile: 'normal', breathing: null, airway: 'tube' };
             return { ...VE.configFor(cur), airway: VE.airwayCode(cur) };
         };
+        // The anaesthetic monitor's share of the payload: its settings, the gas now (g), the lungs the
+        // loops are drawn from (m), whether the gas module sees breaths (meas) and the patient's age for MAC.
+        const anaesPayloadFor = (cur) => {
+            const a = cur.anaes;
+            if (!a || !a.on || !window.ANAES) return false;
+            const out = { on: true, src: a.src, agent: a.agent, vap: a.vap, fgf: a.fgf, fgo2: a.fgo2, carrier: a.carrier, conn: !!a.conn,
+                vent: { ...a.vent }, lung: a.lung, lim: { ...a.lim }, g: { ...a.g }, meas: !!a.meas, age: Number(a.age) || 40 };
+            if (a.ov && Object.keys(a.ov).length) out.ov = { ...a.ov };
+            if (a.m) { out.m = {}; Object.keys(a.m).forEach(k => { const v = a.m[k]; out.m[k] = typeof v === 'number' ? Math.round(v * 100) / 100 : v; }); }
+            return out;
+        };
         const DEVICE_WHERE = { 'standalone-defib': 'standalone defib', 'monitor-defib': 'monitor defib', 'monitor-vent': 'ventilator on the monitor', 'standalone-vent': 'ventilator tablet' };
         const nibpCuffOn = (cur) => !!((cur.scenario && cur.scenario.defibSim) || getSensors(cur).nibp);
         const buildDefibSyncPayload = () => {
@@ -318,6 +329,8 @@
                     // facilitator's choice, else one picked from the scenario).
                     ventPanelOpen: !!cur.ventPanelOpen,
                     vent: ventConfigFor(cur),
+                    // The anaesthetic monitor (data/anaes.js): false, not null, when off, so the database clears it.
+                    anaes: anaesPayloadFor(cur),
                     // The defib tablet's pulse-check result (Education) and pacing capture state.
                     pacing: { electrical: !!(cur.pacing && cur.pacing.electrical), mechanical: !!(cur.pacing && cur.pacing.mechanical) },
                     defibView: defibViewFor(cur),
@@ -418,7 +431,7 @@
             state.isRunning, state.isMuted, state.volume, state.activeLoops, state.isParalysed,
             state.activeDrugs, state.deteriorationMode,
             state.defibPanelOpen, state.defib, state.pacing, state.metronomeOn,
-            state.ventPanelOpen, state.vent, state.screenFront, state.sidePicture, state.wetflagCard
+            state.ventPanelOpen, state.vent, state.screenFront, state.sidePicture, state.wetflagCard, state.anaes
         ]);
 
         useEffect(() => {
@@ -750,6 +763,7 @@
                         defib: cur.defib, lastConversion: cur.lastConversion, defibSettings: cur.defibSettings,
                         arrest: cur.arrest, defibStep: cur.defibStep,
                         vent: cur.vent || null,
+                        anaes: cur.anaes || null,
                         // What the room monitor shows and sounds like: without these, a resumed session
                         // took the ventilator and defib off the monitor and reset the capnography shape.
                         ventPanelOpen: !!cur.ventPanelOpen, defibPanelOpen: !!cur.defibPanelOpen,

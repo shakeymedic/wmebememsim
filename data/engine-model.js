@@ -139,6 +139,9 @@
         // WETFLAG card chosen by the facilitator for any scenario (age + weight), shown when showWetflag is on.
         wetflagCard: null,
         vent: null,
+        // The anaesthetic monitor (data/anaes.js): gases, MAC and spirometry on the patient monitor,
+        // set from the controller's Anaesthesia panel or read from a linked anaesthetic machine. null = off.
+        anaes: null,
         // The facilitator's switch: true = a ventilating transport ventilator drives SpO2, RR and ETCO2
         // (and nudges HR and BP); false = the facilitator sets the obs by hand.
         ventLink: true,
