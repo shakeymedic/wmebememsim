@@ -311,6 +311,20 @@
                     <BigRow label={`${agent[1]} dial`} shown={vap.toFixed(1)} value={vap} unit="%" onStep={(d) => send('vapstep', null, d)} onSet={(v) => send('vap', null, v)}
                             presets={agent[2].map(v => [v, v === 0 ? 'Off' : String(v)])} />
                 </Group>
+                {VP.modelOf(m.model) === 'flow' && (
+                    <Group title="Automatic gas control" testid="mc-agc" hint={num('sco', 0) !== 1 ? 'Needs a passed System checkout' : num('agc', 0) === 1 ? (manual ? 'On, waiting for automatic ventilation' : 'On') : 'Off: the gas is set by hand'}>
+                        <BigSeg label="Gas delivery" disabled={!on || num('sco', 0) !== 1} value={num('agc', 0) === 1} onChange={(v) => send('agc', null, v ? 1 : 0)} options={[[false, 'Manual gas control'], [true, 'Automatic (AGC)']]} />
+                        <BigRow label={`Target end-tidal ${agent[1].toLowerCase()}`} shown={num('tet', -1) < 0 ? 'Off' : num('tet', 0).toFixed(1)} value={num('tet', -1)} unit="%" disabled={!on}
+                                onStep={(d) => { const t = num('tet', -1), lo = agent[0] === 'des' ? 1 : 0.3; send('agcset', 'tet', d > 0 ? (t < 0 ? 0 : t === 0 ? lo : Math.min(num('tetmax', 4), Math.round((t + 0.1) * 10) / 10)) : (t <= 0 ? -1 : t <= lo ? 0 : Math.round((t - 0.1) * 10) / 10)); }}
+                                onSet={(v) => send('agcset', 'tet', v)}
+                                presets={(agent[0] === 'des' ? [-1, 3, 5, 6, 7] : agent[0] === 'iso' ? [-1, 0.6, 0.9, 1.2, 1.5] : [-1, 1, 1.5, 2, 2.5]).map(v => [v, v < 0 ? 'Off' : String(v)])} />
+                        <BigRow label="Target inspired oxygen" shown={num('tfio2', 40) > 80 ? 'Max' : String(num('tfio2', 40))} value={num('tfio2', 40)} unit="%" disabled={!on}
+                                onStep={(d) => send('agcset', 'tfio2', Math.max(30, Math.min(81, num('tfio2', 40) > 80 ? (d > 0 ? 100 : 80) : num('tfio2', 40) + d)))} onSet={(v) => send('agcset', 'tfio2', v)}
+                                presets={[[30, '30'], [40, '40'], [50, '50'], [80, '80']]} />
+                        <BigRow label="Speed" shown={num('spd', 4) >= 9 ? 'Max' : String(num('spd', 4))} value={num('spd', 4)} unit="1 to 8, max" disabled={!on}
+                                onStep={(d) => send('agcset', 'speed', Math.max(1, Math.min(9, num('spd', 4) + d)))} onSet={null} />
+                    </Group>
+                )}
                 <Group title="Bag, valve and Y-piece" testid="mc-bag" hint={manual ? null : 'The bag works in Man/Spon'}>
                     <BigRow label="APL valve" shown={apl > 0 ? String(apl) : 'Spont'} value={apl} unit="cmH2O" onStep={(d) => send('aplstep', null, d)} onSet={null} />
                     <div className="flex flex-wrap gap-1 justify-end pr-14" role="group" aria-label="APL valve quick values">

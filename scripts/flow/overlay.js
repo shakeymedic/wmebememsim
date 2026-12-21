@@ -1,35 +1,85 @@
 /* ======================= the second anaesthetic machine (model 'flow') =======================
-   Laid over the first machine's code by scripts/make-flow.mjs. [UM] is the manufacturer's user's manual, version
-   4.2 (pages 1 to 100 were available); [SG] is the family's short guide (MX-8935, 2023). Anything not marked with
-   one of them is the simulator's own choice. */
+   Laid over the first machine's code by scripts/make-flow.mjs: this file (names, ranges, how the settings depend
+   on each other, automatic gas control, the recruitment manoeuvre, the keys), then screen.js (what is drawn) and
+   draw.js (the curves).
+   Sources: [UM] the manufacturer's user's manual, version 4.2 (pages 1 to 100 only were available); [SG] the
+   family's short guide (MX-8935, 2023); [RM] the manufacturer's step-by-step recruitment guide (2018), whose
+   screen pictures show the layout, the pads and their ranges; [AGC] screen pictures in an installation report on
+   automatic gas control. Anything not marked with one of them is the simulator's own choice. Nothing is copied
+   from the manufacturer: the screen is redrawn here. */
 
-/* ---------- names, ranges and the two extra pads ---------- */
-/* [UM] pp. 96-100: tidal volume 100 to 2000 mL (adult), respiratory rate 4 to 100, PEEP 0 to 50, PC and PS above
-   PEEP, T pause 0 to 30%, insp. cycle off 1 to 70%. Steps, the Ti range, the trigger, T insp. rise in seconds and
-   the fresh gas flow range are the simulator's (the first machine's). Start values are not in the pages available:
-   the first machine's are kept, with PC above PEEP 12. */
-Object.assign(CTRL.vt, {label:'Tidal volume', min:100, max:2000});
-Object.assign(CTRL.rate, {label:'Resp. rate', min:4, max:100});
-Object.assign(CTRL.ti, {label:'Ti'});
+/* ---------- names, units and ranges ---------- */
+/* [RM] pads: PEEP 0 to 50 cmH2O, Resp. rate 4 to 100 b/min, Tidal volume 100 to 2000 ml (20 to 350 infant),
+   PC above PEEP 0 to 120, I:E 1:10.0 to 4.0:1, T insp. rise 0 to 20 %, Trigg. Pressure -20 to 0, Fresh gas flow
+   0.3 to 20.0 l/min, O2 conc. 21 to 100 %, agent OFF, 0 and up to the vaporiser's maximum. [UM] pp. 96-100:
+   T pause 0 to 30 %, insp. cycle off 1 to 70 %, backup rate. Step sizes and start values are the simulator's. */
+Object.assign(CTRL.vt, {label:'Tidal volume', unit:'ml', min:100, max:2000, step:v => v >= 100 ? 10 : 5});
+Object.assign(CTRL.rate, {label:'Resp. rate', unit:'b/min', min:4, max:100});
 Object.assign(CTRL.peep, {label:'PEEP', min:0, max:50, tip:'The pressure kept in the lungs at the end of breathing out.'}); delete CTRL.peep.off0;
-Object.assign(CTRL.ps, {label:'PS above PEEP', tip:'Pressure support above PEEP for the breaths the patient triggers. Off means no support.'});
-Object.assign(CTRL.ets, {label:'Insp. cycle off', min:5, max:70});
-Object.assign(CTRL.pramp, {label:'T insp. rise'});
-Object.assign(CTRL.pause, {label:'T pause', max:30});
-Object.assign(CTRL.rrmin, {label:'Backup RR', tip:'Pressure Support with backup: if the patient breathes more slowly than this, the machine gives pressure-controlled breaths at this rate.'});
+Object.assign(CTRL.ps, {label:'PS above PEEP', min:0, max:120, tip:'Pressure support above PEEP for the breaths the patient triggers.'}); delete CTRL.ps.off0;
+Object.assign(CTRL.ets, {label:'Insp. cycle off', min:1, max:70, step:1, tip:'A supported breath ends when the inspiratory flow has fallen to this percentage of its peak.'});
+Object.assign(CTRL.rrmin, {label:'Backup RR', unit:'b/min', min:4, max:60, tip:'Pressure Support with backup: if the patient breathes more slowly than this, the machine gives pressure-controlled breaths at this rate. Off means no backup.'});
 Object.assign(CTRL.o2, {label:'O2 conc.', tip:'The oxygen concentration of the fresh gas. With O2/N2O it cannot be set below 28%.'});
-Object.assign(CTRL.fgf, {label:'Fresh gas flow'});
-Object.assign(CTRL.carrier, {label:'Gas mix', names:['O2/Air', 'O2/N2O'], tip:'The gas mixture of the fresh gas: oxygen with air, or oxygen with nitrous oxide (N2O).'});
-CTRL.pcab = {label:'PC above PEEP', unit:'cmH2O', min:1, max:80, step:1, tip:'The pressure each pressure-controlled breath adds on top of PEEP. The volume it gives depends on the lungs, so watch the tidal volume.'};
-/* [UM] p. 81: isoflurane 0.3 to 5%, sevoflurane 0.3 to 8%, desflurane 1.0 to 18%, and Off */
-CTRL.agent = {label:'Agent', unit:'%', min:0.3, max:8, step:0.1, dp:1, off0:true, tip:'The agent concentration the electronic vaporiser adds to the fresh gas. How fast it reaches the patient depends on the fresh gas flow: watch the end-tidal value and MAC.'};
-FG.length = 0; FG.push('carrier', 'fgf', 'o2', 'agent');   /* the gas pads, in the manual's order ([UM] p. 79) */
-DEFAULT_SET.pcab = 12; DEFAULT_SET.agent = 0;
-SAVE_KEYS.push('autoMode');
+Object.assign(CTRL.fgf, {label:'Fresh gas flow', unit:'l/min', min:0.3, max:20, dp:1, step:v => v >= 2 ? 0.5 : 0.1, tip:'The total fresh gas flow into the breathing system. At low flows the patient rebreathes their own gas, so the inspired oxygen and agent change slowly.'}); delete CTRL.fgf.off0;
+Object.assign(CTRL.carrier, {label:'Gas mix', names:['O2/AIR', 'O2/N2O'], tip:'The gas mixture of the fresh gas: oxygen with air, or oxygen with nitrous oxide (N2O).'});
+Object.assign(CTRL.age, {min:1, max:120, tip:"The patient's age, used for the MAC values."});
+Object.assign(CTRL.height, {min:50, max:250});
+CTRL.weight = {label:'Weight', unit:'kg', min:3, max:300, step:1, tip:"The patient's weight."};
+CTRL.pcab = {label:'PC above PEEP', unit:'cmH2O', min:0, max:120, step:1, tip:'The pressure each pressure-controlled breath adds on top of PEEP. The volume it gives depends on the lungs, so watch the tidal volume.'};
+/* 1:10.0 to 1:1.1 in steps of 0.1, then 1.0:1 to 4.0:1 ([RM] pad) */
+const IE_F = []; for (let x = 100; x >= 11; x--) IE_F.push(10 / x); for (let x = 10; x <= 40; x++) IE_F.push(x / 10);
+const ieSnap = r => IE_F.reduce((b, x) => Math.abs(x - r) < Math.abs(b - r) ? x : b, IE_F[0]);
+CTRL.fie = {label:'I:E', unit:'', list:IE_F, tip:'The ratio of the time breathing in to the time breathing out. With the respiratory rate it sets the inspiratory time, shown at the top of the window.'};
+CTRL.frise = {label:'T insp. rise', unit:'%', min:0, max:20, step:1, tip:'How quickly the pressure or flow rises at the start of each breath, as a percentage of the breath cycle.'};
+CTRL.fpause = {label:'T pause', unit:'%', min:0, max:30, step:1, tip:'The part of each volume-controlled breath cycle held as a pause with no flow, so the plateau pressure can be read.'};
+CTRL.ftrig = {label:'Trigg. Pressure', unit:'cmH2O', min:-20, max:-1, step:1, tip:'How far the patient has to pull the airway pressure below PEEP to trigger a breath. Nearer 0 is more sensitive.'};
+/* the agent pad: OFF, 0 and then the vaporiser's range ([UM] p. 81: isoflurane 0.3 to 5%, sevoflurane 0.3 to 8%,
+   desflurane 1.0 to 18%). OFF is -1 here. */
+CTRL.agent = {label:'Agent', unit:'%', min:0.3, max:8, step:0.1, dp:1, tip:'The agent concentration the electronic vaporiser adds to the fresh gas. How fast it reaches the patient depends on the fresh gas flow: watch the end-tidal value and MAC.'};
+/* automatic gas control ([SG] pp. 20-33): Target FiO2 30 to 80 % and MAX, start value 40; Target EtAA OFF, 0 and
+   0.3 % up to 2.0 MAC for the patient's age; Speed 1 to 8 and MAX; Min FGF; Max FiAA. The Min FGF range and both
+   start values of the additional settings are the simulator's. */
+CTRL.tfio2 = {label:'Target FiO2', unit:'%', min:30, max:80, step:1, tip:'Automatic gas control keeps the inspired oxygen at this value by adjusting the fresh gas. MAX gives 100% oxygen in the fresh gas.'};
+CTRL.tet = {label:'Target Et', unit:'%', min:0.3, max:4, step:0.1, dp:1, tip:'Automatic gas control brings the end-tidal agent to this value and holds it there. 0 washes the agent out at the set speed; OFF stops delivery and lets it fall by itself.'};
+CTRL.speed = {label:'Speed', unit:'', min:1, max:9, step:1, tip:'How fast automatic gas control moves the end-tidal agent to its target: 1 is slowest and uses least agent, 8 is fast, MAX raises the fresh gas flow to the minute volume so nothing is rebreathed.'};
+CTRL.minfgf = {label:'Min FGF', unit:'l/min', min:0.3, max:2, step:0.1, dp:1, tip:'The lowest fresh gas flow automatic gas control may use.'};
+CTRL.maxfiaa = {label:'Max FiAA', unit:'%', min:1, max:18, step:0.5, dp:1, tip:'The highest inspired agent concentration automatic gas control may deliver.'};
+/* the recruitment manoeuvre's settings ([RM] p. 8: EIP up to 40, PEEP up to 20, PEEP after 10, time at target 18 s) */
+CTRL.rmeip = {label:'Max EIP', unit:'cmH2O', min:20, max:60, step:1, tip:'The highest end-inspiratory pressure the manoeuvre steps up to.'};
+CTRL.rmpeep = {label:'Max PEEP', unit:'cmH2O', min:5, max:35, step:1, tip:'The highest PEEP the manoeuvre steps up to.'};
+CTRL.rmafter = {label:'PEEP after RM', unit:'cmH2O', min:0, max:30, step:1, tip:'The PEEP set when the manoeuvre has finished, to keep the lungs open.'};
+CTRL.rmhold = {label:'Time at target', unit:'s', min:5, max:60, step:1, tip:'How long the highest pressures are held.'};
+FG.length = 0; FG.push('carrier', 'fgf', 'o2', 'agent');   /* the gas pads, left to right ([RM]) */
+Object.assign(DEFAULT_SET, {peep:5, rate:12, vt:500, ps:10, ets:30, rrmin:10, fgf:6, o2:50, pcab:12, agent:-1, fie:0.5, frise:5, fpause:10, ftrig:-3, weight:75, age:40, height:175,
+  tfio2:40, tet:-1, speed:4, minfgf:0.5, maxfiaa:8, rmeip:40, rmpeep:20, rmafter:10, rmhold:18});
+DEFAULT_LIM.phigh = 40; DEFAULT_LIM.o2low = 21; DEFAULT_LIM.etco2low = 4.0; DEFAULT_LIM.etco2high = 6.5; DEFAULT_LIM.mvhigh = 20; DEFAULT_LIM.mvlow = 2;
+SAVE_KEYS.push('autoMode', 'agc', 'cat', 'ftab', 'mpage', 'slots', 'wshow');
+Object.assign(V, {autoMode:'PCV+', agc:false, cat:'adult', ftab:'wave', mpage:1, slots:['sev', 'des'], wshow:{vol:true, co2:true, overlay:false}, timer:{on:false, t:0}});
 TEST_NAME.sys = 'System checkout'; TEST_NAME.leak = 'Leakage test';
-Object.keys(ALARMS).forEach(k => { ALARMS[k].t = ALARMS[k].t.replace(/xMAC/g, 'MAC'); if (HELP[k]) HELP[k] = HELP[k].replace(/xMAC/g, 'MAC').replace(/vaporiser dial/g, 'agent concentration'); });
-/* the automatic modes that can be chosen ([UM] p. 87 and the tables on pp. 96-100) */
-const AUTO_MODES = ['SCMV', 'PCV+', 'APVcmv', 'SPONT', 'SIMV', 'PSIMV+'];
+/* The alarm texts. [SG] p. 18 names one of them ("FiO2: Low"); the others are worded here in the same pattern
+   and are the simulator's wording, not the manufacturer's list. */
+Object.assign(ALARMS.phigh, {t:'Airway pressure: High'}); Object.assign(ALARMS.pcont, {t:'Airway pressure: Continuously high'});
+Object.assign(ALARMS.plow, {t:'Airway pressure: Low'}); Object.assign(ALARMS.plimit, {t:'Tidal volume: Not delivered'});
+Object.assign(ALARMS.apnea, {t:'Apnea'}); Object.assign(ALARMS.apnea2, {t:'Apnea'}); Object.assign(ALARMS.apvent, {t:'Backup ventilation active'});
+Object.assign(ALARMS.mvlow, {t:'Exp. minute volume: Low'}); Object.assign(ALARMS.mvhigh, {t:'Exp. minute volume: High'});
+Object.assign(ALARMS.o2low, {t:'FiO2: Low'}); Object.assign(ALARMS.o2high, {t:'FiO2: High'});
+Object.assign(ALARMS.etco2high, {t:'EtCO2: High'}); Object.assign(ALARMS.etco2low, {t:'EtCO2: Low'});
+Object.assign(ALARMS.xmachigh, {t:'Inspired agent: High MAC'}); Object.assign(ALARMS.xmachigh2, {t:'Inspired agent: High MAC'});
+Object.assign(ALARMS.xmaclow, {t:'MAC: Low'}); Object.assign(ALARMS.xmaclow2, {t:'MAC: Low'});
+Object.assign(ALARMS.agent2, {t:'Agent mixture detected'}); Object.assign(ALARMS.fglow, {t:'Leakage or fresh gas flow too low'});
+Object.assign(ALARMS.nofg, {t:'No fresh gas flow'}); Object.assign(ALARMS.o2fail, {t:'O2 supply pressure: Low'});
+Object.assign(ALARMS.mains, {t:'Battery operation'}); Object.assign(ALARMS.battmed, {t:'Limited battery capacity'});
+Object.assign(ALARMS.batthi, {t:'Low battery voltage'}); Object.assign(ALARMS.battdead, {t:'No battery capacity'});
+Object.keys(HELP).forEach(k => { HELP[k] = HELP[k].replace(/xMAC/g, 'MAC').replace(/vaporiser dial/g, 'agent setting').replace(/Paw high limit/g, 'upper pressure limit').replace(/Man\/Spon/g, 'manual ventilation').replace(/ALARM RESET/g, 'the alarm history').replace(/O2\+/g, 'O2 flush').replace(/Spont/g, 'SP'); });
+Object.assign(ALIM.phigh, {label:'Ppeak', min:10, max:120});
+Object.assign(ALIM.mvhigh, {label:'MVe', unit:'l/min'}); Object.assign(ALIM.mvlow, {label:'MVe', unit:'l/min'});
+Object.assign(ALIM.etco2high, {label:'EtCO2'}); Object.assign(ALIM.etco2low, {label:'EtCO2'});
+
+/* the automatic modes ([SG] p. 9: Pressure Control, Volume Control, Pressure Regulated Volume Control, Pressure
+   Support, SIMV (PC) + Pressure Support, SIMV (VC) + Pressure Support) */
+const AUTO_MODES = ['PCV+', 'SCMV', 'APVcmv', 'SPONT', 'PSIMV+', 'SIMV'];
+const MODE_LONG = {'PCV+':'Pressure Control (PC)', SCMV:'Volume Control (VC)', APVcmv:'Pressure Regulated Volume Control (PRVC)', SPONT:'Pressure Support (PS)',
+  'PSIMV+':'SIMV (PC) + Pressure Support (PS)', SIMV:'SIMV (VC) + Pressure Support (PS)', MAN:'Manual'};
 const MODE_TIP_F = {
   SCMV:'Every breath delivers the set tidal volume with a constant flow. The pressure depends on the lungs; the upper pressure limit cuts a breath short.',
   'PCV+':'Every breath adds the set pressure on top of PEEP for the inspiratory time. The volume depends on the lungs.',
@@ -38,79 +88,343 @@ const MODE_TIP_F = {
   SIMV:'Volume-controlled breaths at the SIMV rate, timed with the patient; the breaths they take in between get pressure support.',
   'PSIMV+':'Pressure-controlled breaths at the SIMV rate, timed with the patient; the breaths they take in between get pressure support.'
 };
+/* the pads of each mode: the three at the bottom of the screen ([RM]: PEEP, Resp. rate, then the volume or the
+   pressure) and the groups of the Set Ventilation Mode window ([RM] shows Basic, I:E and Trigger for Pressure
+   Control; the other modes follow the same pattern with the settings [UM] lists for them) */
+const F_MODE = {
+  'PCV+':  {main:['peep', 'rate', 'pcab'], groups:[['Basic', ['peep', 'rate', 'pcab']], ['I:E', ['fie', 'frise']], ['Trigger', ['ftrig']]]},
+  SCMV:    {main:['peep', 'rate', 'vt'], groups:[['Basic', ['peep', 'rate', 'vt']], ['I:E', ['fie', 'fpause', 'frise']], ['Trigger', ['ftrig']]]},
+  APVcmv:  {main:['peep', 'rate', 'vt'], groups:[['Basic', ['peep', 'rate', 'vt']], ['I:E', ['fie', 'frise']], ['Trigger', ['ftrig']]]},
+  SPONT:   {main:['peep', 'ps', 'ets'], groups:[['Basic', ['peep', 'ps']], ['Inspiration', ['frise', 'ets']], ['Trigger', ['ftrig']], ['Backup', ['rrmin', 'pcab']]]},
+  'PSIMV+':{main:['peep', 'rate', 'pcab'], groups:[['Basic', ['peep', 'rate', 'pcab', 'ps']], ['I:E', ['fie', 'frise']], ['Trigger', ['ftrig', 'ets']]]},
+  SIMV:    {main:['peep', 'rate', 'vt'], groups:[['Basic', ['peep', 'rate', 'vt', 'ps']], ['I:E', ['fie', 'fpause', 'frise']], ['Trigger', ['ftrig', 'ets']]]},
+  APVsimv: {main:['peep', 'rate', 'vt'], groups:[['Basic', ['peep', 'rate', 'vt', 'ps']], ['I:E', ['fie', 'frise']], ['Trigger', ['ftrig', 'ets']]]},
+  MAN:     {main:[], groups:[]}
+};
+const agMax = a => AGENTS[a || agentKey()].max, agMin = a => (a || agentKey()) === 'des' ? 1 : 0.3;
+const macNow = (a) => macAge(MAC40[a || agentKey()], patientAge());
+const infant = () => V.cat === 'infant';
 ctrlDef = function (key, mk, src) {
   const d = CTRL[key], s = src || V.set;
   if (!d) return d;
-  if (key === 'agent') { const a = AGENTS[agentKey()]; return {...d, label:a.name, min:agentKey() === 'des' ? 1 : 0.3, max:a.max}; }
+  if (key === 'agent') { const a = AGENTS[agentKey()]; return {...d, label:a.name, min:agMin(), max:a.max}; }
+  if (key === 'tet') return {...d, label:'Target Et' + AGENTS[agentKey()].short.toUpperCase(), min:agMin(), max:Math.min(agMax(), Math.round(20 * macNow()) / 10)};
+  if (key === 'maxfiaa') return {...d, max:agMax()};
   if (key === 'o2') return {...d, min:s.carrier === 1 ? 28 : 21};
-  if (key === 'ps' || key === 'pcab') return {...d, max:80 - (s.peep || 0)};
+  if (key === 'vt' && infant()) return {...d, min:20, max:350};
+  if (key === 'rmafter') return {...d, max:Math.min(30, (s.rmpeep || 20))};
+  if (key === 'rmeip') return {...d, min:Math.max(20, (s.rmpeep || 20) + 5)};
   return d;
 };
-/* PC above PEEP is what is set; the engine works with the total pressure */
-keepDependent = function (s) {
-  const pe = s.peep || 0;
-  if (!Number.isFinite(s.pcab)) s.pcab = clamp((s.pinsp || 15) - pe, 1, 80);
-  if (s.pcab > 80 - pe) s.pcab = 80 - pe;
-  s.pinsp = pe + s.pcab;
-  if (s.ps > 80 - pe) s.ps = 80 - pe;
-  if (s.carrier === 1 && s.o2 < 28) s.o2 = 28;
+/* a setting kept in a window until Accept: the patient data and the gas control settings */
+const SC = {pd:null, agc:null, rm:null};
+const defForA = defFor, curValA = curVal;
+defFor = function (scope, key) { return SC[scope] !== undefined ? ctrlDef(key, null, SC[scope] || V.set) : defForA(scope, key); };
+curVal = function (scope, key) { return SC[scope] !== undefined ? (SC[scope] || V.set)[key] : curValA(scope, key); };
+const valStrA = valStr;
+valStr = function (scope, key, v) {
+  if (key === 'agent' || key === 'tet') return v < 0 ? 'OFF' : fmt(v, 1);
+  if (key === 'tfio2') return v > 80 ? 'MAX' : fmt(v, 0);
+  if (key === 'speed') return v >= 9 ? 'MAX' : fmt(v, 0);
+  if (key === 'fie') { const t = x => x.toFixed(1); return v >= 1 ? t(v) + ':1' : '1:' + t(1 / v); }
+  if (scope !== 'lim' && key === 'rrmin' && v <= 0) return 'OFF';
+  return valStrA(SC[scope] !== undefined ? 'ctrl' : scope, key, v);
 };
-
-/* ---------- keeping the pads, the vaporiser and the MAN/AUTO switch in step ----------
-   The scenario, a reload or the facilitator can change the engine's own values (the total pressure, the
-   vaporiser's output, the mode): whichever side changed last wins. */
-const FL = {pinsp:null, vap:null, selftest:0, o2T:0};
-function flowSync(dt) {
-  const s = V.set, pe = s.peep || 0;
-  if (!Number.isFinite(s.agent)) s.agent = V.vap;
-  if (V.vap !== FL.vap && V.vap !== s.agent) { s.agent = V.vap; if (!E) renderRcol(); }
-  else if (s.agent !== V.vap) { setVap(s.agent); s.agent = V.vap; if (!E) renderRcol(); }
-  FL.vap = V.vap;
-  if (!Number.isFinite(s.pcab)) s.pcab = clamp((s.pinsp || 15) - pe, 1, 80);
-  if (s.pinsp !== pe + s.pcab) { if (FL.pinsp !== null && s.pinsp !== FL.pinsp) s.pcab = clamp(s.pinsp - pe, 1, 80); s.pinsp = pe + s.pcab; }
-  FL.pinsp = s.pinsp;
-  s.pmax = clamp(V.lim.phigh, 10, 80);   /* no separate Pmax here: the upper pressure limit ends the breath */
-  if (V.mode !== 'MAN' && AUTO_MODES.includes(V.mode)) V.autoMode = V.mode;
-  if (!AUTO_MODES.includes(V.autoMode)) V.autoMode = 'SCMV';
-  if (D && win === 'modes') D.t0 = B.now;   /* the mode window does not time out while it is open */
-  /* a prompt to do the System checkout when the machine has started ([SG] p. 4) */
-  if (FL.selftest > 0 && V.selftest <= 0 && V.power && V.standby && V.tests.sys !== 'ok') openWin('tests');
-  FL.selftest = V.selftest;
-  o2Guard(dt);
+/* what the engine works with, from what is set here: the inspiratory time from the rate and I:E, the pause and
+   the rise time from their percentages of the breath cycle, the trigger (the engine's is a flow: the mapping is
+   the simulator's) and the total pressure from PC above PEEP */
+function flowDerive(s) {
+  const pe = s.peep || 0, T = 60 / Math.max(1, s.rate || 12);
+  if (!Number.isFinite(s.fie)) s.fie = ieSnap((s.ti || T / 3) / Math.max(0.1, T - (s.ti || T / 3)));
+  if (!Number.isFinite(s.pcab)) s.pcab = clamp((s.pinsp || pe + 12) - pe, 0, 120);
+  ['frise', 'fpause', 'ftrig', 'weight', 'tfio2', 'tet', 'speed', 'minfgf', 'maxfiaa', 'rmeip', 'rmpeep', 'rmafter', 'rmhold'].forEach(k => { if (!Number.isFinite(s[k])) s[k] = DEFAULT_SET[k]; });
+  if (s.pcab > 120 - pe) s.pcab = 120 - pe;
+  if (s.ps > 120 - pe) s.ps = 120 - pe;
+  if (s.carrier === 1 && s.o2 < 28) s.o2 = 28;
+  s.ti = +Math.max(0.2, T * s.fie / (1 + s.fie)).toFixed(2);
+  s.pause = clamp(Math.round(s.fpause / 100 * T / s.ti * 100), 0, 60);
+  s.pramp = +clamp(s.frise / 100 * T, 0, Math.min(2, s.ti * 0.8)).toFixed(2);
+  s.trig = +clamp(Math.abs(s.ftrig) * 1.3, 0.3, 15).toFixed(1);
+  s.pinsp = pe + s.pcab;
+  if (s.maxfiaa > agMax()) s.maxfiaa = agMax();
+  if (s.tet > 0) s.tet = clamp(s.tet, agMin(), ctrlDef('tet', null, s).max);
+  if (s.rmafter > s.rmpeep) s.rmafter = s.rmpeep;
+  if (s.rmeip < s.rmpeep + 5) s.rmeip = s.rmpeep + 5;
 }
-/* The O2 guard ([SG] p. 18): an inspired oxygen below about 20.5% for more than 20 s sets the gas mix to O2/Air
-   and raises the fresh gas flow and its oxygen. The values it sets are not in the guide: 60% and at least 4 L/min
-   here are the simulator's. The safety flush (below about 17.5%) is not simulated. */
-function o2Guard(dt) {
-  if (!V.power || V.standby || V.selftest > 0 || !(G.fio2 < 20.5) || B.now - B.lastStart > 12) { FL.o2T = 0; return; }
-  FL.o2T += dt;
-  if (FL.o2T < 20) return;
-  FL.o2T = 0;
-  V.set.carrier = 0; V.set.o2 = Math.max(V.set.o2, 60); V.set.fgf = Math.max(V.set.fgf, 4);
-  logEvent('O2 guard: inspired oxygen low, so the gas mix was set to O2/Air, O2 ' + V.set.o2 + '%, fresh gas flow ' + valStr('ctrl', 'fgf', V.set.fgf) + ' L/min', 'med');
-  scrToast('O2 guard: the inspired oxygen was too low. Gas mix, O2 concentration and fresh gas flow have been changed. Check them.');
-  renderAll();
-}
-const advanceA = advance;
-advance = function (dt) { advanceA(dt); flowSync(dt); };
-const deviceDefaultsA = deviceDefaults;
-deviceDefaults = function () { deviceDefaultsA(); V.set.pcab = DEFAULT_SET.pcab; V.set.agent = 0; V.autoMode = 'SCMV'; FL.pinsp = null; FL.vap = null; keepDependent(V.set); };
+keepDependent = function (s) { flowDerive(s); };
 
-/* ---------- touch pads: touch, change, touch again to confirm ([UM] p. 22; 20 s, then it reverts) ---------- */
+/* ---------- the knob: OFF, 0 and MAX on the pads that have them ---------- */
+const turnA = turn;
+turn = function (dir) {
+  if (E && V.power && V.selftest <= 0) {
+    const k = E.key, d = defFor(E.scope, k);
+    if (k === 'agent' || k === 'tet') {   /* OFF, 0, then from the lowest setting up */
+      rotateKnob(dir); E.t0 = B.now;
+      const v = E.val;
+      if (dir > 0) E.val = v < 0 ? 0 : v < d.min ? d.min : +Math.min(d.max, v + (v >= 8 ? 0.5 : 0.1)).toFixed(1);
+      else E.val = v < 0 ? -1 : v === 0 ? -1 : v <= d.min ? 0 : +Math.max(d.min, v - (v > 8 ? 0.5 : 0.1)).toFixed(1);
+      renderAll(); return;
+    }
+    if (k === 'tfio2') { rotateKnob(dir); E.t0 = B.now; E.val = dir > 0 ? (E.val >= 80 ? 100 : E.val + 1) : (E.val > 80 ? 80 : Math.max(30, E.val - 1)); renderAll(); return; }
+  }
+  turnA(dir);
+};
+pressKnob = function () {
+  const kn = $('#knob'); kn.classList.add('press'); setTimeout(() => kn.classList.remove('press'), 140);
+  if (!V.power || V.selftest > 0) return;
+  if (E) { confirmEdit(); return; }
+  const L = kfList();
+  if (cursor >= 0 && L.length) { L[cursor % L.length].click(); return; }
+  scrToast('Turn the knob to move to a touch pad, press to activate it, turn to change it and press again to confirm.');
+};
+{ const kp = $('#kPress'), n = kp.cloneNode(true); kp.replaceWith(n); n.addEventListener('click', () => pressKnob()); }
+
+/* ---------- touch pads: touch (blue), change, touch again or press the knob to confirm ([SG] p. 5; 20 s) ---------- */
 selectControl = function (scope, key) {
   if (E && E.key === key && E.scope === scope) { confirmEdit(); return; }
+  if (RM.on && scope === 'ctrl' && (key === 'peep' || key === 'pcab')) { scrToast('Locked during the recruitment manoeuvre. Press Stop RM first.'); return; }
   E = {scope, key, val:curVal(scope, key), t0:B.now};
   renderAll();
 };
 const confirmEditA = confirmEdit;
 confirmEdit = function () {
-  if (E && E.scope === 'ctrl' && E.key === 'agent') { const v = E.val; E = null; V.set.agent = v; setVap(v); V.set.agent = V.vap; FL.vap = V.vap; renderAll(); return; }
+  if (!E) return;
+  const {scope, key, val} = E;
+  if (SC[scope] !== undefined) { E = null; if (SC[scope]) { SC[scope][key] = val; if (scope !== 'pd') flowDerive(SC[scope]); } renderAll(); return; }
+  if (scope === 'ctrl' && key === 'agent') {
+    E = null; V.set.agent = val; applyAgent();
+    logEvent(AGENTS[agentKey()].name + ' ' + (val < 0 ? 'OFF' : fmt(val, 1) + ' %'), 'info'); renderAll(); return;
+  }
+  if (scope === 'ctrl' && ['tfio2', 'tet', 'speed'].includes(key)) {
+    E = null; V.set[key] = val; flowDerive(V.set); AG.predAt = -1;
+    logEvent('Automatic gas control: ' + labelFor(key) + ' ' + valStr('ctrl', key, val), 'info'); renderAll(); return;
+  }
   confirmEditA();
 };
+/* another vaporiser: the agent goes to OFF first; automatic gas control suggests a target with the same MAC ([SG] p. 33) */
+function selectAgent(a) {
+  if (!AGENTS[a] || a === agentKey()) return;
+  const mac = V.set.tet > 0 ? V.set.tet / macNow() : 0;
+  V.set.agent = -1; V.vap = 0; FL.vap = 0; V.agent = a;
+  if (!V.slots.includes(a)) V.slots[0] = a;
+  if (mac > 0) V.set.tet = clamp(Math.round(mac * macNow(a) * 10) / 10, agMin(a), Math.min(agMax(a), Math.round(20 * macNow(a)) / 10));
+  if (V.set.maxfiaa > agMax(a) || V.set.maxfiaa === DEFAULT_SET.maxfiaa) V.set.maxfiaa = Math.min(agMax(a), a === 'des' ? 18 : a === 'iso' ? 5 : 8);
+  AG.predAt = -1;
+  logEvent('Vaporizer selected: ' + AGENTS[a].name, 'info'); renderAll();
+}
+/* the vaporiser follows the agent pad (OFF and 0 both deliver nothing) */
+function applyAgent() { const v = Math.max(0, V.set.agent); if (V.vap !== v) { V.vap = clamp(Math.round(v * 10) / 10, 0, agMax()); } FL.vap = V.vap; renderHW(); }
+
+/* ---------- keeping the pads and the engine in step ----------
+   A scenario, a reload or the facilitator can change the engine's own values (the inspiratory time, the total
+   pressure, the vaporiser's output, the view): whichever side changed last wins. */
+const FL = {pinsp:null, ti:null, vap:null, selftest:0, o2T:0, gfx:null, breath:-1, prompt:false};
+function flowSync(dt) {
+  const s = V.set, pe = s.peep || 0, T = 60 / Math.max(1, s.rate || 12);
+  if (FL.ti !== null && s.ti !== FL.ti && Number.isFinite(s.ti)) s.fie = ieSnap(s.ti / Math.max(0.1, T - s.ti));
+  if (FL.pinsp !== null && s.pinsp !== FL.pinsp && Number.isFinite(s.pinsp)) s.pcab = clamp(s.pinsp - pe, 0, 120);
+  if (!Number.isFinite(s.agent)) s.agent = V.vap > 0 ? V.vap : -1;
+  if (FL.vap !== null && V.vap !== FL.vap) { s.agent = V.vap > 0 ? V.vap : (s.agent < 0 ? -1 : 0); if (!E) renderRcol(); }   /* the facilitator turned it */
+  else if (Math.max(0, s.agent) !== V.vap && !agcOn()) applyAgent();
+  flowDerive(s);
+  FL.ti = s.ti; FL.pinsp = s.pinsp; FL.vap = V.vap;
+  s.pmax = clamp(V.lim.phigh, 10, 120);   /* no separate Pmax here: the upper pressure limit ends the breath */
+  if (V.mode !== 'MAN' && AUTO_MODES.includes(V.mode)) V.autoMode = V.mode;
+  if (!AUTO_MODES.includes(V.autoMode)) V.autoMode = 'PCV+';
+  if (D) D.t0 = B.now;   /* the mode windows do not time out while they are open */
+  if (V.gfx !== FL.gfx) { if (FL.gfx !== null) V.ftab = V.gfx === 'loops' ? 'loops' : 'wave'; FL.gfx = V.gfx; }   /* the facilitator's Curves / Loops */
+  if (!Array.isArray(V.slots) || V.slots.length !== 2) V.slots = ['sev', 'des'];
+  if (!V.slots.includes(agentKey())) V.slots[0] = agentKey();
+  if (!V.wshow) V.wshow = {vol:true, co2:true, overlay:false};
+  if (!V.timer) V.timer = {on:false, t:0};
+  if (V.timer.on && V.power) V.timer.t += dt;
+  if (V.o2sw !== 'aux') V.o2sw = 'aux';   /* this machine's auxiliary O2 goes to its own outlet only */
+  /* a prompt to do the System checkout when the machine has started ([SG] p. 4) */
+  if (FL.selftest > 0 && V.selftest <= 0 && V.power && V.standby && !scoPassed()) fopen('sco');
+  FL.selftest = V.selftest;
+  if (B.lastStart !== FL.breath) { FL.breath = B.lastStart; breathDone(); }
+  o2Guard(dt); agcTick(dt); rmTick(dt); holdTick(dt);
+}
+const scoPassed = () => V.tests.sys === 'ok' && V.tests.leak === 'ok';
+const advanceA = advance;
+advance = function (dt) { advanceA(dt); flowSync(dt); };
+const deviceDefaultsA = deviceDefaults;
+deviceDefaults = function () {
+  deviceDefaultsA();
+  Object.assign(V, {autoMode:'PCV+', agc:false, cat:'adult', ftab:'wave', mpage:1, slots:['sev', 'des'], wshow:{vol:true, co2:true, overlay:false}, timer:{on:false, t:0}});
+  Object.assign(FL, {pinsp:null, ti:null, vap:null, gfx:null}); RM.on = false; RM.hist = []; RM.done = null; ST.res = null; AG.pred = null;
+  flowDerive(V.set);
+};
+
+/* ---------- the O2 guard ([SG] p. 18) ----------
+   An inspired oxygen below about 20.5% for more than 20 s sets the gas mix to O2/Air and raises the fresh gas flow
+   and its oxygen, with a window saying so. Below about 17.5% the safety flush fills the breathing system with
+   oxygen-rich gas. The values they set are not in the guide: 60% and at least 4 l/min, and a 10 s flush with
+   100% at 10 l/min, are the simulator's. */
+function o2Guard(dt) {
+  if (!V.power || V.standby || V.selftest > 0 || B.now - B.lastStart > 12) { FL.o2T = 0; return; }
+  if (G.fio2 < 17.5 && !FL.sflush) {
+    FL.sflush = 10; V.set.carrier = 0; V.set.o2 = 100; V.set.fgf = Math.max(V.set.fgf, 10); if (V.agc) V.set.tfio2 = Math.max(V.set.tfio2, 60);
+    logEvent('Safety flush: inspired oxygen very low. Gas mix O2/AIR, O2 100 %, fresh gas flow ' + fmt(V.set.fgf, 1) + ' l/min', 'hi');
+    fmsg('Safety flush', 'The inspired oxygen concentration was very low, so the breathing system has been flushed with oxygen.\n\nGas mix, O2 concentration and fresh gas flow have been changed. Check the gas settings.');
+  }
+  if (FL.sflush > 0) { FL.sflush -= dt; G.fio2 = Math.min(100, G.fio2 + dt * 8); if (FL.sflush <= 0) FL.sflush = 0; return; }
+  if (!(G.fio2 < 20.5)) { FL.o2T = 0; return; }
+  FL.o2T += dt;
+  if (FL.o2T < 20) return;
+  FL.o2T = 0;
+  V.set.carrier = 0; V.set.o2 = Math.max(V.set.o2, 60); V.set.fgf = Math.max(V.set.fgf, 4); if (V.agc) V.set.tfio2 = Math.max(V.set.tfio2, 60);
+  logEvent('O2 guard: inspired oxygen low. Gas mix O2/AIR, O2 ' + V.set.o2 + ' %, fresh gas flow ' + fmt(V.set.fgf, 1) + ' l/min', 'med');
+  fmsg('O2Guard', 'The inspired oxygen concentration was too low.\n\nThe gas mix has been set to O2/AIR and the fresh gas flow and O2 concentration have been raised. The changes stay until new settings are made.');
+}
+
+/* ---------- automatic gas control ([SG] pp. 20-33; [AGC]) ----------
+   The clinician sets a target inspired oxygen and a target end-tidal agent; the machine adjusts the fresh gas flow,
+   its oxygen and the vaporiser to reach and hold them, as slowly or as fast as Speed says, and the prediction tool
+   shows when the end-tidal agent will get there. What the guide describes is kept: the three pads, MAX speed
+   raising the flow to the minute volume, 0 washing out at the set speed and OFF letting the agent fall by itself,
+   Min FGF, Max FiAA, the total fresh gas flow and the agent use in ml/h. The control rule itself is not published:
+   this one is the simulator's, tuned so that speed 1 takes about 15 minutes and speed 8 about 2 to a target of
+   1 MAC from nothing. It cannot be used without a System checkout passed in the last 24 hours, and not in manual
+   ventilation (there the gas pads are the manual ones and automatic gas control waits). */
+const AG = {pred:null, predAt:-1, fgf:0, mlh:0};
+const agcOn = () => V.agc && V.power && !V.standby && V.selftest <= 0 && V.mode !== 'MAN';
+/* one step of the rule: from the agent in the circle and the body (c), the targets and the ventilation, the fresh
+   gas flow and the vaporiser setting to use now */
+function agcPlan(c, s, mv, a) {
+  const te = s.tet, sp = s.speed >= 9 ? 9 : clamp(s.speed, 1, 8), minF = s.minfgf, va = Math.max(1, 0.7 * mv);
+  const hi = Math.max(minF, Math.min(mv, 12)), k = Math.pow(sp / 8, 1.6);
+  if (te < 0) return {fgf:minF, add:0};
+  const err = te - c.et, lam = AGENTS[a].lam;
+  if (err < -0.04) {   /* too much: nothing added, and a flow that washes it out as fast as Speed allows */
+    const f = sp >= 9 ? hi : minF + k * (hi - minF) * clamp(-err / Math.max(0.3, c.et) * 3, 0.15, 1);
+    return {fgf:f, add:0};
+  }
+  /* the inspired concentration that would hold the target against what the body is still taking up */
+  const hold = te + lam * (Q_VRG * Math.max(0, te - c.v) + Q_MUS * Math.max(0, te - c.m)) / va;
+  const want = Math.min(s.maxfiaa, err > 0.04 ? Math.max(hold, te + err * (0.4 + sp * 0.9)) : hold);
+  let f = err > 0.04 ? (sp >= 9 ? hi : minF + k * (hi - minF) * clamp(err / Math.max(0.3, te) * 3, 0.15, 1)) : minF;
+  const max = AGENTS[a].max, need = fr => (want - c.et * (1 - fr)) / fr;
+  let fr = clamp(f / mv, 0.02, 1);
+  if (need(fr) > max) { fr = clamp((want - c.et) / Math.max(0.1, max - c.et), fr, 1); f = Math.max(f, fr * mv); }   /* the vaporiser at its maximum: more flow instead */
+  return {fgf:clamp(f, minF, 20), add:clamp(need(clamp(f / mv, 0.02, 1)), 0, max)};
+}
+function agcTick(dt) {
+  if (!agcOn()) { AG.pred = null; return; }
+  const s = V.set, a = agentKey(), c = G.ag[a], mv = Math.max(2, M.mv || s.vt / 1000 * s.rate);
+  const p = agcPlan(c, s, mv, a);
+  /* the oxygen: the fresh gas has to replace what the patient takes up, so its concentration is above the target
+     at low flows; a large error raises the flow for a while */
+  const tf = s.tfio2 > 80 ? 100 : s.tfio2, eo = tf - G.fio2;
+  const fO = s.minfgf + clamp(Math.abs(eo) - 3, 0, 30) * 0.25;
+  const f = clamp(Math.max(p.fgf, fO), s.minfgf, 20);
+  s.fgf = +(s.fgf + clamp(f - s.fgf, -dt * 1.5, dt * 1.5)).toFixed(2);
+  const o2ss = f > VO2 + 0.02 ? (tf * (f - VO2) + 100 * VO2) / f : 100;
+  s.o2 = Math.round(clamp(o2ss + eo * 1.5, s.carrier === 1 ? 28 : 21, 100));
+  V.vap = +clamp(p.add, 0, AGENTS[a].max).toFixed(1); s.agent = V.vap > 0 ? V.vap : (s.tet < 0 ? -1 : 0); FL.vap = V.vap;
+  AG.fgf = G.fg ? G.fg.total : s.fgf;
+  AG.mlh = s.fgf * 1000 * V.vap / 100 * 60 / AGENTS[a].liq;   /* ml of liquid agent an hour */
+  const pend = E && E.scope === 'ctrl' && ['tet', 'speed'].includes(E.key) ? E.key + E.val : '';
+  if (AG.predAt < 0 || B.now - AG.predAt > 3 || pend !== AG.pend) { AG.predAt = B.now; AG.pend = pend; AG.pred = agcPredict(); }
+}
+/* the prediction tool: the same rule and the same uptake model run forward 20 minutes */
+function agcPredict() {
+  const s = {...V.set}, a = agentKey(), g = G.ag[a], mv = Math.max(2, M.mv || s.vt / 1000 * s.rate), va = 0.7 * mv;
+  if (E && E.scope === 'ctrl' && (E.key === 'tet' || E.key === 'speed')) s[E.key] = E.val;
+  const c = {fi:g.fi, et:g.et, v:g.v, m:g.m}, pts = [], step = 5;
+  let reach = null;
+  const tol = Math.max(0.05, 0.04 * Math.max(s.tet, 0));
+  for (let t = 0; t <= 1200; t += step) {
+    pts.push([t, c.et]);
+    if (reach === null && s.tet >= 0 && Math.abs(c.et - s.tet) <= tol) reach = t;
+    const p = agcPlan(c, s, mv, a), fresh = clamp(p.fgf / mv, 0, 1), k = 1 - Math.exp(-step / Math.min(60 * SYS_L / Math.max(p.fgf, 0.3), 1200));
+    c.fi += (p.add * fresh + c.et * (1 - fresh) - c.fi) * k;
+    uptakeStep(c, c.fi, AGENTS[a].lam, va, step);
+  }
+  return {pts, reach, target:s.tet, mac:s.tet > 0 ? s.tet / macNow(a) : 0};
+}
+function setAgc(on) {
+  if (on === !!V.agc) return true;
+  if (on && !scoPassed()) { scrToast('Automatic gas control cannot be activated: the System checkout has not been passed in the last 24 hours.'); return false; }
+  V.agc = on; AG.predAt = -1;
+  if (on) { if (V.set.tet < 0 && V.vap > 0) V.set.tet = clamp(+G.ag[agentKey()].et.toFixed(1) || V.vap, agMin(), ctrlDef('tet').max); }
+  else { V.set.fgf = Math.max(0.3, Math.round(V.set.fgf * 10) / 10); V.set.agent = V.vap > 0 ? V.vap : -1; }
+  logEvent(on ? 'Automatic gas control (AGC) on' : 'Manual gas control', 'info');
+  return true;
+}
+
+/* ---------- lung recruitment ([RM]) ----------
+   Only in Pressure Control. The end-inspiratory pressure and PEEP step up together to their maximum, are held
+   there for the time at target, and then the PEEP after the manoeuvre and the earlier PC above PEEP are set. The
+   upper pressure limit is raised for the manoeuvre and put back. During it PEEP and PC above PEEP are locked and
+   I:E is 1:1 ([RM] pictures). The number and length of the steps are the simulator's: five steps of three breaths. */
+const RM = {on:false, t:0, hist:[], done:null, view:'auto', plan:null, saved:null, shown:false};
+const RM_STEPS = 5, RM_BREATHS = 3;
+function rmPlan(s) {
+  s = s || V.set;
+  const T = 60 / s.rate, stepS = RM_BREATHS * T, eip0 = s.peep + s.pcab, pts = [];
+  for (let i = 1; i <= RM_STEPS; i++) pts.push({t:(i - 1) * stepS, peep:Math.round(s.peep + (s.rmpeep - s.peep) * i / RM_STEPS), eip:Math.round(eip0 + (s.rmeip - eip0) * i / RM_STEPS)});
+  const ramp = (RM_STEPS - 1) * stepS;
+  return {pts, ramp, dur:ramp + s.rmhold, after:{peep:s.rmafter, eip:s.rmafter + s.pcab}, from:{peep:s.peep, eip:eip0}};
+}
+function rmStart() {
+  if (RM.on) return;
+  if (V.standby || V.mode !== 'PCV+') { scrToast('Switch to Pressure Control to enable Auto RM.'); return; }
+  const s = V.set;
+  RM.plan = rmPlan(); RM.saved = {pcab:s.pcab, fie:s.fie, phigh:V.lim.phigh};
+  RM.on = true; RM.t = 0; RM.done = null; RM.t0 = B.now; E = null;
+  V.lim.phigh = Math.max(V.lim.phigh, s.rmeip + 5); s.fie = 1;
+  logEvent('Auto RM started: EIP up to ' + s.rmeip + ', PEEP up to ' + s.rmpeep + ' cmH2O', 'info');
+  renderAll();
+}
+function rmStop(done) {
+  if (!RM.on) return;
+  const s = V.set, sv = RM.saved;
+  RM.on = false;
+  s.peep = done ? s.rmafter : RM.plan.from.peep; s.pcab = sv.pcab; s.fie = sv.fie; V.lim.phigh = sv.phigh; flowDerive(s);
+  RM.done = {at:B.now, ok:!!done};
+  logEvent(done ? 'Auto RM completed: PEEP ' + s.peep + ', PC above PEEP ' + s.pcab + ' cmH2O' : 'Auto RM stopped', 'info');
+  if (done) fmsg('Auto RM', 'Auto RM completed.\n\nImportant: Check ventilation settings and corresponding alarm limits.');
+  renderAll();
+}
+function rmTick(dt) {
+  if (!RM.on) return;
+  if (!V.power || V.standby || V.mode !== 'PCV+') { rmStop(false); return; }
+  RM.t += dt;
+  const pl = RM.plan, s = V.set;
+  if (RM.t >= pl.dur) { rmStop(true); return; }
+  const st = pl.pts.filter(q => q.t <= RM.t).pop() || pl.pts[0];
+  if (s.peep !== st.peep || s.pcab !== st.eip - st.peep) { s.peep = st.peep; s.pcab = st.eip - st.peep; flowDerive(s); renderRcol(); }
+}
+/* every breath: the end-inspiratory pressure, PEEP and dynamic compliance, for the recruitment curves */
+function breathDone() {
+  if (!V.power || V.standby || M.ppeak === null) return;
+  const lp = loopParams();
+  RM.hist.push({t:B.now, eip:M.pplat !== null && V.mode !== 'PCV+' ? M.pplat : M.ppeak, peep:M.peep, cdyn:lp.c});
+  if (RM.hist.length > 400) RM.hist.shift();
+}
+
+/* ---------- inspiratory and expiratory hold, and the static measurements ([RM] pictures) ----------
+   Hold each for about 5 s, then read the results on tab 3 of the measured values. The breath is not really held in
+   this simulator: the values are worked out from the simulated lungs at the moment the hold is long enough. */
+const ST = {hold:null, t:0, res:null};
+function holdTick(dt) {
+  if (!ST.hold) return;
+  if (!V.power || V.standby || V.mode === 'MAN') { ST.hold = null; return; }
+  ST.t += dt;
+  if (ST.t < 3 || ST.got) return;
+  ST.got = true;
+  const pr = P.pr || {}, C = Number.isFinite(pr.C) ? pr.C * 1000 : null, R = Number.isFinite(pr.R) ? pr.R : null, at = wallClock();
+  ST.res = ST.res || {};
+  if (ST.hold === 'exp') Object.assign(ST.res, {peeptot:(M.peep || 0) + (M.autopeep || 0), peep:M.peep, peepAt:at});
+  else Object.assign(ST.res, {cstat:C, rstat:R, estat:C ? 1000 / C : null, tc:C && R ? R * C / 1000 : null, statAt:at});
+  logEvent((ST.hold === 'exp' ? 'Expiratory' : 'Inspiratory') + ' hold: static measurements updated', 'info');
+  beep(1, 0.1, 880); renderAll();
+}
 
 /* ---------- the MAN/AUTO switch, Start case and End case ([SG] pp. 8-11) ---------- */
 function setManAuto(man) {
-  const target = man ? 'MAN' : (AUTO_MODES.includes(V.autoMode) ? V.autoMode : 'SCMV');
+  const target = man ? 'MAN' : (AUTO_MODES.includes(V.autoMode) ? V.autoMode : 'PCV+');
   if (target === V.mode) return;
   E = null; D = null;
   logEvent('MAN/AUTO switch: ' + (man ? 'MAN' : 'AUTO'), 'info');
@@ -121,241 +435,119 @@ function startCase() {
   if (!V.power || V.selftest > 0) return;
   if (!V.standby) { scrToast('A case is already running. End case goes to Standby.'); return; }
   if (V.testRun) { scrToast('The System checkout is running.'); return; }
-  startVentilation();
+  win = null; startVentilation();
+  if (V.agc && !scoPassed()) V.agc = false;
 }
 function endCase(keep) {
-  if (!keep) { V.set = {...DEFAULT_SET, age:V.set.age, height:V.set.height}; V.lim = {...DEFAULT_LIM}; setVap(0); keepDependent(V.set); logEvent('End case: start-up settings retrieved', 'info'); }
-  else logEvent('End case: settings kept', 'info');
+  if (RM.on) rmStop(false);
+  if (!keep) {
+    V.set = {...DEFAULT_SET, age:V.set.age, height:V.set.height, weight:V.set.weight}; V.lim = {...DEFAULT_LIM}; V.vap = 0; V.agc = false; flowDerive(V.set);
+    G.trend = []; RM.hist = []; RM.done = null; ST.res = null; V.timer = {on:false, t:0};
+    logEvent('End case: start-up settings retrieved', 'info');
+  } else logEvent('End case: settings kept', 'info');
   goStandby();
 }
-/* the membrane keys beside the screen ([UM] p. 24): Save screen and the timer keys are not simulated */
+/* a window with a message and OK */
+let MSG = null;
+function fmsg(title, text) { MSG = {title, text}; win = 'msg'; E = null; renderAll(); }
+function fopen(id) {
+  if (!V.power || V.selftest > 0) return;
+  if (E) E = null;
+  win = id; winTab = ''; helpFor = null; cursor = -1;
+  renderAll();
+}
+/* the first machine's own names for windows, from the code this one shares with it */
+openWin = function (id) { fopen({start:'patient', alarms:'profile', tests:'sco', views:'layout', setup:'menu', modes:'selmode'}[id] || id); };
+const closeWinA = closeWin;
+closeWin = function () { if (win === 'setmode' || win === 'selmode') D = null; SC.pd = null; SC.agc = null; SC.rm = null; MSG = null; closeWinA(); };
+
+/* the membrane buttons beside the screen ([SG] p. 5 and [UM] p. 24): Audio pause, Alarm profile, Start case, End
+   case, Save screen, Trends, Start/Stop timer, Reset timer, Home, Screen layout, Menu */
 function flowKey(id) {
   if (!V.power || V.selftest > 0) return;
   E = null;
   switch (id) {
-    case 'profile': if (win === 'alarms') closeWin(); else openWin('alarms', 'limits'); break;
+    case 'profile': if (win === 'profile') closeWin(); else fopen('profile'); break;
     case 'start': startCase(); break;
-    case 'end': if (V.standby) scrToast('No case is running.'); else openWin('endcase'); break;
-    case 'trends': if (win === 'trends') closeWin(); else openWin('trends'); break;
-    case 'home': V.more = false; D = null; closeWin(); break;
-    case 'layout':
-      if (V.standby) { scrToast('The screen layout changes once a case is running.'); break; }
-      V.gfx = V.gfx === 'loops' ? 'wave' : 'loops'; logEvent('View: ' + (V.gfx === 'loops' ? 'loops' : 'curves'), 'info'); renderAll(); break;
-    case 'menu': if (win === 'menu') closeWin(); else openWin('menu'); break;
+    case 'end': if (V.standby) scrToast('No case is running.'); else fopen('endcase'); break;
+    case 'save': logEvent('Screen saved', 'info'); scrToast('Screen saved. (On the machine it goes to a USB memory; here it is noted in the event log.)'); break;
+    case 'trends': if (win === 'trends') closeWin(); else fopen('trends'); break;
+    case 'timer': V.timer.on = !V.timer.on; logEvent(V.timer.on ? 'Timer started' : 'Timer stopped', 'info'); renderAll(); break;
+    case 'reset': V.timer.t = 0; renderAll(); break;
+    case 'home': D = null; V.ftab = 'wave'; V.mpage = 1; if (win) closeWin(); else renderAll(); break;
+    case 'layout': if (win === 'layout') closeWin(); else fopen('layout'); break;
+    case 'menu': if (win === 'menu') closeWin(); else fopen('menu'); break;
   }
 }
-(function buildKeys() {
-  const t1 = $('#t1');
-  const keys = [['profile', 'Alarm<br>profile', 'Alarm profile: the alarms of the present mode with their upper and lower limits.'],
-    ['start', 'Start<br>case', 'Start case: starts ventilation and the fresh gas with the settings shown, in manual or automatic ventilation as the MAN/AUTO switch is set.'],
-    ['end', 'End<br>case', 'End case: goes to Standby. You choose whether to keep the settings.'],
-    ['trends', 'Trends', 'Trends: how the gases, MAC, minute volume and pressure have changed over the case.'],
-    ['home', 'Home', 'Home: closes any window and goes back to the main screen.'],
-    ['layout', 'Screen<br>layout', 'Screen layout: curves, or loops with the compliance and resistance.'],
-    ['menu', 'Menu', 'Menu: System checkout, patient data, alarm history and the system settings.']];
-  keys.forEach(([id, label, tip], i) => {
-    const b = document.createElement('button');
-    b.className = 'k fk'; b.id = 'fk_' + id; b.style.left = (190 + i * 92) + 'px'; b.dataset.tip = tip; b.innerHTML = label;
-    b.setAttribute('aria-label', label.replace('<br>', ' ') + ' key');
-    b.addEventListener('click', () => flowKey(id));
-    t1.appendChild(b);
-  });
-  /* the MAN/AUTO switch, beside the APL valve */
-  const sw = document.createElement('button');
-  sw.id = 'manauto'; sw.className = 'manauto';
-  sw.dataset.tip = 'MAN/AUTO switch: MAN is manual ventilation with the bag and the APL valve; AUTO is the automatic ventilation mode chosen on the screen.';
-  sw.addEventListener('click', () => setManAuto(V.mode !== 'MAN'));
-  $('.hw-apl').appendChild(sw);
-  const note = document.createElement('div');
-  note.className = 'vnote'; note.id = 'vapNote';
-  $('#hwVap').appendChild(note);
-  $('#hwVap').dataset.tip = 'Vaporiser slots: the machine holds electronic vaporisers for sevoflurane, isoflurane and desflurane. Choose the one in use here or on the screen; its concentration is set with the agent pad on the screen. Set the agent to Off before changing vaporiser.';
-  $('#hwVap').querySelector('.hw-h').firstChild.textContent = 'Vaporiser slots';
-  /* the − and + that appear over the pads while one is active, so a tablet needs no knob */
-  const adj = document.createElement('div');
-  adj.className = 'fadj'; adj.id = 'fadj'; adj.hidden = true;
-  adj.innerHTML = '<span class="fa-n" id="faName"></span><button type="button" class="fa-b" data-fa="-1" aria-label="Lower the value">−</button><b id="faVal"></b><button type="button" class="fa-b" data-fa="1" aria-label="Raise the value">+</button><button type="button" class="fa-ok" data-fa="ok">Accept</button><button type="button" class="fa-x" data-fa="x">Cancel</button>';
-  $('#screen').appendChild(adj);
-  let rep = null;
-  const stop = () => { if (rep) { clearTimeout(rep.a); clearInterval(rep.b); rep = null; } };
-  adj.addEventListener('pointerdown', e => {
-    const b = e.target.closest('[data-fa]'); if (!b || !E) return;
-    const d = Number(b.dataset.fa);
-    if (!d) return;
-    e.preventDefault(); stop(); turn(d);
-    rep = {a:setTimeout(() => { rep.b = setInterval(() => { if (E) turn(d); else stop(); }, 120); }, 400), b:null};
-  });
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => adj.addEventListener(ev, stop));
-  /* before the first machine's own screen handler, which would drop the change */
-  $('#screen').addEventListener('click', e => {
-    const fa = e.target.closest('[data-fa]');
-    if (fa) {
-      e.stopPropagation();
-      if (fa.dataset.fa === 'ok') confirmEdit(); else if (fa.dataset.fa === 'x') cancelEdit(); else if (e.detail === 0 && E) turn(Number(fa.dataset.fa));
-      return;
-    }
-    const b = e.target.closest('[data-fl]'); if (!b) return;
-    e.stopPropagation();
-    if (!V.power || V.selftest > 0) return;
-    const [what, arg] = b.dataset.fl.split(':');
-    E = null;
-    switch (what) {
-      case 'modes': D = {mode:V.mode === 'MAN' ? V.autoMode : V.mode, set:{...V.set}, t0:B.now}; openWin('modes'); break;
-      case 'pick': D = {mode:arg, set:{...(D ? D.set : V.set)}, t0:B.now}; keepDependent(D.set); renderAll(); break;
-      case 'accept': acceptMode(); break;
-      case 'cancel': D = null; closeWin(); break;
-      case 'vapsel': openWin('vapsel'); break;
-      case 'vap': if (arg !== agentKey()) { if (V.vap > 0) scrToast('Set the agent to Off before changing the vaporiser.'); else { setAgent(arg); V.set.agent = 0; } } closeWin(); break;
-      case 'end': closeWin(); endCase(arg === 'keep'); break;
-      case 'open': openWin(arg); break;
-      case 'log': openWin('alarms', 'log'); break;
-      case 'sco': if (V.testRun) break; startTest('sys'); break;
-      case 'startcase': closeWin(); startCase(); break;
-    }
-  }, true);
-})();
 function acceptMode() {
   if (!D) { closeWin(); return; }
   const m = D.mode, set = {...D.set};
-  if (V.mode === 'MAN') {   /* the switch is at MAN: the automatic mode is preset for when it goes to AUTO */
-    V.set = set; V.autoMode = m; D = null; keepDependent(V.set);
+  flowDerive(set);
+  if (V.mode === 'MAN' || V.standby) {   /* preset: it starts when the switch goes to AUTO or the case starts */
+    V.set = set; V.autoMode = m; D = null;
+    if (V.standby && V.mode !== 'MAN') { const prev = V.mode; V.mode = m; modeEntered(prev); }
     logEvent('Automatic mode preset: ' + mName(m), 'info'); win = null; renderAll(); return;
   }
   win = null;
-  if (m === V.mode) { V.set = set; D = null; keepDependent(V.set); logEvent('Ventilation settings accepted', 'info'); renderAll(); return; }
+  if (m === V.mode) { V.set = set; D = null; logEvent('Ventilation settings accepted', 'info'); renderAll(); return; }
   applyDraft();
 }
-const closeWinA = closeWin;
-closeWin = function () { if (win === 'modes') D = null; closeWinA(); };
-
-/* ---------- the screen ---------- */
-/* the pads along the bottom ([UM] pp. 79 and 86): gas mix, fresh gas flow, O2 concentration and agent on the left;
-   the ventilation mode, PEEP, rate and the volume or pressure on the right; the other settings behind
-   "Additional settings" */
-renderRcol = function () {
-  const tb = $('#tbar');
-  if (!V.power || V.selftest > 0) { tb.hidden = true; $('#fadj').hidden = true; return; }
-  tb.hidden = false;
-  const man = V.mode === 'MAN', mode = V.mode, c = MODE_CTRLS[mode];
-  $('#fgctl').innerHTML = `<button class="fvap" data-kf data-fl="vapsel" data-tip="The vaporiser in use. Touch to choose sevoflurane, isoflurane or desflurane (with the agent at Off).">${esc(AGENTS[agentKey()].name)} ▾</button>` + FG.map(k => ctlHTML(k, 'ctrl', V.set[k], mode)).join('');
-  $('#modeName').innerHTML = `<button class="fmode ${man ? 'man' : ''}" data-kf data-fl="modes" data-tip="The ventilation mode. Touch to choose the automatic mode from the list, check its settings and accept. The MAN/AUTO switch beside the APL valve changes between manual and automatic ventilation.">`
-    + `<small>${V.standby ? 'Standby' : man ? 'Manual ventilation' : 'Automatic ventilation'}</small><b>${esc(mName(mode))}</b><span>${man ? 'AUTO preset: ' + esc(mName(V.autoMode)) : 'Touch to change'}</span></button>`;
-  $('#tabs').innerHTML = !man && c.more.length ? `<button class="tmore" data-kf id="tMore" data-tip="Additional settings: the other settings of this mode." aria-pressed="${V.more}">${V.more ? 'Main settings' : 'Additional settings'}</button>` : '';
-  const keys = !man && V.more && c.more.length ? c.more : c.basic;
-  $('#rcol').innerHTML = man
-    ? `<div class="tinfo"><b>Manual ventilation</b><span>Ventilate with the bag. The APL valve sets the pressure limit; SP lets the patient breathe spontaneously.</span><span class="apl">APL ${V.apl > 0 ? V.apl + ' cmH2O' : 'SP'}</span></div>`
-    : keys.map(k => ctlHTML(k, 'ctrl', V.set[k], mode)).join('');
-  $('#tbNote').innerHTML = therapyNote(mode, V.set);
-  /* the − and + for the active pad */
-  const adj = $('#fadj'), show = !!E;
-  adj.hidden = !show;
-  if (show) {
-    const d = defFor(E.scope, E.key), left = Math.max(0, Math.ceil(EDIT_TIMEOUT_S - (B.now - E.t0)));
-    $('#faName').textContent = (E.scope === 'lim' ? limLabel(E.key) : labelFor(E.key, D ? D.mode : mode)) + ' (' + rangeStr(d) + (d.unit ? ' ' + d.unit : '') + ') · ' + left + ' s';
-    $('#faVal').textContent = valStr(E.scope, E.key, E.val) + (d.unit ? ' ' + d.unit : '');
-  }
-};
-renderMenu = function () { $('#mmenu').innerHTML = ''; };
-renderModeName = function () {
-  const on = V.power && V.selftest <= 0;
-  $('#hdrPat').style.visibility = on ? '' : 'hidden';
-  $('#hdrPat').dataset.tip = 'Patient category, age and height. Age is used for the MAC values.';
-  $('#hdrPat').innerHTML = `<b>Adult</b><span>${patientAge()} y · ${V.set.height} cm</span>`;
-};
-renderStandbyPage = function () {
-  const el = $('#sbpage');
-  const show = V.power && V.selftest <= 0 && V.standby;
-  el.hidden = !show; $('#gfx').style.visibility = show ? 'hidden' : '';
-  if (!show) return;
-  const t = V.tests, ok = t.sys === 'ok' && t.leak === 'ok', bad = t.sys === 'fail' || t.leak === 'fail';
-  el.innerHTML = `<div class="sb-h">STANDBY</div>
-    <div class="sb-press">PRESS “START CASE” TO START VENTILATION</div>
-    <div class="sb-ready ${ok ? 'green' : bad ? 'red' : 'yellow'}" data-tip="The System checkout must be passed at least once a day, before the first patient."><span class="dot"></span><span>${ok ? 'SYSTEM CHECKOUT PASSED ' + esc(t.leakAt || '') : bad ? 'SYSTEM CHECKOUT FAILED: repeat it' : 'SYSTEM CHECKOUT NOT DONE TODAY'}</span></div>
-    <div class="sb-btns"><button class="wb" data-kf data-fl="open:tests" data-tip="System checkout: the checks before the first patient. Put the Y-piece on the test plug first.">System checkout</button><button class="wb" data-kf data-fl="open:start" data-tip="Patient data: age, height and sex.">Patient data</button></div>
-    <p class="sb-note">Fresh gas and ventilation are off in Standby. Set the gas and ventilation pads below, set the MAN/AUTO switch, then press the Start case key beside the screen.</p>`;
-};
-/* MAC, and MAC brain: an estimate of the agent in the brain, which lags behind the end-tidal value ([SG] p. 19).
-   Here it is the vessel-rich compartment of the uptake model, with the same age correction. */
+/* the predicted body weight and the recommended values of the Patient settings window ([RM] picture: tidal volume
+   6 ml/kg; the weight formula is the usual one from height and sex, and the rate by weight is the simulator's) */
+function pbw(h, sex) { return Math.max(3, Math.round((sex === 'Male' ? 50 : 45.5) + 0.91 * (h - 152.4))); }
+/* the predicted weight has no meaning from a small child's length: the weight itself is used for the infant
+   category (the simulator's choice) */
+function pbwOf(pd) { return pd.cat === 'infant' ? pd.weight : pbw(pd.height, pd.sex); }
+function recommended(pd) {
+  const w = pbwOf(pd);
+  const vt = w < 30 ? Math.round(6 * w / 5) * 5 : Math.round(6 * w / 10) * 10, rr = w < 10 ? 30 : w < 20 ? 24 : w < 40 ? 18 : 14;
+  return {vt:clamp(vt, pd.cat === 'infant' ? 20 : 100, pd.cat === 'infant' ? 350 : 2000), rr, mv:vt * rr / 1000, w};
+}
+function acceptPatient() {
+  const pd = SC.pd; if (!pd) { closeWin(); return; }
+  const ageChanged = pd.age !== V.set.age;
+  V.set.age = pd.age; V.set.weight = pd.weight; V.set.height = pd.height; V.sex = pd.sex; V.cat = pd.cat;
+  if (pd.useRec) { const r = recommended(pd); V.set.vt = r.vt; V.set.rate = r.rr; }
+  V.set.vt = clamp(V.set.vt, infant() ? 20 : 100, infant() ? 350 : 2000);
+  flowDerive(V.set);
+  if (ageChanged && xMAC() > 0.05) BRAIN.bad = B.now;
+  logEvent('Patient settings: ' + (infant() ? 'Infant' : 'Adult') + ', ' + pd.age + ' years, ' + pd.weight + ' kg, ' + pd.height + ' cm' + (pd.useRec ? ', recommended values used' : ''), 'info');
+  SC.pd = null; win = null; renderAll();
+}
+/* MAC brain ([SG] p. 19): an estimate of the agent in the brain, which lags behind the end-tidal value. Here it
+   is the vessel-rich compartment of the uptake model, with the same age correction. It is shown as ** when it
+   cannot be trusted: age 1 or less, no breaths for 60 s, an EtCO2 too low to be a real breath, the age changed
+   while agent is being given, or the first breaths already above 0.3 MAC; then it stays invalid for about 10
+   minutes, as the guide says. */
+const BRAIN = {bad:-1e9, seen:false};
 function macBrain() {
   const age = patientAge();
-  return AG_KEYS.reduce((s, a) => s + G.ag[a].v / macAge(MAC40[a], age), 0) + (G.n2oV || 0) / macAge(MAC40.n2o, age);
+  const v = AG_KEYS.reduce((s, a) => s + G.ag[a].v / macAge(MAC40[a], age), 0) + (G.n2oV || 0) / macAge(MAC40.n2o, age);
+  const et = etco2kPa(), moving = B.now - B.lastStart < 60 && !G.ySealed && !P.disc;
+  if (!V.power || V.standby) { BRAIN.seen = false; return null; }
+  if (!BRAIN.seen && moving && et !== null) { BRAIN.seen = true; if (xMAC() > 0.3) BRAIN.bad = B.now; }
+  if (age <= 1 || !moving || et === null || et < 1.7) return null;
+  if (B.now - BRAIN.bad < 600) return null;
+  return v;
 }
-const renderSMPA = renderSMP;
-renderSMP = function (pri) {
-  renderSMPA(pri);
-  const el = $('#smp');
-  if (!V.power || V.selftest > 0 || V.standby) return;
-  const mb = macBrain(), moving = B.now - B.lastStart < 12 && !G.ySealed && !P.disc;
-  el.innerHTML = el.innerHTML.replace(/xMAC/g, 'MAC')
-    + (mb > 0.05 || xMAC() > 0.05 ? `<div class="gr mac brain" data-tip="MAC brain: an estimate of how much agent has reached the brain, as a multiple of the age-corrected MAC. It rises and falls more slowly than the end-tidal MAC, so it shows whether the patient has caught up with a change."><span class="n">MAC brain<small>estimate</small></span><b></b><b>${moving ? fmt(mb, 1) : '**'}</b></div>` : '');
-};
-renderGuide = function () {};
-const renderHWA = renderHW;
-renderHW = function () {
-  renderHWA();
-  const sw = $('#manauto'), man = V.mode === 'MAN';
-  sw.className = 'manauto ' + (man ? 'man' : 'auto');
-  sw.setAttribute('aria-label', 'MAN/AUTO switch, now at ' + (man ? 'MAN' : 'AUTO'));
-  sw.innerHTML = `<span class="${man ? 'on' : ''}">MAN</span><span class="${man ? '' : 'on'}">AUTO</span>`;
-  $('#aplVal').textContent = V.apl > 0 ? V.apl : 'SP';
-  $('#vapNote').textContent = V.vap > 0 ? AGENTS[agentKey()].short + ' ' + fmt(V.vap, 1) + '% (set on the screen)' : 'Agent Off (set on the screen)';
-  $('#vapName').textContent = AGENTS[agentKey()].name + ' in use';
-  ['start', 'end'].forEach(k => $('#fk_' + k).classList.toggle('lit', V.power && V.selftest <= 0 && (k === 'start') === V.standby));
-};
-/* this machine's own windows; the others are the first machine's */
-const renderWindowA = renderWindow;
-renderWindow = function () {
-  const w = $('#win');
-  if (!win) { w.hidden = true; return; }
-  let h = null;
-  if (win === 'modes' && D) {
-    const c = MODE_CTRLS[D.mode];
-    h = X + `<div class="wtitle">Select automatic mode</div><div class="wbody">
-      <div class="fmodes">${AUTO_MODES.map(m => `<button class="wb ${m === D.mode ? 'green' : ''}" data-kf data-fl="pick:${m}" data-tip="${esc(mName(m) + ': ' + MODE_TIP_F[m])}">${esc(mName(m))}</button>`).join('')}</div>
-      <p class="wnote">${esc(MODE_TIP_F[D.mode])}</p>
-      <div class="wgrp">Settings for ${esc(mName(D.mode))}</div>
-      <div class="wrow fpads">${c.basic.concat(c.more).map(k => ctlHTML(k, 'draft', D.set[k], D.mode)).join('')}</div>
-      <p class="wnote">${V.mode === 'MAN' ? 'The MAN/AUTO switch is at MAN: Accept presets this mode for when the switch goes to AUTO.' : V.standby ? 'Accept sets this mode for the case.' : 'Accept starts this mode with these settings.'}</p></div>
-      <div class="wfoot"><button class="wb" data-kf data-fl="cancel">Cancel</button><button class="wb green wide" data-kf data-fl="accept">Accept</button></div>`;
-  } else if (win === 'vapsel') {
-    h = X + `<div class="wtitle">Select vaporizer</div><div class="wbody">
-      <div class="wrow">${AG_KEYS.map(a => `<button class="wb ${a === agentKey() ? 'green' : ''}" data-kf data-fl="vap:${a}" style="min-width:200px;height:64px">${esc(AGENTS[a].name)}</button>`).join('')}</div>
-      <p class="wnote">One vaporiser is in use at a time. Set the agent to Off before changing. Ranges: sevoflurane 0.3 to 8%, isoflurane 0.3 to 5%, desflurane 1.0 to 18%.</p></div>`;
-  } else if (win === 'endcase') {
-    h = X + `<div class="wtitle">End case</div><div class="wbody">
-      <p class="wnote" style="font-size:17px">Go to Standby? Ventilation and the fresh gas stop.</p>
-      <div class="wrow"><button class="wb green" data-kf data-fl="end:keep" style="height:64px;min-width:300px">Standby: keep the present settings</button><button class="wb" data-kf data-fl="end:new" style="height:64px;min-width:300px">Standby: retrieve the start-up settings</button></div>
-      <p class="wnote">The real machine also offers to save or delete the patient's trends and logs here; that is not simulated.</p></div>
-      <div class="wfoot"><button class="wb" data-kf id="wCancel">Cancel</button></div>`;
-  } else if (win === 'menu') {
-    h = X + `<div class="wtitle">Menu</div><div class="wbody"><div class="wrow fmenu">
-      <button class="wb" data-kf data-fl="open:tests" ${V.standby ? '' : 'disabled'}>System checkout</button><button class="wb" data-kf data-fl="open:start">Patient data</button>
-      <button class="wb" data-kf data-fl="log">Alarm history and log</button><button class="wb" data-kf data-fl="open:views" ${V.standby ? 'disabled' : ''}>Loops and reference loop</button><button class="wb" data-kf data-fl="open:setup">System settings</button></div>
-      <p class="wnote">The System checkout is only available in Standby.</p></div>`;
-  } else if (win === 'start') {
-    h = X + `<div class="wtitle">Patient data</div><div class="wbody">
-      <div class="wrow">${ctlHTML('age', 'ctrl', V.set.age)}${ctlHTML('height', 'ctrl', V.set.height)}
-        <button class="wb ${V.sex === 'Male' ? 'green' : ''}" data-kf data-sex="Male">Male</button><button class="wb ${V.sex === 'Female' ? 'green' : ''}" data-kf data-sex="Female">Female</button></div>
-      <p class="wnote">Patient category: Adult (the infant category is not simulated). Age is used for the MAC values. Touch a value, change it and touch it again to confirm.</p>
-      <p class="wnote">Mode: <b>${esc(mName(V.mode))}</b> · ${esc(valStr('ctrl', 'carrier', V.set.carrier))} · O2 ${V.set.o2}% · fresh gas flow ${valStr('ctrl', 'fgf', V.set.fgf)} L/min.</p></div>
-      <div class="wfoot"><button class="wb" data-kf id="wCancel">Close</button><button class="wb green wide" data-kf data-fl="startcase" data-tip="The same as the Start case key beside the screen.">Start case</button></div>`;
-  } else if (win === 'tests') {
-    const r = V.testRun, t = V.tests, ok = t.sys === 'ok' && t.leak === 'ok';
-    h = X + `<div class="wtitle">System checkout</div><div class="wbody">
-      <div class="wgrp">Before you start</div>
-      <p class="wnote" style="font-size:15px">Y-piece on the test plug · APL valve not at SP · agent Off · water trap, CO2 absorber and vaporiser level checked · gas supply and backup cylinders checked · a self-inflating bag and suction to hand.</p>
-      <div class="tc"><button data-kf data-fl="sco" ${r ? 'disabled' : ''} data-tip="Starts the System checkout: the internal tests, the gas supply, the pressure and flow measurement, the valves, the leakage tests in automatic and manual ventilation, the gas analyser and the vaporisers.">${r ? 'Running…' : 'Start System checkout'}<span class="st ${ok ? 'ok' : t.sys === 'fail' || t.leak === 'fail' ? 'fail' : ''}">${testMark(ok ? 'ok' : t.sys === 'fail' || t.leak === 'fail' ? 'fail' : null)}</span><small>${ok ? 'passed ' + esc(t.leakAt || '') : 'not passed today'}</small></button></div>
-      ${r ? `<div class="prog"><i style="width:${Math.round(100 * r.t / r.dur)}%"></i></div>` : ''}
-      <div class="tc-msg" id="tcMsg">${r ? r.msg : (V.testMsg || 'Put the Y-piece on the test plug, then start.')}</div>
-      <p class="wnote">Shortened here, and without the manual O2 flush and valve steps of the real sequence. It must be done at least once a day.</p></div>`;
-  }
-  if (h === null) { renderWindowA(); return; }
-  w.hidden = false; w.innerHTML = h;
-};
-/* one System checkout: the leakage test follows the first part by itself */
 const finishTestA = finishTest;
+/* one System checkout: the leakage test follows the first part by itself */
 finishTest = function (kind, ok, why) {
   finishTestA(kind, ok, why);
-  if (kind === 'sys' && ok) { startTest('leak'); if (win === 'tests') renderWindow(); }
+  if (kind === 'sys' && ok) { startTest('leak'); }
   else if (!ok) { V.tests.sys = 'fail'; }
+  if (win === 'sco') renderWindow();
+};
+/* the facilitator's controller: automatic gas control and its targets, as well as everything the first machine takes */
+const machineCommandA = machineCommand;
+machineCommand = function (type, key, val) {
+  if (type === 'agc') { if (V.power) { setAgc(val > 0); renderAll(); } return; }
+  if (type === 'agcset' && V.power && ['tfio2', 'tet', 'speed'].includes(key) && Number.isFinite(val)) {
+    const d = ctrlDef(key);
+    V.set[key] = key === 'tet' ? (val < 0 ? -1 : val === 0 ? 0 : clamp(Math.round(val * 10) / 10, d.min, d.max)) : key === 'tfio2' ? (val > 80 ? 100 : clamp(Math.round(val), 30, 80)) : clamp(Math.round(val), 1, 9);
+    AG.predAt = -1; logEvent('Automatic gas control: ' + labelFor(key) + ' ' + valStr('ctrl', key, V.set[key]), 'info'); renderAll(); return;
+  }
+  if (type === 'vap') { V.set.agent = val > 0 ? clamp(val, agMin(), agMax()) : -1; applyAgent(); logEvent(AGENTS[agentKey()].name + ' ' + (val > 0 ? fmt(V.vap, 1) + ' %' : 'OFF'), 'info'); renderAll(); return; }
+  if (type === 'agent') { if (AGENTS[key] && key !== agentKey()) selectAgent(key); return; }
+  machineCommandA(type, key, val);
 };

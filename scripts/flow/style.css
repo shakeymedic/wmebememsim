@@ -1,74 +1,378 @@
 /* ===== the second anaesthetic machine (model 'flow'): laid over the first machine's styles by scripts/make-flow.mjs.
-   Where things sit and their colours are the simulator's arrangement, not a drawing of a real machine. ===== */
+   The arrangement follows the manufacturer's published pictures of the screen and the control panel (see
+   scripts/flow/screen.js); every size and colour value here is the simulator's own. ===== */
 #guide{display:none}
-.t1.flow .a-body{background:linear-gradient(180deg,#eef1f4 0,#dde3e8 50%,#c9d1d8 100%)}
-.t1.flow .klbl,.t1.flow #kLight{display:none}
-.t1.flow .k.fk{width:84px;font-size:14px;font-weight:700;line-height:1.1;text-align:center;background:linear-gradient(180deg,#34495e,#22303d)}
-.t1.flow .k.fk.lit{border-color:#5ff07f;box-shadow:0 0 12px rgba(95,240,127,.7),inset 0 0 10px rgba(95,240,127,.3)}
-.t1.flow .k.pw{left:842px !important}
-/* the screen: no menu column; curves, then the gas values, then the ventilation values */
-.t1.flow .mmenu{display:none}
-.t1.flow .smp{left:760px;width:220px}
-.t1.flow .smp .eco{display:none}
-.t1.flow .mmps{left:980px;width:300px}
-.t1.flow .sbpage{width:1280px}
-.t1.flow .sb-press{font-size:22px;letter-spacing:.06em;color:#9fd0ff;margin-bottom:14px}
-.t1.flow .bstat{left:1000px}
+.t1.flow{--navy:#070b1c;--line:#3a4254;--dim:#aeb6c6;--pad:#ecebd8;--ye:#ecdc5c;--bl:#5ea6e6;--gr:#59c97a;--wh:#e7e9ee;--cx:.8}
+/* the control panel: a white frame with the screen and, to its right, the membrane buttons and the rotary knob */
+.t1.flow .a-body{left:6px;top:8px;width:1212px;height:800px;border-radius:26px;background:linear-gradient(180deg,#fbfcfd 0,#eef1f4 60%,#dfe4e9 100%);box-shadow:0 12px 26px rgba(0,0,0,.35),inset 0 0 0 2px #c5ccd3}
+.t1.flow .t1-screenbox{left:26px;top:30px;width:1000px;height:750px;border-radius:3px;box-shadow:0 0 0 3px #15181d}
+.t1.flow .screen{width:1024px;height:768px;background:var(--navy);font-size:14px}
+.t1.flow .t1-lamp{left:426px;top:14px;width:200px;height:10px}
+.t1.flow .t1-name{left:30px;top:820px;font-size:20px}
+.t1.flow .klbl,.t1.flow #kLight,.t1.flow #kAudio{display:none}
+.t1.flow .k.pw{left:1088px !important;top:818px;width:64px;height:64px}
+.t1.flow .fkeys{position:absolute;left:1040px;top:30px;width:164px;height:750px;border-radius:10px;background:linear-gradient(180deg,#55585d,#44474b);box-shadow:inset 0 0 0 2px #2c2e31}
+.t1.flow .fk{position:absolute;width:68px;height:66px;border:2px solid #2f3134;border-radius:9px;background:linear-gradient(180deg,#686b70,#53565a);color:#f1f2f3;font:700 13px/1.1 "Arial Narrow",Arial,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:0;cursor:pointer;touch-action:manipulation}
+.t1.flow .fk:active{transform:translateY(1px);border-color:#fff}
+.t1.flow .fk:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.t1.flow .fk-audio{left:12px;top:16px;background:linear-gradient(180deg,#f3dfa0,#e2c877);color:#3a2f09}
+.t1.flow .fk-audio.lit{box-shadow:0 0 12px 2px #ffd400}
+.t1.flow .fk-profile{left:86px;top:16px}
+.t1.flow .fk-start{left:12px;top:104px;border-radius:33px 9px 9px 33px}
+.t1.flow .fk-end{left:86px;top:104px;border-radius:9px 33px 33px 9px}
+.t1.flow .fk-start.lit,.t1.flow .fk-end.lit,.t1.flow .fk-timer.lit{background:linear-gradient(180deg,#bfe9b9,#8fd487);color:#103a12;box-shadow:0 0 10px rgba(143,212,135,.8)}
+.t1.flow .fk-save{left:12px;top:206px}.fk-trends{left:86px;top:206px}
+.t1.flow .fk-timer{left:12px;top:282px}.fk-reset{left:86px;top:282px}
+.t1.flow .fk-home{left:49px;top:384px;height:58px;border-radius:30px 30px 9px 9px}
+.t1.flow .fk-layout{left:12px;top:446px}.fk-menu{left:86px;top:446px}
+.t1.flow .t1-knob{left:24px;top:590px;width:116px;height:116px;background:radial-gradient(circle at 50% 50%,#bfe4fb 0 44%,#8fcdf3 45% 62%,#e9f6fe 63% 100%);box-shadow:0 5px 10px rgba(0,0,0,.5),inset 0 0 0 3px #6fb9e6}
+.t1.flow .t1-knob .ring{left:24px;top:24px;width:68px;height:68px;background:radial-gradient(circle at 40% 35%,#eaf7ff,#9fd3f2 75%);box-shadow:0 0 0 3px #6fb9e6,inset 0 2px 3px rgba(255,255,255,.6)}
+.t1.flow .t1-knob .rot:after{background:#2b6f9c}
+/* the machine beside it: O2 flush above the vaporizer slots, the APL valve with the MAN/AUTO switch, the bag */
+.t1.flow .hw{left:1232px;top:14px;width:256px;height:872px}
+.t1.flow .hw-sup,.t1.flow #o2sw,.t1.flow .hw-vap .vdial,.t1.flow .hw-vap .vsel,.t1.flow .hw-vap .hw-row{display:none}
+.t1.flow .hw-o2{left:0;top:0;width:256px;height:118px;padding:6px 0}
+.t1.flow .flush{left:10px;right:auto;top:14px;width:86px;height:86px;line-height:1}
+.t1.flow .flush small{display:block;font-size:13px;font-weight:700}
+.t1.flow .hw-o2 .hw-h{width:150px;margin-left:102px}
+.t1.flow .hw-o2 .hw-h:nth-of-type(2){display:none}
+.t1.flow .hw-o2 .hw-row{width:150px;margin:14px 0 0 102px;gap:4px}
+.t1.flow .hw-o2 .hb{width:46px;height:46px}
+.t1.flow .hw-o2 .hw-row b{min-width:34px;font-size:22px}
+.t1.flow .hw-o2 .hu{display:none}
+.t1.flow .hw-vap{left:0;top:128px;width:256px;height:238px;background:#eef1f4;border-color:#aab2b9}
+.t1.flow .fslots{display:flex;gap:10px;justify-content:center;margin-top:8px}
+.t1.flow .slot{position:relative;width:112px;height:176px;border:2px solid #9aa2a8;border-radius:10px;background:linear-gradient(180deg,#fdfdfd,#e3e7ea);cursor:pointer;padding:0;font-family:inherit;color:#2b3238}
+.t1.flow .slot i{position:absolute;left:50%;top:44px;width:16px;height:86px;margin-left:-8px;border-radius:8px;background:var(--gc);box-shadow:inset 0 0 0 2px rgba(0,0,0,.25)}
+.t1.flow .slot b{position:absolute;left:0;right:0;top:10px;font-size:14px;text-align:center}
+.t1.flow .slot b:before{content:"";display:block;margin:0 auto 3px;width:70px;height:8px;border-radius:4px;background:var(--gc)}
+.t1.flow .slot small{position:absolute;left:0;right:0;bottom:8px;font-size:13px;font-weight:700;text-align:center;color:#5c666f}
+.t1.flow .slot.act{border-color:#1e6fd9;box-shadow:0 0 0 2px #1e6fd9}
+.t1.flow .slot.act small{color:#0b4aa0}
+.t1.flow .slot.run i{box-shadow:0 0 12px 3px var(--gc),inset 0 0 0 2px rgba(0,0,0,.25)}
+.t1.flow .hw-apl{left:0;top:376px;width:256px;height:164px}
+.t1.flow .hw-apl .hw-row{justify-content:center;gap:8px;padding:0}
+.t1.flow .hw-apl .hw-h{text-align:center;padding:0}
+.t1.flow .hw-apl b{min-width:70px}
+.t1.flow .manauto{display:flex;margin:10px auto 0;width:232px;height:54px;border-radius:10px;border:2px solid #4a545d;background:#2a2e33;padding:4px;gap:4px;cursor:pointer;font-family:inherit}
+.t1.flow .manauto span{flex:1;display:flex;align-items:center;justify-content:center;border-radius:6px;font-size:16px;font-weight:800;color:#8b96a0;letter-spacing:.05em}
+.t1.flow .manauto span.on{background:#f5f6f7;color:#111;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.t1.flow .manauto.auto span.on{background:#1e6fd9;color:#fff}
+.t1.flow .bag{left:0;top:552px;width:150px;height:206px}
+.t1.flow .bag-in{width:140px;height:180px;margin:-90px 0 0 -70px;background:radial-gradient(circle at 38% 32%,#8fc9a8,#3f8f68 70%)}
+.t1.flow .bag-t{top:92px}
+.t1.flow .ypiece{left:156px;top:556px;width:100px;height:196px}
+.t1.flow .hw-ab{left:0;top:768px;width:256px;height:100px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0}
+.t1.flow .hw-ab .ab-on{margin:0;width:112px;height:48px;font-size:14px;position:relative}
+.t1.flow .hw-ab .hw-row{margin:0;gap:3px}
+.t1.flow .hw-ab .hu{display:none}
+/* ---- the screen ---- */
+.t1.flow .mmenu,.t1.flow .tb-mode,.t1.flow .tb-note,.t1.flow .gfx canvas:not(.fcv){display:none !important}
+.t1.flow .hdr-pat{left:8px;top:4px;width:186px;height:112px;background:none;padding:0;display:block;color:var(--dim);font-size:13px}
+.t1.flow .hdr-pat .dt{height:22px;line-height:24px;font-size:14px;letter-spacing:.04em}
+.t1.flow .hdr-pat .pt{display:flex;align-items:center;gap:12px;height:46px;width:186px;border:0;background:none;color:var(--dim);font:inherit;padding:0 0 0 6px;text-align:left}
+.t1.flow .hdr-pat .pt .pw{display:flex;align-items:center;gap:4px}
+.t1.flow .hdr-pat .pt .pw.batt{color:#ffd400}
+.t1.flow .hdr-pat .nt{width:380px;font-size:12px;line-height:24px;white-space:nowrap}
+.t1.flow .bstat{left:200px;top:6px;width:190px;height:60px;background:none;padding:0;display:block;color:var(--dim)}
+.t1.flow .bstat table{border-collapse:collapse;font-size:11px;width:100%}
+.t1.flow .bstat th{font-weight:700;color:#d6dbe6;text-align:center;font-size:12px}
+.t1.flow .bstat td{text-align:center;padding:1px 2px}
+.t1.flow .bstat td:first-child{text-align:left;color:#8d95a6}
+.t1.flow .bstat td.bad{color:#ff6a5a;font-weight:700}
+.t1.flow .scr-msg{left:196px;top:2px;width:268px;height:64px;background:var(--navy);flex-direction:column;gap:2px;padding:2px;z-index:2}
+.t1.flow .scr-msg[hidden]{display:none}
+.t1.flow .af{font-size:15px;justify-content:flex-start;border-radius:3px;font-weight:700}
+.t1.flow .af.more{position:absolute;right:4px;bottom:4px;flex:none;width:34px;height:22px;justify-content:center;font-size:12px}
+.t1.flow .fmid{position:absolute;left:466px;top:0;width:220px;height:118px}
+.t1.flow .fmid .fap{position:absolute;left:0;top:10px;display:flex;align-items:center;gap:5px;color:#ffd400;font-size:17px}
+.t1.flow .fmid .ftm{position:absolute;left:120px;top:0;width:96px;height:64px;border-radius:0 0 8px 8px;background:var(--pad);color:#1a1a1a;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:19px}
+.t1.flow .fmid .fbn{position:absolute;left:0;top:70px;width:216px;height:44px;border:1px solid #cfd3da;border-radius:4px;display:flex;align-items:center;justify-content:center;gap:10px;color:#fff;font-size:17px}
+.t1.flow .fmid .fbn button{height:40px;border:0;border-radius:3px;background:var(--pad);color:#111;font:700 15px inherit;padding:0 10px}
+.t1.flow .ftop{position:absolute;left:690px;top:0;width:334px;height:118px}
+.t1.flow .ftop .fmodes{position:absolute;left:0;top:0;width:266px;height:118px;border:0;background:none;color:#fff;font:inherit;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;padding:0 4px 0 0}
+.t1.flow .ftop .fmodes span{display:flex;align-items:center;gap:6px;font-size:23px;letter-spacing:.03em;white-space:nowrap;line-height:1;height:30px;flex:0 0 30px}
+.t1.flow .ftop .fmodes .off{color:#737b8c;background:none}
+.t1.flow .ftop .fmodes .fag{font-size:21px;padding-right:38px}
+.t1.flow .ftop .fsw{position:absolute;right:8px;top:30px;width:52px;height:52px;border-radius:50%;background:#e9ecef;box-shadow:inset 0 0 0 3px #9aa2a8}
+.t1.flow .ftop .fsw i{position:absolute;left:50%;top:50%;width:40px;height:18px;margin:-9px 0 0 -8px;border-radius:9px;background:#fff;box-shadow:0 0 0 2px #6c757d;transform-origin:8px 9px;transform:rotate(-140deg)}
+.t1.flow .ftop .fsw.man i{transform:rotate(40deg)}
+/* measured values */
+.t1.flow .mmps{left:8px;top:122px;width:344px;height:228px;background:none;border:1px solid var(--line);border-right:0;border-radius:6px 0 0 6px;display:block;padding:4px 8px;box-sizing:border-box}
+.t1.flow .mgrid{display:grid;grid-template-columns:1fr 1fr;column-gap:10px}
+.t1.flow .mc{position:relative;height:36px}
+.t1.flow .mc.big{height:68px}
+.t1.flow .mc .n{position:absolute;left:0;top:2px;font-size:13px;font-weight:700;white-space:nowrap}
+.t1.flow .mc .n small{font-size:10px;font-weight:400}
+.t1.flow .mc .lm{position:absolute;left:0;top:19px;font-size:10px;color:inherit;opacity:.85}
+.t1.flow .mc .lm.lo{top:auto;bottom:6px}
+.t1.flow .mc b{position:absolute;right:4px;bottom:0;font-size:35px;line-height:36px;font-weight:700;font-variant-numeric:tabular-nums;padding:0 3px;border-radius:3px}
+.t1.flow .mc.big b{font-size:60px;line-height:60px}
+.t1.flow .mc.ye{color:var(--ye)}.mc.bl{color:var(--bl)}.mc.gr{color:var(--gr)}.mc.wh{color:var(--wh)}
+.t1.flow .mc.al-hi b,.t1.flow .gr.al-hi b.et,.t1.flow .gr.al-hi b.fi,.t1.flow .fmac.al-hi b{background:#e30613;color:#fff}
+.t1.flow .mc.al-med b,.t1.flow .gr.al-med b.et,.t1.flow .gr.al-med b.fi,.t1.flow .fmac.al-med b{background:#ffd400;color:#000}
+.t1.flow .mc.al-low b,.t1.flow .gr.al-low b.et,.t1.flow .fmac.al-low b{background:#33d6e8;color:#000}
+.t1.flow .mh{font-size:13px;font-weight:700;color:#8d95a6;line-height:1.3;height:40px}
+.t1.flow .mgrid.st .mc{height:44px}
+.t1.flow .mgrid.st .mc .lm{font-size:9px}
+.t1.flow .mhold{position:absolute;left:8px;bottom:4px;height:max(44px,var(--shit,44px));min-width:150px;border:1px solid #a9a99c;border-radius:3px;background:var(--pad);color:#111;font:700 14px inherit}
+.t1.flow .mtabs{position:absolute;left:352px;top:122px;width:34px;height:228px;display:flex;flex-direction:column}
+.t1.flow .mtabs button,.t1.flow .ftabs button{position:relative;flex:1;border:1px solid var(--line);border-radius:0 6px 6px 0;background:none;color:#8d95a6;font:13px inherit;padding:0}
+.t1.flow .mtabs button span,.t1.flow .ftabs button span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg);white-space:nowrap}
+.t1.flow .mtabs button.on,.t1.flow .ftabs button.on{border-left-color:transparent;color:#fff;box-shadow:inset 0 0 0 1px #56b4f0}
+.t1.flow .mtabs button:after,.t1.flow .ftabs button:after{content:"";position:absolute;top:0;bottom:0;right:0;width:max(100%,var(--shit,44px))}
+.t1.flow .mtabs[hidden],.t1.flow .ftabs[hidden]{display:none}
+/* gases */
+.t1.flow .smp{left:8px;top:356px;width:378px;height:296px;background:none;display:block}
+.t1.flow .smp .gh{display:block;position:relative;height:20px;color:var(--dim);font-size:14px;padding:0}
+.t1.flow .smp .gh span{position:absolute;top:2px}
+.t1.flow .smp .gh span:nth-child(1){left:140px}.t1.flow .smp .gh span:nth-child(2){left:236px}
+.t1.flow .smp .gr{display:grid;grid-template-columns:84px 22px 66px 30px 62px;align-items:center;height:52px;width:264px;background:none;border:0;padding:0;color:var(--gc,#e7e9ee)}
+.t1.flow .smp .gr .n{font-size:14px;font-weight:700;color:inherit;align-self:start;padding-top:4px}
+.t1.flow .smp .gr .n small{font-size:11px;font-weight:400;display:inline;color:inherit}
+.t1.flow .smp .gr .lm{font-size:10px;line-height:1.5;color:inherit;opacity:.9}
+.t1.flow .smp .gr .lm.e{text-align:right;padding-right:4px}
+.t1.flow .smp .gr .lm .off{font-style:normal;opacity:.7}
+.t1.flow .smp .gr b{text-align:right;font-size:38px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;color:inherit;border-radius:3px;padding:0 2px}
+.t1.flow .smp .gr.co2{color:#c9ccd2}
+.t1.flow .smp .gr.co2 b.fi{font-size:30px}.t1.flow .smp .gr.co2 b.et{font-size:52px}
+.t1.flow .smp .gr.o2{color:#f3f1df}
+.t1.flow .smp .gr.o2 b.fi{font-size:52px}.t1.flow .smp .gr.o2 b.et{font-size:34px}
+.t1.flow .smp .gr:nth-of-type(n+5){height:40px}
+.t1.flow .fbar{position:absolute;right:26px;bottom:0;width:78px;height:170px;margin:0;background:#2a2c30;border-radius:5px 5px 0 0}
+.t1.flow .fbar.agc{right:48px;width:64px}
+.t1.flow .fbar.agb{right:0;width:46px;background:none}
+.t1.flow .fbar .fb-h{display:flex;justify-content:space-around;padding-left:18px;font-size:12px;color:#cfd3da;height:18px;line-height:18px}
+.t1.flow .fbar.agb .fb-h{color:var(--gc);font-weight:700}
+.t1.flow .fbar .fb-s{position:absolute;left:2px;top:20px;bottom:34px;width:18px}
+.t1.flow .fbar .fb-s i{position:absolute;left:0;height:auto;background:none;border-radius:0;font-style:normal;font-size:9px;line-height:1;color:#aeb6c6;transform:translateY(50%)}
+.t1.flow .fbar .fb-c{position:absolute;left:24px;right:6px;top:20px;bottom:34px;display:flex;align-items:flex-end;gap:4px;background:#17191c}
+.t1.flow .fbar .fb-c i{flex:1;display:block;min-height:1px;border-radius:0}
+.t1.flow .fbar .fb-c .o{background:#f3f1df}
+.t1.flow .fbar .fb-c .b{background:repeating-conic-gradient(#f3f1df 0 25%,#17191c 0 50%) 0 0/8px 8px}
+.t1.flow .fbar .fb-c .a{background:var(--gc)}
+.t1.flow .fbar .fb-v{position:absolute;left:0;right:0;bottom:2px;height:30px;text-align:center;font-size:13px;color:#aeb6c6;line-height:1.1}
+.t1.flow .fbar .fb-v b{color:#fff}
+.t1.flow .fbar .fb-v small{display:block;font-size:9px}
+.t1.flow .fmac{position:absolute;left:4px;bottom:2px;width:150px;height:48px;color:#c9ccd2}
+.t1.flow .fmac .n,.t1.flow .fmb .n,.t1.flow .ftot .n{position:absolute;left:0;top:10px;font-size:14px;font-weight:700}
+.t1.flow .fmac .n small,.t1.flow .ftot .n small{display:block;font-size:11px;font-weight:400}
+.t1.flow .fmac b{position:absolute;right:0;bottom:0;font-size:56px;line-height:52px;font-weight:700;border-radius:3px;padding:0 3px}
+.t1.flow .fmb{position:absolute;left:4px;bottom:54px;width:150px;height:24px;color:#9aa3b5}
+.t1.flow .fmb .n{top:4px;font-size:12px}
+.t1.flow .fmb b{position:absolute;right:3px;bottom:0;font-size:20px}
+.t1.flow .ftot{position:absolute;left:160px;bottom:2px;width:76px;height:48px;color:#c9ccd2}
+.t1.flow .ftot .n{font-size:11px;top:14px}
+.t1.flow .ftot b{position:absolute;right:0;bottom:2px;font-size:26px}
+.t1.flow .fbar.agc ~ .ftot{left:156px}
+/* curves and their tabs */
+.t1.flow .gfx{left:392px;top:122px;width:594px;height:530px;background:var(--navy);border:1px solid var(--line);box-sizing:border-box;cursor:default}
+.t1.flow .gfx canvas.fcv{position:absolute;left:0;top:0;width:594px;height:530px;display:block}
+.t1.flow .ftabs{position:absolute;left:988px;top:122px;width:34px;height:500px;display:flex;flex-direction:column}
+.t1.flow .ftabs button:after{right:auto;left:auto;right:0}
+.t1.flow .frm{position:absolute;left:402px;top:auto;bottom:158px;width:540px;height:auto;display:flex;align-items:flex-end;gap:10px;z-index:1}
+.t1.flow .frm[hidden]{display:none}
+.t1.flow .frm button{height:max(44px,var(--shit,44px));border:1px solid #a9a99c;border-radius:3px;background:var(--pad);color:#111;font:700 14px inherit;padding:0 14px;min-width:96px}
+.t1.flow .frm button[disabled]{opacity:.45}
+.t1.flow .frm .seg{display:flex}
+.t1.flow .frm .seg button.on{background:#bfe3fb}
+.t1.flow .frm .go{margin-left:auto}
+/* Standby */
+.t1.flow .sbpage{left:8px;top:122px;width:1008px;height:530px;background:var(--navy);padding:0;z-index:1}
+.t1.flow .sb-top{display:flex;align-items:center;justify-content:space-between;height:84px;border:1px solid #cfd3da;padding:0 26px;color:#fff}
+.t1.flow .sb-top b{font-size:52px;font-weight:400;letter-spacing:.08em}
+.t1.flow .sb-top span{font-size:15px;letter-spacing:.12em;color:#d6dbe6}
+.t1.flow .sb-box{border:1px solid #cfd3da;border-top:0;padding:18px 60px;color:#fff;width:640px;box-sizing:border-box}
+.t1.flow .sb-box.sm{margin-top:14px;border-top:1px solid #cfd3da;width:420px;padding:12px 60px}
+.t1.flow .sb-d{font-size:14px;color:var(--dim);height:20px}
+.t1.flow .sb-r{font-size:20px;font-weight:700;letter-spacing:.08em;margin:6px 0 16px}
+.t1.flow .sb-r.bad{color:#ff6a5a}.sb-r.no{color:#ffd400}
+.t1.flow .sb-b{display:flex;gap:12px}
+.t1.flow .sbpage .wb{height:max(44px,var(--shit,44px));min-width:170px;background:var(--navy);color:#fff;border:1px solid #cfd3da;border-radius:3px;font:700 15px inherit}
 /* the pads along the bottom */
-.t1.flow .tbar{width:1280px}
-.t1.flow .tb-fg{left:6px;top:52px;width:456px;border-left:0;padding-left:0}
-.t1.flow .tb-fg .fvap{position:absolute;left:0;top:-48px;width:230px;height:44px;border:0;border-radius:4px;background:#3c4b59;color:#fff;font-size:16px;font-weight:600}
-.t1.flow .tb-mode{left:468px;top:52px;width:194px;height:132px;display:block}
-.t1.flow .fmode{width:100%;height:100%;border:0;border-radius:6px;background:#0d47a1;box-shadow:inset 0 0 0 2px #5b9bff;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:4px}
-.t1.flow .fmode.man{background:#5d4037;box-shadow:inset 0 0 0 2px #c9a27e}
-.t1.flow .fmode small{font-size:12px;color:#d6e6ff}
-.t1.flow .fmode b{font-size:20px;line-height:1.1;text-align:center}
-.t1.flow .fmode span{font-size:12px;color:#d6e6ff;text-align:center}
-.t1.flow .tb-ctls{left:668px;top:52px;width:606px}
-.t1.flow .tb-tabs{left:668px;right:6px}
-.t1.flow .tb-note{left:668px;right:10px}
-.t1.flow .tmore{min-width:200px}
-.t1.flow .tctl{background:#26323d;box-shadow:inset 0 0 0 2px #51667a}
-.t1.flow .tctl .u{color:#b9c7d4}
-.t1.flow .tctl .lb{font-size:14px}
-.t1.flow .tctl.sel{background:#1e6fd9;color:#fff;box-shadow:inset 0 0 0 3px #9cc4ff}
-.t1.flow .tctl.sel .u,.t1.flow .tctl .rng{color:#e3efff}
-.t1.flow .tctl.avail{background:#dfe7ee;color:#0b1a2a;box-shadow:inset 0 0 0 2px #8da2b6}
-.t1.flow .tctl.avail .u{color:#32475a}
-.t1.flow .tctl.warn{animation:fblink .5s steps(2,start) infinite}
-@keyframes fblink{50%{background:#7fb2ff}}
-.t1.flow .kcur.cur{box-shadow:0 0 0 4px #5b9bff !important}
-.t1.flow .tinfo{max-width:590px}
+.t1.flow .tbar{left:0;top:656px;width:1024px;height:112px;background:none;border:0}
+.t1.flow .tb-tabs{left:0;right:0;top:0;height:34px;display:block;padding:0}
+.t1.flow .ftab2{position:absolute;top:2px;height:32px;border:0;border-radius:6px 6px 0 0;background:var(--pad);color:#1a1a1a;font:700 11px/1.1 inherit;text-align:left;padding:0 34px 0 8px}
+.t1.flow .ftab2 svg{position:absolute;right:8px;top:10px}
+.t1.flow .ftab2.g{left:490px;width:126px}.ftab2.v{left:892px;width:130px}
+.t1.flow .ftab2:after{content:"";position:absolute;left:0;right:0;bottom:0;height:max(100%,var(--shit,44px))}
+.t1.flow .tb-fg{left:0;top:34px;width:624px;height:78px;border:0;padding:0;display:flex;gap:4px;background:none}
+.t1.flow .tb-ctls{left:628px;top:34px;width:396px;height:78px;display:flex;gap:4px;padding:0;background:none}
+.t1.flow .fapl{position:relative;flex:0 0 92px;height:78px;background:#6c6e72;color:#fff;border-radius:4px 4px 0 0}
+.t1.flow .fapl.act{background:#8d9095}
+.t1.flow .tctl.fp,.t1.flow .fapl{font-family:inherit}
+.t1.flow .tctl.fp{position:relative;flex:0 0 128px;width:128px;height:78px;border:0;border-radius:4px 4px 0 0;background:var(--pad);color:#111;box-shadow:inset 0 0 0 1px #b9b8a6;padding:0;overflow:hidden}
+.t1.flow .tctl.fp .lb,.t1.flow .fapl .lb{position:absolute;left:0;right:0;top:4px;font-size:13px;font-weight:700;text-align:center;white-space:nowrap}
+.t1.flow .tctl.fp .v,.t1.flow .fapl .v{position:absolute;left:0;right:0;top:18px;font-size:34px;line-height:38px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;color:inherit}
+.t1.flow .tctl.fp .v.sm{font-size:25px}
+.t1.flow .tctl.fp .u,.t1.flow .fapl .u{position:absolute;left:0;right:0;top:auto;bottom:6px;font-size:10px;text-align:center;color:#333}
+.t1.flow .fapl .u,.t1.flow .fapl .mn,.t1.flow .fapl .mx{color:#e6e7e9 !important}
+.t1.flow .tctl.fp .mn,.t1.flow .fapl .mn{position:absolute;left:6px;bottom:6px;font-size:9px;color:#333}
+.t1.flow .tctl.fp .mx,.t1.flow .fapl .mx{position:absolute;right:6px;bottom:6px;font-size:9px;color:#333}
+.t1.flow .tctl.fp .bar,.t1.flow .fapl .bar{position:absolute;left:5px;right:5px;bottom:1px;height:3px;background:#b0af9d}
+.t1.flow .fapl .bar{background:#4b4d50}
+.t1.flow .tctl.fp .bar i,.t1.flow .fapl .bar i{display:block;height:100%;background:#222}
+.t1.flow .fapl .bar i{background:#fff}
+.t1.flow .tctl.fp .flag{position:absolute;left:0;top:0;width:18px;height:18px;clip-path:polygon(0 0,100% 0,0 100%)}
+.t1.flow .tctl.fp .flag.hatch{background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0 0/6px 6px;box-shadow:inset 0 0 0 1px #111}
+.t1.flow .tctl.fp .flag.ag{background:var(--agc)}
+.t1.flow .tctl.fp .lk{position:absolute;left:6px;top:28px;color:#111}
+.t1.flow .tctl.fp.sel{background:#c4e6fb;box-shadow:inset 0 0 0 3px #3fa6ea,0 0 10px #56b4f0}
+.t1.flow .tctl.fp.warn{animation:fblink .5s steps(2,start) infinite}
+@keyframes fblink{50%{background:#7fc4f5}}
+.t1.flow .tctl.fp.dim{background:#c9c8b8;color:#333}
+.t1.flow .tctl.fp.speed .spd{position:absolute;left:14px;right:10px;top:20px;height:32px;display:flex;align-items:flex-end;gap:4px}
+.t1.flow .tctl.fp.speed .spd i{flex:1;background:#aaa998}
+.t1.flow .tctl.fp.speed .spd i.on{background:#111}
+.t1.flow .tctl.fp.speed .spd i.mx{flex:0 0 9px;height:26px !important;background:none;box-shadow:inset 0 0 0 2px #8d8c7c}
+.t1.flow .tctl.fp.speed .spd i.mx.on{background:#111;box-shadow:none}
+.t1.flow .tctl.fp.speed .spn{position:absolute;left:14px;right:4px;bottom:5px;display:flex;gap:4px;font-size:10px;color:#555}
+.t1.flow .tctl.fp.speed .spn b{flex:1;text-align:center;font-weight:400}
+.t1.flow .tctl.fp.speed .spn b:last-child{flex:0 0 22px}
+.t1.flow .tctl.fp.speed .spn b.on{font-weight:800;color:#000}
+.t1.flow .kcur.cur{box-shadow:0 0 0 3px #56b4f0 !important}
 /* the − and + shown while a pad is active (a simulator aid for touch screens) */
-.fadj{position:absolute;left:0;right:0;bottom:164px;z-index:7;display:flex;align-items:center;gap:10px;padding:6px 12px;background:#0d2b52;border-top:2px solid #5b9bff;border-bottom:2px solid #5b9bff;color:#fff}
-.fadj[hidden]{display:none}
-.fadj .fa-n{flex:1 1 auto;font-size:15px;color:#d6e6ff}
-.fadj b{min-width:150px;text-align:center;font-size:30px;font-weight:600;font-variant-numeric:tabular-nums}
-.fadj button{height:var(--shit,56px);min-width:var(--shit,56px);border:0;border-radius:8px;font-size:18px;font-weight:700;padding:0 18px;color:#fff;background:#3c4b59;touch-action:manipulation}
-.fadj .fa-b{font-size:34px;line-height:1;padding:0;min-width:calc(var(--shit,56px) * 1.4);background:#1e6fd9}
-.fadj .fa-ok{background:#1f9d49}
-/* windows of this machine */
-.fmodes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
-.fmodes .wb{height:var(--shit,56px);font-size:17px}
-.fpads{gap:6px;flex-wrap:wrap}
-.fmenu{flex-wrap:wrap;gap:10px}
-.fmenu .wb{height:64px;min-width:250px;font-size:17px}
-/* the hardware: vaporiser slots (the concentration is set on the screen) and the MAN/AUTO switch */
-.t1.flow .hw-vap .vdial,.t1.flow .hw-vap .hw-row{display:none}
-.t1.flow .vsel{left:0;right:0;top:54px;flex-direction:row;justify-content:center;gap:10px}
-.t1.flow .vsel button{width:104px;height:64px;font-size:18px}
-.t1.flow .vnote{position:absolute;left:0;right:0;top:136px;text-align:center;font-size:15px;font-weight:600;color:#2b3238}
-.t1.flow .hw-apl .hw-row{justify-content:flex-start;padding-left:12px;gap:8px}
-.t1.flow .hw-apl .hw-h{text-align:left;padding-left:14px}
-.t1.flow .hw-apl b{min-width:64px}
-.manauto{position:absolute;right:10px;top:14px;width:112px;height:72px;border-radius:10px;border:2px solid #4a545d;background:#2a2e33;display:flex;flex-direction:column;padding:4px;gap:4px;cursor:pointer}
-.manauto span{flex:1;display:flex;align-items:center;justify-content:center;border-radius:6px;font-size:15px;font-weight:800;color:#8b96a0;letter-spacing:.05em}
-.manauto span.on{background:#f5f6f7;color:#111;box-shadow:0 1px 3px rgba(0,0,0,.5)}
-.manauto.auto span.on{background:#1e6fd9;color:#fff}
-.t1.flow .tctl[data-key="carrier"] .v{font-size:23px;top:44px}
-.t1.flow.portrait .manauto{width:98px;right:6px}
-.t1.flow.portrait .hw-apl .hw-row{padding-left:6px;gap:6px}
-.t1.flow.portrait .hw-apl b{min-width:54px}
-.t1.flow .tb-fg .fvap:after{content:"";position:absolute;left:0;right:0;bottom:0;height:max(100%,min(var(--shit,44px),84px))}
-.t1.flow .ab-on{position:relative}
-.t1.flow .ab-on:after{content:"";position:absolute;left:0;right:0;top:50%;height:max(100%,var(--hit,44px));transform:translateY(-50%)}
+.t1.flow .fadj{position:absolute;left:392px;top:auto;bottom:80px;width:592px;height:calc(max(44px,var(--shit,44px)) + 10px);z-index:8;display:flex;align-items:center;gap:8px;padding:0 8px;box-sizing:border-box;background:#0d2b52;border:2px solid #56b4f0;border-radius:4px;color:#fff}
+.t1.flow .fadj[hidden]{display:none}
+.t1.flow .fadj .fa-n{flex:1 1 auto;font-size:14px;color:#d6e6ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t1.flow .fadj b{min-width:112px;text-align:center;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.t1.flow .fadj button{height:max(44px,var(--shit,44px));min-width:max(44px,var(--shit,44px));border:0;border-radius:6px;font:700 15px inherit;padding:0 10px;color:#fff;background:#3c4b59;touch-action:manipulation}
+.t1.flow .fadj .fa-b{font-size:30px;line-height:1;padding:0;background:#1e6fd9}
+.t1.flow .fadj .fa-ok{background:#1f9d49}
+/* windows: beige, a grey title strip, the pads and Accept / Cancel */
+.t1.flow .win.fwin{left:350px;top:118px;width:640px;height:572px;background:#dcdccf;color:#1a1a1a;border-radius:0;box-shadow:0 0 0 1px #f4f4ea,0 8px 24px rgba(0,0,0,.6);font-size:14px;z-index:6}
+.t1.flow .win.fwin.small{left:420px;top:130px;width:520px;height:520px}
+.t1.flow .win.fwin.dialog{left:500px;top:300px;width:400px;height:330px}
+.t1.flow .win.fwin.wide{left:56px;top:118px;width:934px;height:572px}
+.t1.flow .win.fwin .wtitle{left:0;right:0;top:0;height:20px;line-height:20px;background:#8b8b85;color:#f4f4ea;font-size:13px;font-weight:700;text-align:center;letter-spacing:.03em}
+.t1.flow .win.fwin .wbody{left:10px;right:10px;top:26px;bottom:calc(max(46px,var(--shit,46px)) + 14px);padding:2px 6px}
+.t1.flow .win.fwin .wfoot{left:10px;right:14px;bottom:6px;height:max(46px,var(--shit,46px))}
+.t1.flow .fwin .wb{background:#f2f2e7;border:1px solid #a9a99c;border-radius:3px;color:#111;font:700 15px inherit;height:max(46px,var(--shit,46px));min-width:112px;padding:0 14px}
+.t1.flow .fwin .wb.acc{background:#fbfbf4}
+.t1.flow .fwin .wb.acc.wb,.t1.flow .fwin .wb.foc{box-shadow:inset 0 0 0 2px #56b4f0}
+.t1.flow .fwin .wb.acc{box-shadow:none}
+.t1.flow .fwin .wb.nar{min-width:44px;padding:0}
+.t1.flow .fwin .wb.nar.acc,.t1.flow .menw .wb.acc,.t1.flow .holdw .wb.acc{background:#c4e6fb;box-shadow:inset 0 0 0 2px #3fa6ea}
+.t1.flow .fwin .wb.wide{min-width:200px}
+.t1.flow .fwin .wb[disabled]{opacity:.45}
+.t1.flow .fwin .wnote{font-size:12px;color:#44443c;margin:6px 0}
+.t1.flow .fwin .smn{font-size:24px;color:#55554d;letter-spacing:.03em;margin:6px 0 4px}
+.t1.flow .fwin .sgrp{font-size:14px;font-weight:700;margin:5px 0 2px 8px}
+.t1.flow .fwin .spads{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.t1.flow .fwin .tctl.fp{width:128px;height:72px;border-radius:2px;box-shadow:inset 0 0 0 1px #a9a99c,1px 1px 0 #fff;background:#efefe4}
+.t1.flow .fwin .sinfo{position:absolute;right:6px;top:4px;width:190px;min-height:56px;border:1px solid #a9a99c;padding:4px 8px;font-size:13px}
+.t1.flow .fwin .sinfo div{display:flex;justify-content:space-between;line-height:1.5}
+.t1.flow .fwin .sinfo .sum{border-top:1px solid #777}
+.t1.flow .fwin .pmini{font-size:13px;color:#44443c;max-width:300px;padding-left:10px}
+.t1.flow .fbox{border:1px solid #a9a99c;margin:0;padding:6px 8px;min-width:0}
+.t1.flow .fbox legend{font-size:14px;font-weight:700;padding:0 6px;text-align:center}
+.t1.flow .fbh{display:flex;align-items:center;gap:6px;height:26px;background:#55554f;color:#fff;font-weight:700;padding:0 8px;margin:-6px -8px 4px}
+.t1.flow .frad,.t1.flow .fchk{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:max(40px,var(--shit,40px));border:1px solid #c4c4b6;border-radius:2px;background:#e9e9dd;color:#111;font:700 14px inherit;text-align:left;padding:0 10px;margin:0 0 3px}
+.t1.flow .frad i{flex:0 0 22px;height:22px;border-radius:50%;background:#f4f4ea;box-shadow:inset 0 0 0 2px #8d8d80}
+.t1.flow .frad.on i{background:radial-gradient(circle,#2e9be6 0 50%,#f4f4ea 55%);box-shadow:inset 0 0 0 2px #1e6fd9,0 0 6px #56b4f0}
+.t1.flow .frad span small{display:block;font-size:11px;font-weight:400}
+.t1.flow .frad span svg{vertical-align:middle;margin-right:6px}
+.t1.flow .fchk i{flex:0 0 26px;height:26px;background:#f4f4ea;box-shadow:inset 0 0 0 2px #8d8d80;font-style:normal;text-align:center;line-height:26px}
+.t1.flow .selm{display:grid;grid-template-columns:170px 1fr;gap:10px;align-content:start}
+.t1.flow .selm .fbox.auto{background:#3f3f3b;border-color:#3f3f3b}
+.t1.flow .selm .fbox.auto .frad{background:#55554f;color:#fff;border-color:#6d6d66}
+.t1.flow .gasw{display:grid;grid-template-columns:1fr 126px 126px;gap:8px;align-content:start}
+.t1.flow .gasw .vz{text-align:center}
+.t1.flow .gasw .vz b{display:block;margin:4px 0;color:#111}
+.t1.flow .gasw .vz b:before{content:"";display:block;margin:0 auto 3px;width:60px;height:6px;background:var(--gc)}
+.t1.flow .vg{position:relative;height:150px;margin:4px 0}
+.t1.flow .vg span{position:absolute;left:8px;font-size:11px}
+.t1.flow .vg span:nth-child(1){top:0}.vg span:nth-child(2){top:68px}.vg span:nth-child(3){bottom:0}
+.t1.flow .vg i{position:absolute;left:50px;top:4px;bottom:4px;width:16px;background:#9c9c90;box-shadow:inset 0 0 0 1px #55554f}
+.t1.flow .vg i em{position:absolute;left:0;right:0;bottom:0;background:var(--gc)}
+.t1.flow .patw{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;align-content:start}
+.t1.flow .patw .fbox{padding:2px 8px 4px}
+.t1.flow .patw .pdr.pb{min-height:30px}
+.t1.flow .patw .cat{grid-column:1 / 3;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.t1.flow .patw .cat legend{grid-column:1 / 3}
+.t1.flow .pdr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px;font-weight:700}
+.t1.flow .pdr span small{display:block;font-size:11px;font-weight:400}
+.t1.flow .fwin .pdr .tctl.fp{width:96px;height:max(46px,var(--shit,46px));flex:0 0 96px}
+.t1.flow .pdr .tctl.fp .lb,.t1.flow .pdr .tctl.fp .u,.t1.flow .pdr .tctl.fp .mn,.t1.flow .pdr .tctl.fp .mx,.t1.flow .pdr .tctl.fp .bar{display:none}
+.t1.flow .pdr .tctl.fp .v{top:50%;transform:translateY(-50%);font-size:26px}
+.t1.flow .pdr.pb b{font-size:20px}
+.t1.flow .prec div{display:flex;justify-content:space-between;align-items:baseline;margin:8px 0;color:#77776d}
+.t1.flow .prec div b{font-size:20px}
+.t1.flow .prec span small{display:block;font-size:11px}
+.t1.flow .profw .prh,.t1.flow .profw .prr{display:grid;grid-template-columns:110px 128px 90px 128px;gap:10px;align-items:center;justify-content:center;margin-bottom:6px}
+.t1.flow .profw .prh{font-size:12px;color:#55554d;text-align:center;margin-bottom:2px}
+.t1.flow .profw .pn{font-size:18px;font-weight:700}
+.t1.flow .profw .pn small{display:block;font-size:11px;font-weight:400}
+.t1.flow .profw .prr b{font-size:26px;text-align:center}
+.t1.flow .scow .big{font-size:20px;margin:18px 0}
+.t1.flow .scow .big2{font-size:15px}
+.t1.flow .scow .prog,.t1.flow .fwin .prog{height:10px;background:#b9b9ad;margin:8px 0}
+.t1.flow .scow .prog i{display:block;height:100%;background:#2e9be6}
+.t1.flow .scl,.t1.flow .scp{margin:6px 0;padding:0;list-style:none;columns:2;font-size:14px}
+.t1.flow .scp{columns:1;font-size:15px;line-height:1.7}
+.t1.flow .scp li:before{content:"•  "}
+.t1.flow .scl li{padding:3px 0 3px 24px;position:relative;break-inside:avoid}
+.t1.flow .scl li:before{content:"–";position:absolute;left:4px}
+.t1.flow .scl li.ok:before{content:"✔";color:#1f7a3a}
+.t1.flow .scl li.bad:before{content:"✖";color:#c81e1e}
+.t1.flow .scl li.run{font-weight:700}
+.t1.flow .scl li.run:before{content:"▶";color:#1e6fd9}
+.t1.flow .scl li small{color:#55554d}
+.t1.flow .fwin .tc-msg{font-size:14px;min-height:20px;margin-top:6px}
+.t1.flow .endw .fbox,.t1.flow .layw .fbox{margin-bottom:8px}
+.t1.flow .menw .mg2{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-bottom:8px}
+.t1.flow .menw .wb{display:block;width:100%;margin:0;text-align:left}
+.t1.flow .menw .wrow{gap:6px;align-items:center}
+.t1.flow .menw .wrow .wb{display:inline-block;width:auto;text-align:center;margin:0}
+.t1.flow .menw .wrow.vol .wb{min-width:calc(max(56px,var(--shit,56px)) + 8px);font-size:24px}
+.t1.flow .menw .wrow.vol b{min-width:44px;text-align:center;font-size:26px}
+.t1.flow .trw{padding:0 !important;background:var(--navy)}
+.t1.flow .ftr{width:100%;height:100%;display:block}
+.t1.flow .holdw{text-align:left;font-size:14px}
+.t1.flow .holdw .wrow{justify-content:center;gap:16px;margin:12px 0}
+.t1.flow .holdw .hb2{min-width:96px;height:max(54px,var(--shit,54px));line-height:1.15}
+.t1.flow .scr-toast{left:232px;top:130px;z-index:12}
+.t1.flow .dlg{left:262px}
+/* ---- a tablet held upright: the control panel on top, the machine's parts underneath ---- */
+.t1.flow.portrait .a-body{left:4px;top:6px;width:1092px;height:724px}
+.t1.flow.portrait .t1-screenbox{left:22px;top:26px;width:880px;height:660px}
+.t1.flow.portrait .fkeys{left:914px;top:26px;height:672px}
+.t1.flow.portrait .t1-knob{top:520px}
+.t1.flow.portrait .t1-lamp{left:372px;top:11px}
+.t1.flow.portrait .hw{left:20px;top:750px;width:1060px;height:570px}
+.t1.flow.portrait .hw-o2{left:0;top:0}
+.t1.flow.portrait .hw-vap{left:0;top:130px;width:256px}
+.t1.flow.portrait .hw-apl{left:280px;top:0;width:256px}
+.t1.flow.portrait .hw-ab{left:280px;top:180px;width:256px;height:100px}
+.t1.flow.portrait .bag{left:590px;top:10px}
+.t1.flow.portrait .ypiece{left:770px;top:10px;width:150px;height:196px}
+.t1.flow.portrait .t1-name{left:300px;top:1090px}
+.t1.flow.portrait .k.pw{left:960px !important;top:1060px;z-index:3}
+
+/* the numerals of the real screen are a narrow bold face: the same face everywhere here, drawn narrower */
+.t1.flow .mc b,.t1.flow .smp .gr b,.t1.flow .fmac b,.t1.flow .fmb b,.t1.flow .ftot b{display:block;transform:scaleX(var(--cx));transform-origin:100% 50%}
+.t1.flow .tctl.fp .v,.t1.flow .fapl .v{transform:scaleX(.86)}
+.t1.flow .pdr .tctl.fp .v{transform:translateY(-50%) scaleX(.86)}
+.t1.flow .ftop .fmodes span{transform:scaleX(.88);transform-origin:100% 50%}
+.t1.flow .mc b,.t1.flow .smp .gr b{white-space:nowrap}
+/* touch sizes on a small tablet: 44 px of the tablet's own, whatever the scale */
+.t1.flow .fk:after,.t1.flow .hdr-pat .pt:after{content:"";position:absolute;left:50%;top:50%;width:max(100%,var(--hit,44px));height:max(100%,var(--hit,44px));transform:translate(-50%,-50%)}
+.t1.flow .hdr-pat .pt{position:relative}
+.t1.flow .hdr-pat .pt:after{width:100%;height:max(100%,var(--shit,44px))}
+.t1.flow .manauto{height:max(54px,var(--hit,54px))}
+.t1.flow .hw-ab .ab-on{height:max(48px,var(--hit,48px))}
+.t1.flow.portrait .selm .fbox.auto{display:grid;grid-template-columns:1fr 1fr;gap:0 6px}
+.t1.flow.portrait .selm .fbox.auto legend,.t1.flow.portrait .selm .fbox.auto .fbh{grid-column:1 / 3}
+.t1.flow .frm{flex-wrap:wrap}
+.t1.flow .frm .rmn{flex:1 0 100%;order:-1;color:#fff;font-size:14px}
+.t1.flow .patw .fbox legend{font-size:13px;line-height:1.1}
+.t1.flow .patw .pdr{margin-bottom:1px}
+.t1.flow .ftabs button{font-size:11.5px}
+/* the information box sits beside the mode's name, and the pads start under both */
+.t1.flow .fwin .setm .smn{min-height:64px;margin:2px 0 0;padding-right:200px;display:flex;align-items:center}
+.t1.flow .fwin .tctl.fp{height:max(66px,var(--shit,66px))}
+.t1.flow .fwin .sgs{display:flex;flex-wrap:wrap;gap:0 12px}
+.t1.flow .fwin .sg{flex:1 0 100%}
+/* upright on a tablet the pads are taller, so the groups sit side by side where they fit */
+.t1.flow.portrait .fwin .sg{flex:0 0 auto}
+.t1.flow .fwin .tctl.fp .v{top:14px}

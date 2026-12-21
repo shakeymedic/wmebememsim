@@ -2,18 +2,22 @@
 //
 // It is the same simulator underneath (the breath engine, the gas and uptake model, the bag, the APL valve and the
 // alarms of scripts/a350/), with another machine's way of working laid over it (scripts/flow/):
-//   - an electronic vaporiser: the agent concentration is a touch pad on the screen, beside the gas mix, the fresh
-//     gas flow and the O2 concentration; the vaporiser is chosen on the screen
-//   - a MAN/AUTO switch beside the APL valve; the automatic mode is chosen from a list and accepted
-//   - a touch pad is touched, changed (rotary knob, or the − and + that appear) and touched again to confirm,
-//     within 20 s
-//   - membrane keys beside the screen: Audio pause, Alarm profile, Start case, End case, Trends, Home, Screen
-//     layout, Menu
-//   - Volume Control, Pressure Control (set above PEEP), PRVC, Pressure Support, SIMV (VC) + PS, SIMV (PC) + PS
-//   - one System checkout, the MAC and MAC brain values, and the O2 guard
-// Sources: the manufacturer's user's manual, version 4.2 (pages 1 to 100 only were available) and the family's
-// short guide (MX-8935, 2023). What they do not give is the simulator's own and is marked so in scripts/flow/.
-// No manufacturer's or product name may show on the page.
+//   - the screen of the real machine redrawn: date, patient and gas supply at the top with the mode at the right,
+//     measured values (three pages) and the gas panel with its flow bars at the left, the curves with their tabs
+//     (Waveforms, Short trends, Loops, VR indicator, Gas pressure, Recruitment) at the right, and one row of
+//     pads along the bottom: APL, Gas mix, Fresh gas flow, O2 conc., the agent, PEEP, Resp. rate, Tidal volume or
+//     PC above PEEP
+//   - membrane buttons in a column right of the screen with the rotary knob under them
+//   - a pad is touched, changed (rotary knob, or the − and + that appear) and touched again to confirm, in 20 s
+//   - Select ventilation mode and Set Ventilation Mode (I:E, T pause, T insp. rise, Trigg. Pressure), Patient
+//     settings (infant and adult, recommended values), Gas settings with two vaporizer slots
+//   - automatic gas control (Speed, Target FiO2, Target Et) with its prediction tool
+//   - automatic lung recruitment, inspiratory and expiratory hold with the static measurements, the timer
+//   - one System checkout with the O2 flush, MAC and MAC brain, the O2 guard and the safety flush
+// Sources (the comments in scripts/flow/ say which): the manufacturer's user's manual, version 4.2 (pages 1 to
+// 100 only were available), the family's short guide (MX-8935, 2023), its lung recruitment guide and the
+// screenshots in its automatic gas control installation report. What they do not give is the simulator's own and
+// is marked so in scripts/flow/. No manufacturer's or product name may show on the page.
 //
 //   node scripts/make-flow.mjs           write vent/flow.html
 //   node scripts/make-flow.mjs --check   fail if vent/flow.html is out of date
@@ -47,7 +51,8 @@ sub('<div class="t1 a350" id="t1">', '<div class="t1 a350 flow" id="t1">');
 subRe(/const MODE_NAME = \{[^\n]*\};/, "const MODE_NAME = {MAN:'Manual', APVcmv:'PRVC', APVsimv:'SIMV (PRVC) + PS', SCMV:'Volume Control', SIMV:'SIMV (VC) + PS', 'PCV+':'Pressure Control', 'PSIMV+':'SIMV (PC) + PS', SPONT:'Pressure Support'};", 'MODE_NAME');
 subRe(/const mName = \(m, src\) => \{[^\n]*\};/, "const mName = m => MODE_NAME[m] || m;", 'mName');
 sub("const labelFor = (key, mode) => key === 'peep' && mode === 'SPONT' ? 'CPAP' : CTRL[key].label;",
-    "const labelFor = (key, mode) => key === 'rate' && ['SIMV', 'PSIMV+', 'APVsimv'].includes(mode) ? 'SIMV rate' : key === 'agent' ? AGENTS[agentKey()].name : CTRL[key].label;");
+    "const labelFor = (key, mode) => key === 'rate' && ['SIMV', 'PSIMV+', 'APVsimv'].includes(mode) ? 'SIMV rate' : key === 'agent' ? AGENTS[agentKey()].name : key === 'tet' ? 'Target Et' + AGENTS[agentKey()].short.toUpperCase() : CTRL[key].label;");
+sub("box.clientWidth / 1280", "box.clientWidth / 1024");
 /* the direct-access pads of each mode: PEEP, rate, then the volume or the pressure (the manual's order), and the
    additional settings behind "Additional settings" */
 subRe(/const MODE_CTRLS = \{[\s\S]*?\n\};/, `const MODE_CTRLS = {
@@ -61,8 +66,8 @@ subRe(/const MODE_CTRLS = \{[\s\S]*?\n\};/, `const MODE_CTRLS = {
   'SPONT':  {basic:['peep','ps','trig','ets'], more:['rrmin','pcab','pramp']}
 };`, 'MODE_CTRLS');
 sub('</style>', read('style.css') + '</style>');
-sub('/* ---------- start-up ---------- */', read('overlay.js') + '\n/* ---------- start-up ---------- */');
-sub("window.__vent = {V, G,", "window.__vent = {V, G, setManAuto, flowKey,");
+sub('/* ---------- start-up ---------- */', read('overlay.js') + '\n' + read('screen.js') + '\n' + read('draw.js') + '\n/* ---------- start-up ---------- */');
+sub("window.__vent = {V, G,", "window.__vent = {V, G, setManAuto, flowKey, flowAct, AG, RM, ST, FS, scoPassed,");
 
 // No manufacturer's or product name may show on this page either.
 const visible = html.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
