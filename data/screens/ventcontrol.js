@@ -60,7 +60,7 @@
                          options={[[false, 'Education'], [true, 'Assessment']]}
                          onChange={(v) => { setCfg({ assess: v }); addLogEntry(v ? 'Ventilator: Assessment (no alarm help on the screen) (facilitator)' : 'Ventilator: Education (alarm help on the screen) (facilitator)', 'system'); }} />
                 </div>
-                {VP.modelOf(cfg.model) !== 'a350' ? (
+                {!VP.isAnaes(VP.modelOf(cfg.model)) ? (
                     <div className="flex items-center justify-between gap-2" data-testid="vent-simple">
                         <span className="text-slate-300 text-[10px]" title="Simple shows big buttons for CPAP, NIV, NIV-ST, high-flow O2, pressure support, PSIMV, pressure control and volume control, with large − and + for the main settings, instead of the full ventilator.">Ventilator screen</span>
                         <Seg label="Ventilator screen: full or simple" value={cfg.simple === true}
@@ -161,8 +161,220 @@
             </div>
         );
     };
+    // ---- the anaesthetic machine: its own control panel -------------------------------------------
+    // Built for a facilitator standing with a tablet or phone: every target is at least 44 px, the
+    // things changed most (start, mode, fresh gas, vaporiser) come first, a held − or + repeats, a
+    // value can be typed, and "Large controls" opens the same panel across the whole screen.
+    // The hardware's state comes back in the mirror's numbers (scripts/a350/mirror.js: mon.vap,
+    // mon.agk, mon.apl, mon.bagon, mon.bagrate, mon.ysl, mon.o2sw, mon.aux, mon.flush, mon.loops,
+    // mon.ack); its commands are scripts/a350/hardware.js machineCommand.
+    const AGENT_LIST = [['sev', 'Sevoflurane', [0, 1, 2, 3, 4, 6, 8]], ['iso', 'Isoflurane', [0, 0.5, 1, 1.5, 2, 3, 5]], ['des', 'Desflurane', [0, 3, 6, 9, 12, 18]]];
+    const FG_KEYS = ['carrier', 'o2', 'fgf', 'agent'];   /* 'agent' is the second machine's on-screen vaporiser: the Vaporiser group sets it */
+    // A − or + that repeats while it is held (after 0.4 s, then 6 a second).
+    const HoldButton = ({ label, onStep, disabled, children }) => {
+        const t = React.useRef(null);
+        const step = React.useRef(onStep); step.current = onStep;   /* the newest value, while a hold repeats */
+        const go = () => step.current();
+        const stop = () => { if (t.current) { clearTimeout(t.current.a); clearInterval(t.current.b); t.current = null; } };
+        React.useEffect(() => stop, []);
+        const down = (e) => {
+            if (disabled || (e.button !== undefined && e.button > 0)) return;
+            stop(); go();
+            const h = { a: null, b: null };
+            h.a = setTimeout(() => { h.b = setInterval(go, 160); }, 400);
+            t.current = h;
+        };
+        return (
+            <button type="button" aria-label={label} disabled={disabled} onPointerDown={down} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
+                    onClick={(e) => { if (e.detail === 0) go(); }} onContextMenu={(e) => e.preventDefault()}
+                    className="flex-none w-11 h-11 rounded-lg bg-slate-700 active:bg-cyan-700 text-white text-2xl font-bold leading-none select-none touch-manipulation disabled:opacity-30">{children}</button>
+        );
+    };
+    // One value: its name, a held-to-repeat − and +, the value (touch it to type one), and quick values.
+    const BigRow = ({ label, shown, value, unit, onStep, onSet, presets, disabled, note }) => {
+        const [draft, setDraft] = useState(null);
+        const commit = () => {
+            if (draft === null) return;
+            const n = Number(draft); const txt = draft.trim();
+            setDraft(null);
+            if (txt !== '' && Number.isFinite(n) && n !== value) onSet(n);
+        };
+        return (
+            <div className="flex flex-col gap-1" data-row={label}>
+                <div className="flex items-center gap-2">
+                    <span className="flex-1 min-w-0 text-xs text-slate-200 leading-tight">{label}{note ? <span className="block text-[10px] text-slate-400">{note}</span> : null}</span>
+                    <HoldButton label={`${label} down`} disabled={disabled} onStep={() => onStep(-1)}>{'\u2212'}</HoldButton>
+                    {onSet
+                        ? <input aria-label={`${label} value`} inputMode="decimal" disabled={disabled} value={draft !== null ? draft : shown}
+                                 onFocus={(e) => { setDraft(String(value >= 99999 ? '' : value)); const el = e.currentTarget; setTimeout(() => { try { el.select(); } catch (er) {} }, 0); }}
+                                 onChange={e => setDraft(e.target.value)} onBlur={commit}
+                                 onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { setDraft(null); e.currentTarget.blur(); } }}
+                                 className="flex-none w-20 h-11 text-center font-mono text-lg font-bold bg-slate-950 border border-slate-600 rounded-lg text-white disabled:opacity-40" />
+                        : <span className="flex-none w-20 h-11 flex items-center justify-center font-mono text-lg font-bold bg-slate-950 border border-slate-700 rounded-lg text-white">{shown}</span>}
+                    <HoldButton label={`${label} up`} disabled={disabled} onStep={() => onStep(1)}>+</HoldButton>
+                    <span className="flex-none w-12 text-[10px] text-slate-400 leading-tight">{unit}</span>
+                </div>
+                {presets && (
+                    <div className="flex flex-wrap gap-1 justify-end pr-14" role="group" aria-label={`${label} quick values`}>
+                        {presets.map(([v, text]) => (
+                            <button key={text} type="button" disabled={disabled} aria-pressed={value === v} onClick={() => onSet(v)}
+                                    className={`min-w-[2.75rem] h-11 px-2 rounded-lg border text-xs font-bold touch-manipulation disabled:opacity-30 ${value === v ? 'bg-cyan-700 border-cyan-400 text-white' : 'bg-slate-900 border-slate-600 text-slate-200'}`}>{text}</button>
+                        ))}
+                    </div>
+                )}
+            </div>
+        );
+    };
+    const BigSeg = ({ label, options, value, onChange, disabled, cols }) => (
+        <div className={`grid gap-1 ${cols || 'grid-cols-2'}`} role="group" aria-label={label}>
+            {options.map(([v, text]) => (
+                <button key={String(v)} type="button" disabled={disabled} aria-pressed={value === v} onClick={() => { if (value !== v) onChange(v); }}
+                        className={`min-h-[2.75rem] px-2 py-1 rounded-lg border text-xs font-bold leading-tight touch-manipulation disabled:opacity-30 ${value === v ? 'bg-cyan-700 border-cyan-400 text-white' : 'bg-slate-900 border-slate-600 text-slate-200'}`}>{text}</button>
+            ))}
+        </div>
+    );
+    const Group = ({ title, hint, children, testid }) => (
+        <section className="rounded-lg border border-slate-700 bg-slate-900/70 p-2 mb-3 flex flex-col gap-2 break-inside-avoid" data-testid={testid}>
+            <h4 className="text-[11px] uppercase tracking-wide font-bold text-cyan-300 flex items-baseline justify-between gap-2"><span>{title}</span>{hint ? <span className="normal-case tracking-normal font-normal text-[10px] text-slate-400 text-right">{hint}</span> : null}</h4>
+            {children}
+        </section>
+    );
+    const MachinePanel = ({ sim, m }) => {
+        const [large, setLarge] = useState(false);
+        const [sure, setSure] = useState(false);
+        React.useEffect(() => {
+            if (!large) return undefined;
+            const esc = (e) => { if (e.key === 'Escape') setLarge(false); };
+            window.addEventListener('keydown', esc);
+            return () => window.removeEventListener('keydown', esc);
+        }, [large]);
+        React.useEffect(() => { if (!sure) return undefined; const t = setTimeout(() => setSure(false), 4000); return () => clearTimeout(t); }, [sure]);
+        const send = (type, key, val) => sim.sendVentCommand(m.id, type, key, val);
+        const mon = m.mon || {};
+        const num = (k, d) => (Number.isFinite(Number(mon[k])) ? Number(mon[k]) : d);
+        const on = m.state !== 'off', running = m.state === 'ventilating', ready = m.state === 'standby';
+        const sv = parseRows(m.sv), lv = parseRows(m.lv);
+        const row = (k) => sv.find(r => r[0] === k);
+        const agent = AGENT_LIST[num('agk', 0)] || AGENT_LIST[0];
+        const vap = num('vap', 0), apl = num('apl', 0), bagOn = num('bagon', 0) === 1, bagRate = num('bagrate', 12);
+        const sealed = num('ysl', 0) === 1, addO2 = num('o2sw', 0) === 1, aux = num('aux', 0), flushing = num('flush', 0) === 1;
+        const carrier = row('carrier'), fgO2 = row('o2'), fgf = row('fgf');
+        const manual = m.mode === 'MAN';
+        const alarms = String(m.alarms || '').split('|').filter(Boolean).map(a => { const i = a.indexOf(':'); return { p: a.slice(0, i), t: a.slice(i + 1) }; });
+        const big = 'min-h-[2.75rem] px-3 py-1 rounded-lg text-sm font-bold leading-tight touch-manipulation disabled:opacity-30';
+        const cell = (label, v, unit) => (
+            <div key={label} className="rounded bg-black/60 px-1.5 py-1"><div className="text-[9px] uppercase text-slate-400 font-bold">{label}</div><div className="font-mono font-bold text-white text-sm">{Number.isFinite(Number(v)) && v !== null && v !== undefined ? v : '\u2014'}<span className="text-[9px] text-slate-400 font-normal ml-0.5">{unit}</span></div></div>
+        );
+        const setRow = (r, label, presets, note) => r && (
+            <BigRow key={r[0]} label={label || r[1]} shown={r[3]} value={r[2]} unit={r[4]} disabled={!on} note={note}
+                    onStep={(d) => send('setstep', r[0], d)} onSet={r[0] === 'ie' ? null : (v) => send('set', r[0], v)} presets={presets} />
+        );
+        const body = (
+            <div className="columns-1 md:columns-2 xl:columns-3 gap-3">
+                <Group title="Machine" testid="mc-machine" hint={`${({ off: 'Off', selftest: 'Starting', standby: 'Standby', ventilating: 'In use', ambient: 'Standby' })[m.state] || m.state}${on && m.label ? ' \u00b7 ' + m.label : ''}`}>
+                    <div className="grid grid-cols-2 gap-1">
+                        {running
+                            ? <button type="button" className={`${big} bg-amber-500 text-black`} onClick={() => send('standby')}>Standby</button>
+                            : <button type="button" className={`${big} bg-emerald-600 text-white`} disabled={!ready} onClick={() => send('start')}>Start therapy</button>}
+                        <button type="button" className={`${big} bg-slate-700 text-white`} onClick={() => send('power', null, on ? 0 : 1)}>{on ? 'Switch off' : 'Switch on'}</button>
+                        <button type="button" className={`${big} bg-slate-700 text-white`} disabled={!on} onClick={() => send('silence')}>Silence alarms 2 min</button>
+                        <button type="button" className={`${big} ${num('ack', 0) === 1 ? 'bg-sky-600' : 'bg-slate-700'} text-white`} disabled={!on} onClick={() => send('alarmreset')}>Alarm reset</button>
+                    </div>
+                    {alarms.length > 0 && (
+                        <div className="flex flex-wrap gap-1" data-testid="mc-alarms">
+                            {alarms.map((a, i) => <span key={i} className={`px-1.5 py-0.5 rounded text-[11px] font-bold ${a.p === 'hi' ? 'bg-red-700 text-white' : a.p === 'med' ? 'bg-amber-500 text-black' : 'bg-sky-700 text-white'}`}>{a.t}</span>)}
+                        </div>
+                    )}
+                    {running && (
+                        <div className="grid grid-cols-4 gap-1" data-testid="mc-readout">
+                            {cell('Ppeak', mon.ppeak, 'cmH2O')}{cell('PEEP', mon.peep, 'cmH2O')}{cell('VTE', mon.vte, 'ml')}{cell('MV', mon.mv, 'l/min')}
+                            {cell('RR', mon.ftot, '/min')}{cell('EtCO2', mon.etco2, 'kPa')}{cell('FiO2', Number.isFinite(mon.fio2) ? Math.round(mon.fio2) : null, '%')}{cell('EtO2', mon.eto2 > 0 ? Math.round(mon.eto2) : null, '%')}
+                            {cell('Fi ' + agent[0], mon.fiag, '%')}{cell('Et ' + agent[0], Number.isFinite(mon.etag) ? Math.round(mon.etag * 10) / 10 : 0, '%')}{cell('xMAC', Number.isFinite(mon.xmac) ? mon.xmac.toFixed(1) : null, '')}{cell('FG flow', Number.isFinite(mon.fgf) ? Math.round(mon.fgf * 10) / 10 : null, 'l/min')}
+                        </div>
+                    )}
+                </Group>
+                <Group title="Mode" testid="mc-mode">
+                    <BigSeg label="Machine mode" disabled={!on} value={m.mode} onChange={(v) => send('mode', v)} options={VP.modesFor(VP.modelOf(m.model))} />
+                </Group>
+                <Group title="Fresh gas" testid="mc-fg" hint={flushing ? 'O2+ is running' : null}>
+                    <div className="grid grid-cols-3 gap-1">
+                        <button type="button" className={`${big} bg-slate-700 text-white`} disabled={!on} onClick={() => { send('set', 'carrier', 0); send('set', 'o2', 100); send('set', 'fgf', 10); }}>100% O2 at 10 L/min</button>
+                        <button type="button" className={`${big} bg-slate-700 text-white`} disabled={!on} onClick={() => { send('set', 'o2', 50); send('set', 'fgf', 1); }}>Low flow: 50% at 1 L/min</button>
+                        <button type="button" className={`${big} ${flushing ? 'bg-emerald-600' : 'bg-slate-700'} text-white`} disabled={!on} onClick={() => send('flush', null, flushing ? 0 : 5)}>{flushing ? 'Stop O2+' : 'O2+ for 5 s'}</button>
+                    </div>
+                    {carrier && <BigSeg label="Carrier gas" disabled={!on} value={carrier[2]} onChange={(v) => send('set', 'carrier', v)} options={[[0, 'Carrier: Air'], [1, 'Carrier: N2O']]} />}
+                    {setRow(fgO2, 'Fresh gas O2', [[30, '30'], [50, '50'], [80, '80'], [100, '100']])}
+                    {setRow(fgf, 'Fresh gas flow', [[0.5, '0.5'], [1, '1'], [2, '2'], [6, '6'], [10, '10']])}
+                </Group>
+                <Group title="Vaporiser" testid="mc-vap" hint={running ? `End-tidal ${Number.isFinite(mon.etag) ? (Math.round(mon.etag * 10) / 10).toFixed(1) : '0.0'}% \u00b7 xMAC ${Number.isFinite(mon.xmac) ? mon.xmac.toFixed(1) : '0.0'}` : 'Agent reaches the patient once therapy has started'}>
+                    <BigSeg label="Agent" value={agent[0]} onChange={(v) => send('agent', v)} options={AGENT_LIST.map(a => [a[0], a[1]])} cols="grid-cols-3" />
+                    <BigRow label={`${agent[1]} dial`} shown={vap.toFixed(1)} value={vap} unit="%" onStep={(d) => send('vapstep', null, d)} onSet={(v) => send('vap', null, v)}
+                            presets={agent[2].map(v => [v, v === 0 ? 'Off' : String(v)])} />
+                </Group>
+                <Group title="Bag, valve and Y-piece" testid="mc-bag" hint={manual ? null : 'The bag works in Man/Spon'}>
+                    <BigRow label="APL valve" shown={apl > 0 ? String(apl) : 'Spont'} value={apl} unit="cmH2O" onStep={(d) => send('aplstep', null, d)} onSet={null} />
+                    <div className="flex flex-wrap gap-1 justify-end pr-14" role="group" aria-label="APL valve quick values">
+                        {[[0, 'Spont'], [20, '20'], [30, '30'], [40, '40'], [70, '70']].map(([v, text]) => (
+                            <button key={text} type="button" aria-pressed={apl === v} onClick={() => send('apl', null, v)}
+                                    className={`min-w-[2.75rem] h-11 px-2 rounded-lg border text-xs font-bold touch-manipulation ${apl === v ? 'bg-cyan-700 border-cyan-400 text-white' : 'bg-slate-900 border-slate-600 text-slate-200'}`}>{text}</button>
+                        ))}
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <button type="button" aria-pressed={bagOn} disabled={!bagOn && !(running && manual)} onClick={() => send('bag', null, bagOn ? 0 : 1)}
+                                className={`${big} flex-1 ${bagOn ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-white'}`}>{bagOn ? 'Stop squeezing the bag' : 'Squeeze the bag for them'}</button>
+                    </div>
+                    <BigRow label="Bag squeezes" shown={String(bagRate)} value={bagRate} unit="/min" onStep={(d) => send('bagrate', null, bagRate + 2 * d)} onSet={(v) => send('bagrate', null, v)} />
+                    <BigSeg label="Y-piece" value={sealed} onChange={(v) => send('ypiece', null, v ? 1 : 0)} options={[[false, 'Y-piece on the patient'], [true, 'Y-piece sealed on the plug']]} />
+                </Group>
+                {sv.filter(r => FG_KEYS.indexOf(r[0]) === -1).length > 0 && on && (
+                    <Group title="Ventilator settings" testid="mc-settings" hint={m.label}>
+                        {sv.filter(r => FG_KEYS.indexOf(r[0]) === -1).map(r => setRow(r))}
+                    </Group>
+                )}
+                <Group title="Screen and oxygen outlet" testid="mc-screen">
+                    <BigSeg label="Curves or loops" value={num('loops', 0) === 1} disabled={!on} onChange={(v) => send('view', v ? 'loops' : 'wave')} options={[[false, 'Show curves'], [true, 'Show loops']]} />
+                    <BigSeg label="O2 switch" value={addO2} onChange={(v) => send('o2sw', v ? 'add' : 'aux')} options={[[false, 'Aux. O2 (outlet)'], [true, 'Add. O2 (into circuit)']]} />
+                    <BigRow label="O2 flowmeter" shown={String(aux)} value={aux} unit="L/min" onStep={(d) => send('aux', null, aux + d)} onSet={(v) => send('aux', null, v)} />
+                </Group>
+                {on && lv.length > 0 && (
+                    <Group title="Alarm limits" testid="mc-limits">
+                        <details>
+                            <summary className="cursor-pointer text-xs text-slate-200 min-h-[2.75rem] flex items-center">Show the {lv.length} limits</summary>
+                            <div className="flex flex-col gap-2 mt-1">
+                                {lv.map(r => <BigRow key={r[0]} label={r[1]} shown={r[3]} value={r[2]} unit={r[4]} onStep={(d) => send('limstep', r[0], d)} onSet={(v) => send('lim', r[0], v)} />)}
+                            </div>
+                        </details>
+                    </Group>
+                )}
+                <Group title="Start again" testid="mc-fresh">
+                    <button type="button" className={`${big} ${sure ? 'bg-red-600' : 'bg-slate-700'} text-white`}
+                            onClick={() => { if (sure) { send('fresh'); setSure(false); } else setSure(true); }}>{sure ? 'Press again to reset the machine' : 'Fresh machine (off, start values)'}</button>
+                    <div className="text-[10px] text-slate-400">Changes show on the machine as a colleague's would, and are logged as yours. Set it up before the candidate arrives to hand over deliberate errors.</div>
+                </Group>
+            </div>
+        );
+        return (
+            <div className="border-t border-slate-700 pt-2 flex flex-col gap-2" data-testid="vent-remote">
+                <div className="flex items-center justify-between gap-2">
+                    <span className="text-cyan-300 font-bold text-xs">Control this machine</span>
+                    <button type="button" className="min-h-[2.75rem] px-3 rounded-lg bg-cyan-700 text-white text-xs font-bold touch-manipulation" onClick={() => setLarge(true)}>Large controls</button>
+                </div>
+                {!large && body}
+                {large && ReactDOM.createPortal((
+                    <div role="dialog" aria-modal="true" aria-label="Anaesthetic machine controls" data-testid="mc-large" className="fixed inset-0 z-[80] bg-slate-950 text-slate-100 flex flex-col">
+                        <div className="flex-none flex items-center justify-between gap-2 px-3 py-2 border-b border-slate-700 bg-slate-900">
+                            <span className="font-bold text-cyan-300 text-sm">Anaesthetic machine{' \u00b7 '}{m.embedded ? 'on the room monitor' : 'tablet'}</span>
+                            <button type="button" className="min-h-[2.75rem] px-4 rounded-lg bg-slate-700 text-white text-sm font-bold touch-manipulation" onClick={() => setLarge(false)}>Close</button>
+                        </div>
+                        <div className="flex-1 overflow-y-auto overscroll-contain p-3">{body}</div>
+                    </div>
+                ), document.body)}
+            </div>
+        );
+    };
     const VentRemotePanel = ({ sim, m }) => {
         if (!VP || !sim.sendVentCommand) return null;
+        if (VP.isAnaes(VP.modelOf(m.model))) return <MachinePanel sim={sim} m={m} />;
         const send = (type, key, val) => sim.sendVentCommand(m.id, type, key, val);
         const on = m.state !== 'off';
         const ready = m.state === 'standby' || m.state === 'ambient';

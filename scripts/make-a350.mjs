@@ -170,6 +170,8 @@ sub(`      case 'o2':
         break;`, `      case 'o2':   /* the anaesthetic machine has no O2 enrichment key: the facilitator's button sets FG O2 to 100% */
         if (V.power) remoteEdit('ctrl', 'o2', 100);
         break;`);
+/* the machine's own hardware answers the facilitator too (scripts/a350/hardware.js machineCommand) */
+sub("      case 'fresh': deviceDefaults();", "      default: machineCommand(c.type, key, val); break;\n      case 'fresh': deviceDefaults();");
 sub("  engineStep(dt);\n  if (V.selftest > 0) { V.selftest -= dt; if (V.selftest <= 0) { V.selftest = 0; win = 'standby'; logEvent('Self-test passed', 'info'); renderAll(); } }",
     "  engineStep(dt);\n  gasTick(dt);\n  loopTick();\n  bagTick();\n  editTick(dt);\n  if (V.selftest > 0) { V.selftest -= dt; if (V.selftest <= 0) { V.selftest = 0; win = null; logEvent('Machine switched on: Standby', 'info'); renderAll(); } }");
 sub("['monitoring', 'alarms', 'system', 'standby'].includes(win)", "(['alarms', 'tests', 'views'].includes(win) || (win === 'trends' && winTab === 'data'))");

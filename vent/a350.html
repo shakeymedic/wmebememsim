@@ -2685,6 +2685,39 @@ function renderHW() {
   y.classList.toggle('sealed', G.ySealed);
   y.innerHTML = `<svg viewBox="0 0 60 46" aria-hidden="true"><path d="M8 4l22 22 22-22M30 26v18"/></svg>${G.ySealed ? 'Y-piece on the circuit plug<br><small>(touch to connect the patient)</small>' : 'Y-piece on the patient<br><small>(touch to seal it on the plug)</small>'}`;
 }
+/* ---------- the facilitator's remote control of the machine's own hardware (the controller's "Control this
+   machine" panel): the vaporiser and its agent, the APL valve, O2+, the O2 switch, hands-free bagging, the Y-piece,
+   ALARM RESET and the curves or loops view. The shared remote control (power, start, mode, settings, limits) is in
+   the page's remoteCommand; these arrive there as any other type. Each is logged as the facilitator's. ---------- */
+let flushT = null;
+function machineCommand(type, key, val) {
+  const n = Number.isFinite(val) ? val : null, dir = n > 0 ? 1 : -1;
+  switch (type) {
+    case 'vap': if (n !== null) setVap(n); break;
+    case 'vapstep': setVap(V.vap + dir * vapStep(V.vap, dir)); break;
+    case 'agent':   /* the facilitator's hand turns the dial to 0, then fits the other vaporiser */
+      if (AGENTS[key] && key !== agentKey()) { if (V.vap > 0) setVap(0); setAgent(key); }
+      break;
+    case 'apl': if (n !== null) setAPL(n); break;
+    case 'aplstep': setAPL(dir > 0 ? (V.apl <= 0 ? 5 : V.apl + 5) : V.apl - 5); break;
+    case 'flush':   /* O2+ held for a few seconds (1 to 15), or let go with 0 */
+      clearTimeout(flushT);
+      if (n > 0 && V.power) { flush(true); flushT = setTimeout(() => { REMOTE = true; try { flush(false); } finally { REMOTE = false; } publishMirror(); }, clamp(n, 1, 15) * 1000); }
+      else flush(false);
+      break;
+    case 'o2sw': if ((key === 'add' || key === 'aux') && key !== V.o2sw) { V.o2sw = key; logEvent('O2 switch: ' + (key === 'add' ? 'Add. O2' : 'Aux. O2'), 'info'); renderHW(); } break;
+    case 'aux': if (n !== null && clamp(Math.round(n), 0, 10) !== V.auxO2) { setAux(Math.round(n)); logEvent('O2 flowmeter: ' + V.auxO2 + ' L/min', 'info'); } break;
+    case 'bag': setAutoBag(n > 0); break;
+    case 'bagrate': if (n !== null) setBagRate(Math.round(n)); break;
+    case 'ypiece': setYPiece(n > 0); break;
+    case 'alarmreset': if (V.power) { macAck(); inactive.clear(); helpFor = null; logEvent('ALARM RESET', 'info'); renderAll(); } break;
+    case 'view':
+      if ((key === 'wave' || key === 'loops') && key !== V.gfx) { V.gfx = key; logEvent('View: ' + (key === 'loops' ? 'loops' : 'curves'), 'info'); renderAll(); }
+      break;
+    default: return false;
+  }
+  return true;
+}
 /* ---------- hover hints: what each part of the machine is (the simulator's own text) ---------- */
 /* A mouse or pen resting on anything with data-tip shows a bubble; keyboard focus shows it too. On a touch
    screen nothing pops up (a tap must stay a tap): the Education guide shows the last thing touched instead. */
@@ -2946,7 +2979,7 @@ const VP = window.VENT_PROFILES;
 /* Which machine this page is. The pages share this link layer; the session's live.vent.model says
    which one the facilitator wants, and the others hand over to it (keeping the address's query). */
 const DEVICE_MODEL = 'a350';
-const MODEL_PAGES = {t1:'index.html', c6:'c6.html', a350:'a350.html'};
+const MODEL_PAGES = {t1:'index.html', c6:'c6.html', a350:'a350.html', flow:'flow.html'};
 let switching = false;
 function switchModel(model) {
   if (switching || !MODEL_PAGES[model]) return;
@@ -3227,6 +3260,15 @@ function ventStateNow() {
     mon.agk = AG_KEYS.indexOf(agentKey());   /* which agent: 0 sevoflurane, 1 isoflurane, 2 desflurane */
     const lp = loopParams(); if (lp.c !== null) mon.cdyn = finiteOr(Math.round(lp.c));
   }
+  /* the hardware, for the controller's machine panel (numbers, as the mirror's rules ask): the dial and its agent,
+     the APL valve, the bag, the Y-piece, the O2 switch and flowmeter, O2+, the view, and whether ALARM RESET has
+     anything to acknowledge. Sent in every state, so the panel is right before therapy starts. */
+  mon.vap = finiteOr(V.vap) || 0; mon.agk = AG_KEYS.indexOf(agentKey()); mon.agmax = AGENTS[agentKey()].max;
+  mon.apl = finiteOr(V.apl) || 0; mon.bagon = G.autoBag ? 1 : 0; mon.bagrate = finiteOr(G.bagRate) || 0;
+  mon.ysl = G.ySealed ? 1 : 0; mon.o2sw = V.o2sw === 'add' ? 1 : 0; mon.aux = finiteOr(V.auxO2) || 0;
+  mon.flush = G.flush ? 1 : 0; mon.loops = V.gfx === 'loops' ? 1 : 0;
+  mon.ack = active.has('xmaclow') || active.has('xmaclow2') ? 1 : 0;
+  if (V.power && !V.standby) { const em = xMAC(), im = inspMAC(); mon.xmac = finiteOr(Math.round(em * 100) / 100) || 0; mon.imac = finiteOr(Math.round(im * 100) / 100) || 0; const ek = etco2kPa(); if (Number.isFinite(ek)) mon.etco2 = Math.round(ek * 10) / 10; }
   const lv = JSON.stringify(limKeys.map(k => [k, limLabel(k), V.lim[k], String(valStr('lim', k, V.lim[k])), ALIM[k].unit || ''])).slice(0, 1500);
   return {
     state, mode:mk, label:String(modeLabel()).slice(0, 24), ctl:ctl.slice(0, 300), lim:lim.slice(0, 300), mon,
@@ -3427,6 +3469,7 @@ function remoteCommand(c) {
         if (V.power) remoteEdit('ctrl', 'o2', 100);
         break;
       case 'lock': if (V.power) { V.locked = val > 0; if (V.locked && E) { confirmEdit(); E = null; } logEvent(V.locked ? 'Screen locked' : 'Screen unlocked', 'info'); renderAll(); } break;
+      default: machineCommand(c.type, key, val); break;
       case 'fresh': deviceDefaults(); logEvent('Ventilator reset to a fresh, switched-off state', 'info'); break;
     }
   } catch (e) { console.error('Ventilator command failed:', e); }
