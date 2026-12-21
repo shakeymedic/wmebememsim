@@ -57,7 +57,7 @@
         // The facilitator's lung adjustments and injected problems (phase 3), and the Assessment
         // switch that hides the transport ventilator's alarm help. Only present when set, so the payload stays small.
         var lung = {};
-        if (v.lung && VP) VP.LUNG_ORDER.forEach(function (k) { var n = Number(v.lung[k]); if (v.lung[k] !== null && v.lung[k] !== undefined && isFinite(n)) lung[k] = n; });
+        if (v.lung && VP) VP.LUNG_ORDER.concat(['run', 'wt']).forEach(function (k) { var n = Number(v.lung[k]); if (v.lung[k] !== null && v.lung[k] !== undefined && isFinite(n)) lung[k] = n; });
         if (Object.keys(lung).length) out.lung = lung;
         var probs = VP ? VP.probList(v.probs) : [];
         if (probs.length) out.probs = probs.join(',');

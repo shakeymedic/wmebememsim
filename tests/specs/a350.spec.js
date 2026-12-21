@@ -15,6 +15,7 @@ const state = (dev) => dev.evaluate(() => window.__vent.ventStateNow());
 async function startOnA350(page, context, scenario) {
   const code = await openController(page);
   await page.getByRole('button', { name: 'Anaesthetics / ICU', exact: true }).click();
+  await page.getByTestId('an-kind-scenario').click();   // the card opens on the Anaesthetic Quick Sim
   await expect(page.locator('[data-vent-device="a350"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('vent-setup')).toContainText('Anaesthetic machine');
   await page.locator(`[data-vent-scenario="${scenario}"]`).click();

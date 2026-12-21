@@ -49,6 +49,11 @@
         o: { name: 'Oxygenation impairment', unit: '%', min: 0, max: 95, step: 2.5, def: function (b) { return Math.round(b.s0 * 1000) / 10; } },
         e: { name: 'Spontaneous rate', unit: '/min', min: 6, max: 40, step: 1, def: function (b) { return b.rrBase; } }
     };
+    // Two more values ride with the lung adjustments but are not sliders (they are not in LUNG_ORDER): the
+    // Anaesthetic Quick Sim's "already anaesthetised" start (run = 1: the anaesthetic machine starts the case
+    // itself, scripts/a350/hardware.js preAnaesthetise) and the patient's weight in kg for it (wt).
+    LUNG_ADJ.run = { name: 'Case already under way', unit: '', min: 0, max: 1, step: 1, def: function () { return 0; } };
+    LUNG_ADJ.wt = { name: 'Weight', unit: 'kg', min: 1, max: 250, step: 1, def: function () { return 0; } };
     var LUNG_ORDER = ['c', 'r', 'm', 'o', 'e'];
 
     // Problems the facilitator can inject (press again to fix). The first ten are the trainer's; the
@@ -95,6 +100,11 @@
     ];
     var ANAES_LABEL = { disc: 'Patient disconnection', tubeout: 'Tube in the oesophagus', endo: 'Endobronchial tube', block: 'Blocked tube',
         kink: 'Kinked expiratory limb', circ: 'Leak in the breathing system', o2fail: 'Oxygen supply failure', mains: 'Mains power lost' };
+    // The controller's interventions that end an event when they are given (data/engine.js applyIntervention):
+    // the first-line treatment of each, so the facilitator does not have to press the event off as well.
+    // Events with no single treatment (a disconnection, an embolus, the machine faults) are ended by hand.
+    var ANAES_TREAT = { mh: ['Dantrolene'], aware: ['Propofol', 'Midazolam', 'Ketamine'], nmb: ['Roc', 'Sux'],
+        laryngo: ['Sux', 'Propofol'], anaph: ['AdrenalineIVSmall', 'AdrenalinePush'], brady: ['Atropine', 'Glycopyrronium'] };
     // The facilitator's problem buttons, grouped as a DOPES check would find them.
     var PROBLEM_GROUPS = [
         ['Tube and circuit', ['tubeout', 'endo', 'block', 'kink', 'disc']],
@@ -207,6 +217,6 @@
     }
 
     window.VENT_PROFILES = { profiles: P, order: ORDER, profileForScenario: profileForScenario, lungFor: lungFor,
-        LUNG_ADJ: LUNG_ADJ, LUNG_ORDER: LUNG_ORDER, PROBLEMS: PROBLEMS, PROBLEM_GROUPS: PROBLEM_GROUPS, PROBLEM_SIGNS: PROBLEM_SIGNS, ANAES_EVENTS: ANAES_EVENTS, ANAES_LABEL: ANAES_LABEL, probList: probList, MODES: MODES, MODES_C6: MODES_C6, MODES_A350: MODES_A350, MODELS: MODELS,
+        LUNG_ADJ: LUNG_ADJ, LUNG_ORDER: LUNG_ORDER, PROBLEMS: PROBLEMS, PROBLEM_GROUPS: PROBLEM_GROUPS, PROBLEM_SIGNS: PROBLEM_SIGNS, ANAES_EVENTS: ANAES_EVENTS, ANAES_LABEL: ANAES_LABEL, ANAES_TREAT: ANAES_TREAT, probList: probList, MODES: MODES, MODES_C6: MODES_C6, MODES_A350: MODES_A350, MODELS: MODELS,
         MODEL_SHORT: MODEL_SHORT, modelOf: modelOf, modesFor: modesFor, MODES_FLOW: MODES_FLOW, isAnaes: isAnaes };
 })();

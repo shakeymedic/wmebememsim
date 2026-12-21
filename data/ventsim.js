@@ -175,6 +175,19 @@
           targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5 },
           recommended: ['Bagging'],
           problems: ['disc', 'circ', 'leakL', 'kink'] },
+        // ---- the Anaesthetic Quick Sim: no story. The patient is already anaesthetised, intubated and on the
+        // ventilator with sevoflurane running (lung.run: the machine starts the case itself), and stable. The
+        // facilitator sets the patient before starting (buildScenario opts.patient) and then changes what they
+        // like or presses a one-press event. quick: true keeps it out of the scenario list.
+        { id: 'an-quick', quick: true, devices: ['flow', 'a350'], name: 'Anaesthetic Quick Sim', group: 'Anaesthetic Quick Sim',
+          description: 'Already anaesthetised: intubated, paralysed and ventilated, with sevoflurane running. Stable. No story: change the patient as you go, or press an event (disconnection, malignant hyperthermia, awareness, the relaxant wearing off and others) and let the team manage it.',
+          profile: 'normal', breathing: false, airway: 'tube', age: 40, sex: 'Male',
+          vitals: { hr: 68, bpSys: 108, bpDia: 62, rr: 12, spO2: 99, etco2: 4.8, gcs: 3, temp: 36.4 },
+          targets: { spo2: [94, 100] },
+          lung: { run: 1 },
+          recommended: ['Bagging', 'Propofol', 'Roc', 'Sux', 'Fentanyl', 'Midazolam', 'Ketamine', 'Sugammadex', 'Ephedrine', 'Metaraminol', 'Glycopyrronium', 'Atropine', 'AdrenalineIVSmall', 'Fluids',
+              'Dantrolene', 'Cooling', 'Nebs', 'MagSulph', 'Hydrocortisone', 'Chlorphenamine', 'TubeWithdraw', 'Suction', 'CPR', 'Defib', 'AdrenalineIV', 'Amiodarone', 'Needle', 'CheckVBG'],
+          problems: ['aware', 'nmb', 'laryngo', 'bronch', 'anaph', 'mh', 'embol', 'brady', 'disc', 'tubeout', 'endo', 'block', 'kink', 'circ', 'soda', 'vapempty', 'o2fail', 'mains'] },
         // ---- the anaesthetic machine itself, for novices: the check, induction, maintenance, emergence ----
         { id: 'an-check', devices: ['a350', 'flow'], name: 'Machine check, pre-oxygenation and induction', group: 'Anaesthetic machine skills',
           description: '55-year-old for an elective hernia repair, awake on the trolley and breathing on their own. The machine is switched off. Switch it on and run the system test and leak test (the facilitator may crack the circuit so the leak test fails). Pre-oxygenate by face mask in Man/Spon with the APL valve open and a high oxygen flow, aiming for an end-tidal O2 above 90%. After the induction drugs the facilitator stops the breathing: hand-ventilate with the bag, then intubate and start volume control.',
@@ -202,7 +215,7 @@
     // The machines a scenario can be written for, and the scenarios written for one of them.
     var DEVICES = ['t1', 'c6', 'a350', 'flow'];
     var deviceOf = function (d) { return DEVICES.indexOf(d) !== -1 ? d : 't1'; };
-    function forDevice(device) { var d = deviceOf(device); return SCENARIOS.filter(function (s) { return (s.devices || ['t1']).indexOf(d) !== -1; }); }
+    function forDevice(device) { var d = deviceOf(device); return SCENARIOS.filter(function (s) { return !s.quick && (s.devices || ['t1']).indexOf(d) !== -1; }); }
 
     function buildScenario(opts) {
         opts = opts || {};
@@ -212,8 +225,22 @@
         if ((sc.devices || ['t1']).indexOf(device) === -1) throw new Error('That scenario is not written for this ventilator.');
         var RG = window.RHYTHMS;
         var rhythm = sc.rhythm && RG && RG.isKnown(sc.rhythm) ? sc.rhythm : sc.vitals.hr > 100 && RG && RG.isKnown('Sinus Tachycardia') ? 'Sinus Tachycardia' : 'Sinus Rhythm';
-        var base = window.buildQuickSimScenario({ age: sc.age, sex: sc.sex, name: opts.name || 'Ventilator Sim Patient', rhythm: rhythm });
+        // The Anaesthetic Quick Sim's patient is the facilitator's own (opts.patient): age, sex, weight and the
+        // starting numbers, each kept within a plausible range; anything left blank is the scenario's.
+        var pt = sc.quick && opts.patient ? opts.patient : {};
+        var numIn = function (v, lo, hi) { var n = (v === '' || v === null || v === undefined) ? NaN : Number(v); return isFinite(n) && n >= lo && n <= hi ? n : null; };
+        var ptAge = numIn(pt.age, 1, 110), ptWt = numIn(pt.weight, 3, 250);
+        var base = window.buildQuickSimScenario({ age: ptAge !== null ? ptAge : sc.age, sex: pt.sex === 'Female' || pt.sex === 'Male' ? pt.sex : sc.sex,
+            weight: ptWt, name: opts.name || (sc.quick ? 'Anaesthetic Sim Patient' : 'Ventilator Sim Patient'), rhythm: rhythm });
         var vitals = Object.assign({}, base.vitals, sc.vitals);
+        if (sc.quick) {
+            [['hr', 30, 200], ['bpSys', 50, 220], ['bpDia', 20, 140], ['spO2', 70, 100], ['temp', 32, 41], ['etco2', 2, 10]].forEach(function (f) {
+                var n = numIn(pt[f[0]], f[1], f[2]); if (n !== null) vitals[f[0]] = n;
+            });
+            if (vitals.bpDia >= vitals.bpSys) vitals.bpDia = Math.max(20, vitals.bpSys - 30);
+        }
+        var startLung = Object.assign({}, sc.lung || {});
+        if (sc.quick && ptWt !== null) startLung.wt = ptWt;
         var mode = opts.mode === 'assessment' ? 'assessment' : 'education';
         var intubated = sc.airway === 'tube';
         // The controller's intervention list starts with what this scenario is likely to need.
@@ -232,7 +259,7 @@
             // The full controller (interventions, drugs, investigations), as Defib Sim has: needle
             // decompression, bronchoscopy, sedation and nebulisers are part of these scenarios.
             quickSim: false,
-            title: (sc.group === 'Anaesthetic emergencies' ? 'Anaesthetic emergency: ' : device === 'a350' || device === 'flow' ? 'Anaesthetic machine: ' : device === 'c6' ? 'ICU ventilator: ' : 'Ventilator Sim: ') + sc.name,
+            title: sc.quick ? 'Anaesthetic Quick Sim' : (sc.group === 'Anaesthetic emergencies' ? 'Anaesthetic emergency: ' : device === 'a350' || device === 'flow' ? 'Anaesthetic machine: ' : device === 'c6' ? 'ICU ventilator: ' : 'Ventilator Sim: ') + sc.name,
             category: 'Ventilator Sim',
             acuity: 'Resus',
             presentingComplaint: sc.description,
@@ -254,7 +281,7 @@
                 scenario: sc.id, name: sc.name, group: sc.group, description: sc.description, mode: mode, device: device,
                 profile: sc.profile, breathing: sc.breathing, airway: sc.airway,
                 targets: sc.targets, problems: sc.problems.slice(), startProblems: (sc.startProblems || []).slice(),
-                lung: Object.assign({}, sc.lung || {})
+                lung: startLung, quick: !!sc.quick
             }
         });
     }
@@ -309,7 +336,7 @@
             stats.push('Ventilation first started at ' + clock(t(starts[0])) + (how ? ' in ' + how[1] : ''));
             if (leak.length && flow.length && t(leak[0]) <= t(starts[0]) && t(flow[0]) <= t(starts[0])) good.push('Pre-use check done before connecting: ' + checkNames);
             else improve.push('The ' + checkNames + ' were not both passed before ventilation started' + (a350 ? ' (Standby > Tests...)' : ' (System > Tests & calib)'));
-        } else if (vs) {
+        } else if (vs && !vs.quick) {
             improve.push('The ventilator was never started by the candidate');
         }
         if (limits.length) good.push('Alarm limits reviewed (' + limits.length + ' change' + (limits.length === 1 ? '' : 's') + ')');

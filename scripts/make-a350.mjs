@@ -165,13 +165,17 @@ sub("v, onNivMin:P.onNivMin}));",
     "v, onNivMin:P.onNivMin, gas:{fio2:G.fio2, eto2:G.eto2, fin2o:G.fin2o, etn2o:G.etn2o, n2oV:G.n2oV, n2oM:G.n2oM, ag:G.ag, used:G.used, bag:G.bag}}));");
 sub("  P.onNivMin = Number(s.onNivMin) || 0;\n",
     "  P.onNivMin = Number(s.onNivMin) || 0;\n  if (!AGENTS[V.agent]) V.agent = 'sev';\n  if (s.gas) {\n    ['fio2', 'eto2', 'fin2o', 'etn2o', 'n2oV', 'n2oM', 'fiag', 'etag', 'bag'].forEach(k => { if (Number.isFinite(Number(s.gas[k]))) G[k] = Number(s.gas[k]); });\n    AG_KEYS.forEach(a => { const c = s.gas.ag && s.gas.ag[a]; if (c) ['fi', 'et', 'v', 'm'].forEach(k => { if (Number.isFinite(Number(c[k]))) G.ag[a][k] = clamp(Number(c[k]), 0, 20); }); if (s.gas.used && Number.isFinite(Number(s.gas.used[a]))) G.used[a] = Math.max(0, Number(s.gas.used[a])); });\n  }\n");
-sub("'loud', 'apl', 'vap', 'o2sw', 'auxO2', 'light'];", "'loud', 'apl', 'vap', 'agent', 'gfx', 'o2sw', 'auxO2', 'light'];");
+sub("'loud', 'apl', 'vap', 'o2sw', 'auxO2', 'light'];", "'loud', 'apl', 'vap', 'agent', 'gfx', 'o2sw', 'auxO2', 'light', 'pre'];");
 between('function deviceDefaults() {', '/* ---------- what the facilitator sees ---------- */', read('defaults.js'));
 sub(`      case 'o2':
         if (V.power && !P.o2fail) { if (V.o2Enrich > 0) { V.o2Enrich = 0; logEvent('O2 enrichment cancelled', 'info'); } else { V.o2Enrich = O2_ENRICH_S; logEvent('O2 enrichment started', 'info'); } renderAll(); }
         break;`, `      case 'o2':   /* the anaesthetic machine has no O2 enrichment key: the facilitator's button sets FG O2 to 100% */
         if (V.power) remoteEdit('ctrl', 'o2', 100);
         break;`);
+/* a case already under way (the Anaesthetic Quick Sim): checked after every snapshot, once the machine is set up */
+sub("  else if (run) LIVE.run = run;\n", "  else if (run) LIVE.run = run;\n  preCheck();\n");
+/* the facilitator's "fresh, switched-off" reset stays switched off */
+sub("case 'fresh': deviceDefaults();", "case 'fresh': deviceDefaults(); V.pre = true;");
 /* the machine's own hardware answers the facilitator too (scripts/a350/hardware.js machineCommand) */
 sub("      case 'fresh': deviceDefaults();", "      default: machineCommand(c.type, key, val); break;\n      case 'fresh': deviceDefaults();");
 sub("  engineStep(dt);\n  if (V.selftest > 0) { V.selftest -= dt; if (V.selftest <= 0) { V.selftest = 0; win = 'standby'; logEvent('Self-test passed', 'info'); renderAll(); } }",

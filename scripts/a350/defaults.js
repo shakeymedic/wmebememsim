@@ -1,7 +1,7 @@
 function deviceDefaults() {
   Object.assign(V, {power:false, selftest:0, standby:true, ambient:false, mode:'MAN', set:{...DEFAULT_SET}, lim:{...DEFAULT_LIM}, backupOn:false, cpr:null, psync:false, sigh:false, aprvInit:false,
     gfx:'wave', locked:false, night:false, o2Enrich:0, audioPause:0, manualReq:false, neb:0, startSuppress:0, standbySince:B.now, testRun:null, testMsg:'', tests:{sys:null, leak:null},
-    apl:30, vap:0, agent:'sev', o2sw:'aux', auxO2:0, light:false, more:false, caseStart:B.now, modeSince:B.now});
+    apl:30, vap:0, agent:'sev', o2sw:'aux', auxO2:0, light:false, more:false, pre:false, caseStart:B.now, modeSince:B.now});
   V.sex = LIVE.sex === 'Female' ? 'Female' : 'Male';
   V.set.height = V.sex === 'Female' ? 162 : 174;
   if (LIVE.age !== null && LIVE.age !== undefined) V.set.age = clamp(Math.round(LIVE.age), 1, 110);
