@@ -429,7 +429,7 @@
             blocks.push({ type: 'h', text: 'Observations' });
             blocks.push({ type: 'table', head: OBS_HEAD, rows: sets.map(([o, when], i) => obsRow(o, when, hhmm(setTimes[Math.min(i, setTimes.length - 1)]))) });
             if (sets.length) {
-                const pupils = pupilsText(start.pupils);
+                const pupils = N.pupils ? F(N.pupils) : pupilsText(start.pupils);
                 const ecg = N.ecg ? F(N.ecg) : null;
                 const extra = [['Pupils', pupils]];
                 if (ecg) extra.push(['ECG (crew)', ecg]);
