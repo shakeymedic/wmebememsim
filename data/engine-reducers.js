@@ -889,10 +889,10 @@
                 const a = state.anaes;
                 if (!AN || !a || !a.on) return state;
                 const p = action.payload || {};
-                let g, m, meas;
+                let g, m, meas, agent = a.agent;
                 if (a.src === 'machine') {
                     const mirror = AN.machineOf(state.ventMirror, p.now);
-                    if (mirror) { const r = AN.fromMachine(mirror); g = AN.round(r.g); m = r.m; meas = r.measuring; }
+                    if (mirror) { const r = AN.fromMachine(mirror); g = AN.round(r.g); m = r.m; meas = r.measuring; if (r.agent && AN.AGENTS[r.agent]) agent = r.agent; }
                     else { g = a.g; m = null; meas = false; }
                 } else {
                     const rr = Number(p.rr) || 0;
@@ -902,8 +902,8 @@
                     g = AN.round(AN.step(a, Number(p.dt) || 0, b ? b.mv : 0, meas));
                 }
                 const age = Number.isFinite(Number(p.age)) ? Math.round(Number(p.age) * 10) / 10 : 40;
-                const same = JSON.stringify([g, m, meas, age]) === JSON.stringify([a.g, a.m, !!a.meas, a.age]);
-                return same ? state : { ...state, anaes: { ...a, g, m, meas, age } };
+                const same = JSON.stringify([g, m, meas, age, agent]) === JSON.stringify([a.g, a.m, !!a.meas, a.age, a.agent]);
+                return same ? state : { ...state, anaes: { ...a, agent, g, m, meas, age } };
             }
             case 'ADD_VENT_SAMPLE': return action.payload ? { ...state, ventSamples: [...(state.ventSamples || []), action.payload].slice(-480) } : state;
             case 'SET_VENT_LINK': return { ...state, ventLink: action.payload !== false };

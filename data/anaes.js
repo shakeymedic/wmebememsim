@@ -169,7 +169,9 @@
         var r = Number.isFinite(ppeak) && Number.isFinite(pplat) && ppeak > pplat && !pc ? (ppeak - pplat) / flow : 8;
         var m = { mode: mirror && mirror.mode === 'MAN' ? 'spont' : pc ? 'pc' : 'vc', vt: vt, rr: rr, peep: peep, ie: 0.5,
             pinsp: Number.isFinite(ppeak) ? Math.max(1, ppeak - peep) : 15, c: clamp(c, 1, 200), r: clamp(r, 1, 80), on: on && vt > 0 && rr > 0 };
-        return { g: g, m: m, measuring: on && rr > 0 };
+        // which vaporiser the machine has fitted (mon.agk: 0 sevoflurane, 1 isoflurane, 2 desflurane)
+        var agent = has('agk') ? ['sev', 'iso', 'des'][Number(mon.agk)] : undefined;
+        return { g: g, m: m, measuring: on && rr > 0, agent: agent };
     };
 
     // The mechanics the loops are drawn from in facilitator-set mode: the ventilation settings,

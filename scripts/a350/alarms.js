@@ -17,6 +17,11 @@ const ALARMS = {
   o2high:   {t:'FiO2 high', p:'med', f:'o2'},
   etco2high:{t:'etCO2 high', p:'med', f:'co2'},
   etco2low: {t:'etCO2 low', p:'med', f:'co2'},
+  xmachigh: {t:'Inspiratory xMAC high', p:'med', f:'mac'},            /* insp. 3 xMAC or more for over 180 s ([IFU1] pp. 161, 214) */
+  xmachigh2:{t:'Inspiratory xMAC high', p:'hi', f:'mac'},             /* insp. 5 xMAC, or insp. 3 and exp. 2.5 for over 30 s */
+  xmaclow:  {t:'xMAC low', p:'low', f:'mac'},                         /* ! then !! after 60 s unless acknowledged ([IFU1] pp. 118-119) */
+  xmaclow2: {t:'xMAC low', p:'med', f:'mac'},
+  agent2:   {t:'Second agent detected', p:'low', f:'ag'},
   fglow:    {t:'Fresh gas low or leakage', p:'hi'},
   nofg:     {t:'No fresh-gas flow', p:'hi'},
   o2fail:   {t:'Central O2 supply low', p:'hi'},
@@ -47,6 +52,10 @@ const HELP = {
   o2high:'<ul><li>The inspired oxygen is above the upper limit. Check FG O2 and the fresh-gas settings.</li></ul>',
   etco2high:'<ul><li>The end-tidal CO2 is above the limit. Check the ventilation (rate and volume).</li><li>Think of rebreathing, malignant hyperthermia, sepsis or a CO2 load.</li></ul>',
   etco2low:'<ul><li>The end-tidal CO2 is below the limit. Check the ventilation.</li><li>Think of over-ventilation, a leak, a falling cardiac output or an embolus.</li></ul>',
+  xmachigh:'<ul><li>The inspired agent has been 3 xMAC or more for over 3 minutes.</li><li>Check the vaporiser and the fresh-gas settings: a high dial with a high flow overdoses quickly.</li></ul>',
+  xmachigh2:'<ul><li>The inspired agent is 5 xMAC or more, or 3 xMAC with an end-tidal of 2.5 xMAC for over 30 seconds.</li><li>Turn the vaporiser down now and check the fresh-gas settings. Check the patient: blood pressure and heart rate.</li></ul>',
+  xmaclow:'<ul><li>The end-tidal agent has fallen below the limit the machine set by itself: risk of awareness.</li><li>Check the patient, the vaporiser setting and its filling level, and the breathing system and bag for leaks.</li><li>If the current xMAC is what you want (for example at the end of the case), acknowledge with ALARM RESET: the xMAC monitoring then stays off until the agent is turned up again.</li></ul>',
+  agent2:'<ul><li>The gas module can see two anaesthetic agents, for example just after changing the vaporiser.</li><li>Check the fresh-gas settings and flush the system if needed; wait for the first agent to wash out.</li></ul>',
   fglow:'<ul><li>The fresh-gas flow is not enough to keep the breathing system full: the bag is emptying.</li><li>Refill the system now, for example with O2+. Then check the fresh-gas settings, and look for a leak or a disconnection at the circuit, the tube or the mask.</li></ul>',
   nofg:'<ul><li>No fresh gas is flowing. Set a FG flow.</li><li>If the mixer has failed, use the O2 switch on Add. O2, and keep the patient anaesthetised (intravenously if the vapour has stopped).</li></ul>',
   o2fail:'<ul><li>The central (pipeline) O2 supply pressure is low.</li><li>Open the O2 cylinder or check the pipeline, check the patient\'s SpO2 and call for help (QRH 4-1).</li><li>Have a self-inflating bag and an oxygen cylinder ready.</li></ul>',
@@ -57,6 +66,7 @@ const HELP = {
   battdead:'<ul><li>The battery is empty: the ventilator has stopped. Ventilate by hand with a self-inflating bag and keep the patient anaesthetised intravenously.</li></ul>'
 };
 const PRI_ORDER = {hi:3, med:2, low:1};
+HELP.xmaclow2 = HELP.xmaclow;
 const PRI_MARK = {hi:'!!!', med:'!!', low:'!'};
 const active = new Map();
 const inactive = new Map();
@@ -78,13 +88,42 @@ let msgCycle = 0;
 function topAlarms() {
   return [...active.keys()].map(id => ({id, ...ALARMS[id]})).sort((a, b) => PRI_ORDER[b.p] - PRI_ORDER[a.p]);
 }
-const PATIENT_ALARMS = ['phigh', 'pcont', 'plow', 'plimit', 'apnea', 'apnea2', 'apvent', 'mvlow', 'mvhigh', 'o2low', 'o2high', 'etco2high', 'etco2low', 'fglow', 'nofg'];
+const PATIENT_ALARMS = ['phigh', 'pcont', 'plow', 'plimit', 'apnea', 'apnea2', 'apvent', 'mvlow', 'mvhigh', 'o2low', 'o2high', 'etco2high', 'etco2low', 'fglow', 'nofg', 'xmachigh', 'xmachigh2', 'xmaclow', 'xmaclow2', 'agent2'];
+/* The xMAC alarms. From the IFU: the monitoring starts by itself once agent is being given, the inspiratory xMAC is
+   above the expiratory and the expiratory reaches about 0.3; its lower limit follows the xMAC up to at most 1.0;
+   "xMAC low" is ! and becomes !! after 60 s; ALARM RESET acknowledges it and switches the monitoring off until the
+   inspiratory xMAC is above the expiratory again. "Inspiratory xMAC high": 3 xMAC for over 180 s (!!); 3 with an
+   expiratory 2.5 for over 30 s, or 5 (!!!). How the limit follows the xMAC is not given: here it is 70% of the
+   highest expiratory xMAC reached (the simulator's rule). */
+function macAlarms(dt) {
+  const im = inspMAC(), em = xMAC(), moving = B.now - B.lastStart < 12 && !G.ySealed && !P.disc;
+  G.macHiT = im >= 3 ? G.macHiT + dt : 0;
+  G.macHi2T = im >= 3 && em >= 2.5 ? G.macHi2T + dt : 0;
+  if (im >= 5 || G.macHi2T > 30) { clear('xmachigh'); raise('xmachigh2'); }
+  else { clear('xmachigh2'); if (G.macHiT > 180) raise('xmachigh'); else clear('xmachigh'); }
+  if (!G.macMon && im > em + 0.05 && em >= 0.3 && moving) { G.macMon = true; G.macPeak = em; G.macLim = 0; logEvent('xMAC monitoring active', 'info'); }
+  if (G.macMon) {
+    if (em > G.macPeak) G.macPeak = em;
+    G.macLim = Math.min(1.0, Math.round(G.macPeak * 0.7 * 10) / 10);
+    if (moving && em < G.macLim) { G.macLowT += dt; if (G.macLowT > 60) { clear('xmaclow'); raise('xmaclow2'); } else raise('xmaclow'); }
+    else if (em >= G.macLim) { G.macLowT = 0; clear('xmaclow'); clear('xmaclow2'); }
+  } else { G.macLowT = 0; clear('xmaclow'); clear('xmaclow2'); }
+  if (AG_KEYS.filter(a => G.ag[a].fi > 0.1 || G.ag[a].et > 0.1).length > 1) raise('agent2'); else clear('agent2');
+}
+/* ALARM RESET on "xMAC low": the alarm is acknowledged and the monitoring is switched off */
+function macAck() {
+  if (!active.has('xmaclow') && !active.has('xmaclow2')) return false;
+  G.macMon = false; G.macLowT = 0; G.macPeak = 0; G.macLim = 0;
+  clear('xmaclow'); clear('xmaclow2'); inactive.delete('xmaclow'); inactive.delete('xmaclow2');
+  logEvent('xMAC low acknowledged: xMAC monitoring off', 'info');
+  return true;
+}
 function evalAlarms() {
   if (!P || !V.power || V.selftest > 0) return;
   /* the gas supply: also in Standby */
   if (P.o2fail) raise('o2fail'); else clear('o2fail');
   if (V.o2sw === 'add' && V.auxO2 > 0) raise('addo2'); else clear('addo2');
-  if (V.standby || V.ambient) { PATIENT_ALARMS.forEach(clear); G.apneaT = 0; return; }
+  if (V.standby || V.ambient) { PATIENT_ALARMS.forEach(clear); G.apneaT = 0; G.macMon = false; G.macLowT = 0; G.macHiT = 0; G.macHi2T = 0; return; }
   const L = V.lim, m = V.mode, fg = G.fg || freshGas(), dt = 0.25;
   /* no breath for 15 s: the measured rate and minute volume fall to zero (the shared engine only updates them on a breath) */
   if (B.now - B.lastStart > 15) { M.ftot = 0; M.mv = 0; }
@@ -93,6 +132,7 @@ function evalAlarms() {
   G.fgLowT = G.bag < 0.15 ? G.fgLowT + dt : 0;
   if (G.fgLowT > 5) raise('fglow'); else if (G.bag > 0.5) clear('fglow');
   /* gas measurement */
+  macAlarms(dt);
   if (G.fio2 < L.o2low) raise('o2low'); else clear('o2low');
   if (L.o2high <= ALIM.o2high.max && G.fio2 > L.o2high) raise('o2high'); else clear('o2high');
   const et = etco2kPa();
