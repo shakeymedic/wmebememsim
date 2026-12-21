@@ -5,6 +5,7 @@
 const FCV = $('#fcv'), FW = 594, FH = 530;
 const FCOL = {p:'#ecdc5c', f:'#59c97a', v:'#5ea6e6', c:'#d3d6da', grid:'#3a4254', txt:'#9aa3b5', eip:'#f0a04a'};
 const ffont = (s, b) => (b ? '600 ' : '') + s + 'px "Arial Narrow","Roboto Condensed","Helvetica Neue",Arial,sans-serif';
+const bufA = new Float32Array(NBUF);   /* the agent curve, worked out from the CO2 curve when it is drawn */
 function fctx(cv, W, H) {
   const dpr = Math.min(2, window.devicePixelRatio || 1) * 1.25;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
@@ -210,6 +211,14 @@ drawWaves = function () {
     rows[1] = [bufF, -fTop, fTop, FCOL.f, 'Flow', 'l/min'];
     if (V.wshow.vol) rows.push([bufV, 0, niceTop(bufMax(bufV) * 1.08, [100, 200, 400, 600, 800, 1000, 1500, 2000]), FCOL.v, 'Volume', 'ml']);
     if (V.wshow.co2) rows.push([bufC, 0, niceTop(bufMax(bufC) * 1.1, [6, 8, 10, 12]), FCOL.c, 'CO2', 'kPa']);
+    /* the agent curve, as on the photograph of the hospital's machine: the inspired concentration during
+       inspiration, falling to the end-tidal value as the patient breathes out. Drawn from the CO2 curve's
+       shape (the two are measured from the same gas sample). */
+    if (V.wshow.agent) {
+      const a = G.ag[agentKey()], et = etco2kPa() || 0, fi = a.fi, ex = bufMax(bufC) > 0.3 ? a.et : fi;
+      for (let i = 0; i < NBUF; i++) bufA[i] = et > 0.3 ? fi - (fi - ex) * clamp(bufC[i] / et, 0, 1) : fi;
+      rows.push([bufA, 0, niceTop(Math.max(fi, ex) * 1.3, [1, 2, 4, 6, 8, 12, 18]), AGENTS[agentKey()].colour || FCOL.p, AGENTS[agentKey()].name, '%']);
+    }
     const ph = pred ? 104 : 0, h = (FH - ph) / rows.length;
     rows.forEach((r, i) => fWave(ctx, i * h, h, r[0], r[1], r[2], r[3], r[4], r[5]));
     if (pred) fPredict(ctx, FH - ph, ph);

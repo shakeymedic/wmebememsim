@@ -365,8 +365,9 @@ renderMMP = function () {
       + mCell('bl', 'Leakage', 'ml/min', sb ? '--' : nv(Math.max(0, (G.reqFg || 0) - VO2) * 1000), '', '', true) + mCell('bl', 'VTe/PBW', 'ml/kg', sb || M.vte === null ? '--' : nv(M.vte / pbwOf({cat:V.cat, weight:V.set.weight, height:V.set.height, sex:V.sex}), 1), '', '', true) + `</div>`;
   } else {
     h = `<div class="mgrid">` + mCell('ye' + al('pip'), 'Ppeak', 'cmH2O', sb ? '--' : nv(M.ppeak), L.phigh, '', true)
-      + mCell('ye' + al('peep'), 'PEEP', 'cmH2O', sb ? '--' : nv(V.mode === 'MAN' ? Math.max(G.circP, M.peep || 0) : M.peep), '', '', true)
-      + mCell('bl', 'MVi', 'l/min', sb ? '--' : nv(mvi, 1)) + mCell('gr', 'I:E', '', ieTxt)
+      /* manual ventilation: no PEEP beside Ppeak, and Ti/Ttot in place of I:E (the photograph of the hospital's machine) */
+      + (V.mode === 'MAN' && !sb ? '<div class="mcell"></div>' : mCell('ye' + al('peep'), 'PEEP', 'cmH2O', sb ? '--' : nv(M.peep), '', '', true))
+      + mCell('bl', 'MVi', 'l/min', sb ? '--' : nv(mvi, 1)) + (V.mode === 'MAN' && !sb ? mCell('gr', 'Ti/Ttot', '', M.ti > 0 && M.te > 0 ? (M.ti / (M.ti + M.te)).toFixed(2) : '--') : mCell('gr', 'I:E', '', ieTxt))
       + mCell('bl' + al('vt'), 'VTi', 'ml', sb ? '--' : nv(M.vti)) + mCell('bl' + al('vt'), 'VTe', 'ml', sb ? '--' : nv(M.vte))
       + mCell('bl' + al('mv'), 'MVe', 'l/min', sb ? '--' : nv(M.mv, 1), lim(L.mvhigh, ALIM.mvhigh.max, 1), lim(L.mvlow, 1e9, 1), true)
       + mCell('gr', 'RR', 'b/min', sb ? '--' : nv(M.ftot), '', '', true) + `</div>`;
@@ -443,7 +444,7 @@ renderHW = function () {
 const radio = (on, fl, label, extra) => `<button class="frad${on ? ' on' : ''}" data-kf data-fl="${fl}" role="radio" aria-checked="${on}" ${extra || ''}><span>${label}</span><i></i></button>`;
 const wfoot = (...b) => `<div class="wfoot">${b.join('')}</div>`;
 const wbtn = (label, fl, cls, extra) => `<button class="wb ${cls || ''}" data-kf data-fl="${fl}" ${extra || ''}>${label}</button>`;
-function limPad(key) { return key ? ctlHTML(key, 'lim', V.lim[key], null, {label:ALIM[key].label + (key.endsWith('low') ? ' lower' : ' upper')}) : '<span class="nop"></span>'; }
+function limPad(key) { return key ? ctlHTML(key, 'lim', V.lim[key], null, {label:ALIM[key].label + (key === 'apnoea' ? '' : key.endsWith('low') ? ' lower' : ' upper')}) : '<span class="nop"></span>'; }
 renderWindow = function () {
   const w = $('#win');
   if (!win) { w.hidden = true; return; }
@@ -495,11 +496,13 @@ renderWindow = function () {
         <button class="fchk${pd.useRec ? ' on' : ''}" data-kf data-fl="prec" role="checkbox" aria-checked="${pd.useRec}"><span>Use recommended values</span><i>${pd.useRec ? '✔' : ''}</i></button></fieldset></div>`
       + wfoot(wbtn('Accept', 'pok', 'acc'), wbtn('Cancel', 'cancel', 'foc'));
   } else if (win === 'profile') {
-    const rows = [['Ppeak', 'cmH2O', null, 'phigh', M.ppeak, 0], ['MVe', 'l/min', 'mvlow', 'mvhigh', M.mv, 1], ['EtCO2', 'kPa', 'etco2low', 'etco2high', etco2kPa(), 1], ['FiO2', '%', 'o2low', 'o2high', G.fio2, 0]];
+    const rows = [['Ppeak', 'cmH2O', null, 'phigh', M.ppeak, 0], ['MVe', 'l/min', 'mvlow', 'mvhigh', M.mv, 1], ['RR', 'b/min', 'rrlow', 'rrhigh', M.ftot, 0], ['PEEP', 'cmH2O', 'peeplow', 'peephigh', M.peep, 0],
+      ['EtCO2', 'kPa', 'etco2low', 'etco2high', etco2kPa(), 1], ['FiCO2', 'kPa', null, 'fico2high', etco2kPa() === null ? null : G.ico2 || 0, 1], ['FiO2', '%', 'o2low', 'o2high', G.fio2, 0], ['Apnea', 's', null, 'apnoea', null, 0]];
+    cls = 'wide';
+    const prh = '<div class="prh"><span></span><span>Lower limit</span><span>Now</span><span>Upper limit</span></div>';
     h = `<div class="wtitle">Alarm profile</div><div class="wbody profw">
-      <div class="prh"><span></span><span>Lower limit</span><span>Now</span><span>Upper limit</span></div>
-      ${rows.map(r => `<div class="prr"><span class="pn">${r[0]}<small>${r[1]}</small></span>${limPad(r[2])}<b>${V.standby || r[4] === null || r[4] === undefined ? '--' : fmt(r[4], r[5])}</b>${limPad(r[3])}</div>`).join('')}
-      <p class="wnote">${V.mode === 'MAN' ? 'Manual ventilation' : esc(mName(V.mode))}: the alarms that apply now. The apnea alarm is fixed at 20 s. Autoset places the limits around the values measured now (a simulator aid).</p></div>`
+      <div class="prcols">${prh}${prh}${rows.map(r => `<div class="prr"><span class="pn">${r[0]}<small>${r[1]}</small></span>${limPad(r[2])}<b>${V.standby || r[4] === null || r[4] === undefined ? '--' : fmt(r[4], r[5])}</b>${limPad(r[3])}</div>`).join('')}</div>
+      <p class="wnote">${V.mode === 'MAN' ? 'Manual ventilation' : esc(mName(V.mode))}: the alarms that apply now. In manual ventilation the PEEP limits do not apply. Autoset places the ventilation limits around the values measured now.</p></div>`
       + wfoot(wbtn('Autoset', 'autoset'), wbtn('Alarm history', 'log'), wbtn('Close', 'close', 'foc'));
   } else if (win === 'history') {
     h = `<div class="wtitle">Alarm history and event log</div>` + bufferHTML().replace('style="top:52px"', 'style="top:40px;bottom:270px"').replace(/<div class="wfoot">[\s\S]*?<\/div>$/, '')
@@ -547,7 +550,7 @@ renderWindow = function () {
   } else if (win === 'layout') {
     const chk = (k, label) => `<button class="fchk${V.wshow[k] ? ' on' : ''}" data-kf data-fl="wshow:${k}" role="checkbox" aria-checked="${!!V.wshow[k]}"><span>${label}</span><i>${V.wshow[k] ? '✔' : ''}</i></button>`;
     h = `<div class="wtitle">Screen layout</div><div class="wbody layw">
-      <fieldset class="fbox"><legend>Waveforms</legend><p class="wnote">Pressure and flow are always shown.</p>${chk('vol', 'Volume')}${chk('co2', 'CO<sub>2</sub>')}</fieldset>
+      <fieldset class="fbox"><legend>Waveforms (pressure and flow are always shown)</legend><div class="lay3">${chk('vol', 'Volume')}${chk('co2', 'CO<sub>2</sub>')}${chk('agent', 'Agent')}</div></fieldset>
       <fieldset class="fbox"><legend>Loops</legend>${chk('overlay', 'Overlay loops (keep the last two)')}
         <div class="wrow">${wbtn('Save reference loop', 'refsave')}${wbtn('Delete reference', 'refdel', '', LOOP.ref ? '' : 'disabled')}</div><p class="wnote">${LOOP.ref ? 'Reference loop saved at ' + esc(LOOP.ref.at) + '.' : 'No reference loop saved.'}</p></fieldset></div>` + wfoot(wbtn('Close', 'close', 'foc'));
   } else if (win === 'trends') {

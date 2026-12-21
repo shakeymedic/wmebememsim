@@ -1643,9 +1643,9 @@ function evalAlarms() {
   if (!(fg.total > 0)) raise('nofg'); else clear('nofg');
   G.fgLowT = G.bag < 0.15 ? G.fgLowT + dt : 0;
   if (G.fgLowT > 5) raise('fglow'); else if (G.bag > 0.5) clear('fglow');
-  /* gas measurement. Inspired CO2: a fixed limit of 0.7 kPa here (the machine's own limit can be set) */
+  /* gas measurement. Inspired CO2: 0.7 kPa unless the machine has its own limit (V.lim.fico2high, the second machine) */
   macAlarms(dt);
-  if ((G.ico2 || 0) > 0.7 && etco2kPa() !== null) raise('inco2'); else if ((G.ico2 || 0) < 0.5) clear('inco2');
+  if ((G.ico2 || 0) > (V.lim.fico2high || 0.7) && etco2kPa() !== null) raise('inco2'); else if ((G.ico2 || 0) < 0.5) clear('inco2');
   if (G.fio2 < L.o2low) raise('o2low'); else clear('o2low');
   if (L.o2high <= ALIM.o2high.max && G.fio2 > L.o2high) raise('o2high'); else clear('o2high');
   const et = etco2kPa();
@@ -1663,7 +1663,7 @@ function evalAlarms() {
   /* pressure */
   if (B.highPT) { B.highPT -= dt; if (B.highPT <= 0) { B.highPT = 0; clear('phigh'); } }
   const baseline = m === 'MAN' ? G.circP : (M.peep === null ? 0 : M.peep);
-  const pcontLim = Math.max((V.set.peep || 0) + 10, 15);   /* the simulator's threshold */
+  const pcontLim = Math.max((V.set.peep || 0) + (G.pcontOver || 10), 15);   /* the simulator's threshold; the second machine's is PEEP + 15 */
   G.pcontT = baseline > pcontLim ? G.pcontT + dt : 0;
   if (G.pcontT > 15) raise('pcont'); else if (baseline < pcontLim - 2) clear('pcont');
   const mandatory = m !== 'MAN' && m !== 'SPONT';

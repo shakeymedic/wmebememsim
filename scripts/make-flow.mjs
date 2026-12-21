@@ -67,7 +67,7 @@ subRe(/const MODE_CTRLS = \{[\s\S]*?\n\};/, `const MODE_CTRLS = {
 };`, 'MODE_CTRLS');
 sub('</style>', read('style.css') + '</style>');
 sub('/* ---------- start-up ---------- */', read('overlay.js') + '\n' + read('screen.js') + '\n' + read('draw.js') + '\n/* ---------- start-up ---------- */');
-sub("window.__vent = {V, G,", "window.__vent = {V, G, setManAuto, flowKey, flowAct, AG, RM, ST, FS, scoPassed, alarmName:id => ALARMS[id].t, ctrlDef:k => ctrlDef(k),");
+sub("window.__vent = {V, G,", "window.__vent = {V, G, setManAuto, flowKey, flowAct, AG, RM, ST, FS, scoPassed, alarmName:id => ALARMS[id].t, alarmPri:id => ALARMS[id].p, ctrlDef:k => ctrlDef(k),");
 
 // No manufacturer's or product name may show on this page either.
 const visible = html.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');

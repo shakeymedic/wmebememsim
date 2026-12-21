@@ -1,5 +1,7 @@
 (() => {
     const { useState, useEffect, useRef } = React;
+    // a number as the tiles print it (data/components.js keeps its own copy): '--' when there is none
+    const formatVitalValue = (value, decimals) => !Number.isFinite(value) ? '--' : Number.isInteger(decimals) ? (Math.round(value * (10 ** decimals)) / (10 ** decimals)).toFixed(decimals) : value;
 
     const InvBtn = ({ label, icon, onClick, loading }) => {
         const { Lucide } = window;
@@ -527,6 +529,21 @@
         }, []);
         // Full screen: hides the browser chrome on the room screen. Prefixed for older Safari.
         const [isFullscreen, setIsFullscreen] = useState(!!(document.fullscreenElement || document.webkitFullscreenElement));
+        // THE THEATRE LAYOUT: each number beside its own trace, in the trace's colour, and the cuff
+        // pressure in a row underneath with its mean and the earlier readings, the way an operating
+        // theatre's monitor is usually set out. It is this screen's own choice (kept on the device), so
+        // one room can have a ward-style monitor and a theatre-style one in the same session.
+        const [theatre, setTheatre] = useState(() => { try { return localStorage.getItem('emsim.monitorLayout') === 'theatre'; } catch (e) { return false; } });
+        const toggleTheatre = () => setTheatre(v => { try { localStorage.setItem('emsim.monitorLayout', v ? 'standard' : 'theatre'); } catch (e) {} return !v; });
+        // The earlier cuff readings are remembered by this screen (the session carries only the last one).
+        const [nibpLog, setNibpLog] = useState([]);
+        const nibpSeen = useRef(null);
+        useEffect(() => {
+            const n = state.nibp;
+            if (!n || !n.lastTaken || !Number.isFinite(n.sys) || n.lastTaken === nibpSeen.current) return;
+            nibpSeen.current = n.lastTaken;
+            setNibpLog(l => [{ t: n.lastTaken, sys: n.sys, dia: n.dia }, ...l].slice(0, 7));
+        }, [state.nibp && state.nibp.lastTaken]);
         useEffect(() => {
             const onFs = () => setIsFullscreen(!!(document.fullscreenElement || document.webkitFullscreenElement));
             document.addEventListener('fullscreenchange', onFs);
@@ -993,6 +1010,31 @@
 
                 <div className={`flex-grow flex flex-col p-2 md:p-3 gap-2 h-full relative z-10 ${wf ? 'md:pr-52' : ''}`}>
                     <div className="flex-grow relative border border-slate-800 rounded overflow-hidden flex flex-col min-h-0 bg-black">
+                        {hasMonitoring && theatre && (() => {
+                            // One row per trace lane, in the lanes' own order and height (data/components.js LANE_ORDER),
+                            // so each number sits beside the curve it belongs to.
+                            const pulseless = !!(window.RHYTHMS && window.RHYTHMS.isPulseless(rhythm));
+                            const mean = (sy, di) => Number.isFinite(sy) && Number.isFinite(di) ? Math.round(di + (sy - di) / 3) : null;
+                            const row = (key, label, unit, colour, value, alert, extra) => (
+                                <div key={key} data-testid={`theatre-${key}`} className={`flex-1 min-h-0 flex items-center gap-2 px-2 border-l border-slate-800 ${alert ? 'bg-red-900/40' : ''}`}>
+                                    <div className="flex flex-col self-start pt-1 leading-tight">
+                                        <span className={`text-xs lg:text-sm font-bold ${colour}`}>{label}</span>
+                                        {unit && <span className="text-[10px] lg:text-xs text-slate-400">{unit}</span>}
+                                    </div>
+                                    <span className={`font-mono font-bold leading-none whitespace-nowrap text-[clamp(1.75rem,min(7vw,11vh),6rem)] ${value === null ? 'text-slate-600' : colour}`}>{value === null ? '--' : value}</span>
+                                    {extra}
+                                </div>
+                            );
+                            const rows = [];
+                            rows.push(row('hr', 'HR', 'bpm', 'text-green-500', sEcg ? (hrNoCount ? '---' : formatVitalValue(hrShown)) : null, sEcg && (hrNoCount || hrShown > thresholds.hr.high || hrShown < thresholds.hr.low),
+                                sSpo2 ? <span className="ml-auto self-start pt-1 flex flex-col items-end leading-tight" data-testid="theatre-pulse"><span className="text-xs lg:text-sm font-bold text-blue-400">Pulse</span><span className="font-mono font-bold text-blue-400 text-[clamp(1rem,min(3vw,5vh),2.5rem)] leading-none">{pulseless || !Number.isFinite(vitals.hr) ? '--' : formatVitalValue(vitals.hr)}</span></span> : null));
+                            rows.push(row('spo2', <span>SpO<sub>2</sub></span>, '%', 'text-blue-400', sSpo2 ? formatVitalValue(vitals.spO2) : null, sSpo2 && vitals.spO2 < thresholds.spO2));
+                            if (hasArtLine) rows.push(row('abp', 'ABP', 'mmHg', 'text-red-500', `${formatVitalValue(abpShown.sys)}/${formatVitalValue(abpShown.dia)}`, abpShown.sys < (thresholds.bpSys || 90),
+                                <span className="font-mono font-bold text-red-500 text-[clamp(1rem,min(3vw,5vh),2.5rem)] leading-none">({mean(abpShown.sys, abpShown.dia) ?? '--'})</span>));
+                            rows.push(row('rr', 'RR', '/min', 'text-yellow-500', (sEcg || etco2Enabled) ? formatVitalValue(vitals.rr) : null, (sEcg || etco2Enabled) && (vitals.rr > thresholds.rr.high || vitals.rr < thresholds.rr.low)));
+                            if (etco2Enabled) rows.push(row('etco2', <span>etCO<sub>2</sub></span>, 'kPa', 'text-purple-400', formatVitalValue(vitals.etco2, 1), vitals.etco2 < 4.0 || vitals.etco2 > 6.5));
+                            return <div data-testid="theatre-numerics" className="absolute inset-y-0 right-0 w-[34%] md:w-[28%] z-10 flex flex-col bg-black">{rows}</div>;
+                        })()}
                         {hasMonitoring ? (
                             <ECGMonitor noise={state.noise} rhythmType={rhythm} hr={vitals.hr} rr={vitals.rr} spO2={vitals.spO2} etco2={vitals.etco2}
                                         isPaused={false} showTraces={true}
@@ -1004,7 +1046,7 @@
                                         showEtco2={etco2Enabled} showArt={hasArtLine}
                                         isCPR={cprInProgress} co2Pathology={etco2Pathology || 'normal'}
                                         co2Severity={co2Severity}
-                                        ventilating={capnoVentilating} className="h-full" rhythmLabel="ECG" />
+                                        ventilating={capnoVentilating} className={theatre ? 'h-full w-[66%] md:w-[72%]' : 'h-full'} rhythmLabel="ECG" />
                         ) : (
                             <div className="flex items-center justify-center h-full text-slate-700 font-mono text-xl animate-pulse">NO SENSOR DETECTED</div>
                         )}
@@ -1015,6 +1057,10 @@
                                   className={`hidden sm:flex items-center gap-1 px-1.5 py-1 rounded border text-[9px] font-bold uppercase tracking-wider ${wakeState === 'on' ? 'border-slate-700 text-slate-400' : 'border-amber-700 text-amber-400'}`}>
                                 <Lucide icon="sun" className="w-3 h-3" /> {wakeState === 'on' ? 'Awake' : 'May sleep'}
                             </span>
+                            <button onClick={toggleTheatre} data-testid="monitor-layout" aria-pressed={theatre} title={theatre ? 'Theatre layout (numbers beside the traces). Press for the standard layout.' : 'Standard layout. Press for the theatre layout (numbers beside the traces).'}
+                                    className={`min-h-[44px] px-2 rounded border bg-black/60 text-[10px] font-bold uppercase tracking-wider ${theatre ? 'border-sky-600 text-sky-300' : 'border-slate-700 text-slate-400 hover:text-white'}`}>
+                                {theatre ? 'Theatre layout' : 'Layout'}
+                            </button>
                             {fsSupported && (
                                 <button onClick={toggleFullscreen} aria-label={isFullscreen ? 'Exit full screen' : 'Full screen'} title={isFullscreen ? 'Exit full screen' : 'Full screen'}
                                         className="p-1.5 rounded border border-slate-700 bg-black/60 text-slate-400 hover:text-white">
@@ -1035,7 +1081,35 @@
                     {/* The anaesthetic layout: gases, MAC and spirometry under the traces (data/screens/anaesmonitor.js),
                         when the facilitator has switched the anaesthetic monitor on. The obs tiles give up some height for it. */}
                     {anaesOn && <window.AnaesMonitor anaes={state.anaes} etco2={vitals.etco2} etco2Enabled={etco2Enabled} />}
-                    <div data-testid="obs-tiles" className={`flex-none grid grid-cols-2 ${getGridCols()} auto-rows-fr gap-2 ${anaesOn ? (tileCount > 4 ? 'h-[34vh]' : 'h-[28vh]') : (tileCount > 4 ? 'h-[46vh]' : 'h-[38vh]')} ${anaesOn ? 'md:h-[20vh]' : 'md:h-[28vh]'} ${shortLandscapeCols()} [@media(orientation:landscape)_and_(max-height:500px)]:h-[32vh]`}>
+                    {theatre && (() => {
+                        const has = Number.isFinite(nibp.sys) && Number.isFinite(nibp.dia);
+                        const mean = has ? Math.round(nibp.dia + (nibp.sys - nibp.dia) / 3) : null;
+                        const low = has && nibp.sys < (thresholds.bpSys || 90);
+                        const clock = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                        return (
+                            <div data-testid="theatre-nbp" className={`flex-none flex items-center gap-3 md:gap-5 px-3 py-1 rounded border ${low ? 'border-red-500 bg-red-900/20' : 'border-slate-800 bg-black'} min-h-[72px]`}>
+                                <div className="flex flex-col leading-tight">
+                                    <span className="text-xs lg:text-sm font-bold text-fuchsia-400">NBP</span>
+                                    <span className="text-[10px] lg:text-xs text-slate-400">mmHg</span>
+                                    <span className="text-[10px] lg:text-xs text-fuchsia-300/80 whitespace-nowrap">{!sNibp ? 'cuff off' : nibp.inflating ? 'measuring' : nibp.mode === 'auto' ? 'Auto' : 'Manual'}{nibp.lastTaken ? ` ${clock(nibp.lastTaken)}` : ''}</span>
+                                </div>
+                                <button type="button" onClick={sNibp ? triggerNIBP : undefined} disabled={!sNibp} aria-label="Measure blood pressure" data-testid="theatre-nbp-value"
+                                        className="font-mono font-bold leading-none whitespace-nowrap text-fuchsia-400 text-[clamp(1.75rem,min(6vw,9vh),4.5rem)] min-h-[44px] text-left">
+                                    {has ? `${formatVitalValue(nibp.sys)}/${formatVitalValue(nibp.dia)}` : '--/--'} <span className="text-[0.7em]">({mean ?? '--'})</span>
+                                </button>
+                                <ul aria-label="Earlier blood pressure readings" data-testid="theatre-nbp-history" className="hidden sm:grid grid-flow-col grid-rows-3 gap-x-4 font-mono text-[11px] lg:text-sm text-fuchsia-300/90 leading-tight min-w-0 overflow-hidden">
+                                    {nibpLog.slice(1).map(r => <li key={r.t} className="whitespace-nowrap">{clock(r.t)} {formatVitalValue(r.sys)}/{formatVitalValue(r.dia)} ({Math.round(r.dia + (r.sys - r.dia) / 3)})</li>)}
+                                </ul>
+                                {sNibp && (
+                                    <div className="ml-auto flex gap-2" data-testid="nibp-buttons">
+                                        <button onClick={() => { (nibp.inflating && sim.stopNIBP) ? sim.stopNIBP() : triggerNIBP(); }} className="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs lg:text-sm font-bold px-3 rounded border border-slate-600 uppercase min-h-[44px] min-w-[64px]">{nibp.inflating ? 'Stop' : 'Cycle'}</button>
+                                        <button onClick={() => toggleNIBPMode()} aria-pressed={nibp.mode === 'auto'} className={`text-xs lg:text-sm font-bold px-3 rounded border uppercase min-h-[44px] min-w-[64px] ${nibp.mode === 'auto' ? 'bg-emerald-900/80 border-emerald-500 text-emerald-400' : 'bg-slate-800 border-slate-600 text-slate-400'}`}>Auto</button>
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })()}
+                    {!theatre && <div data-testid="obs-tiles" className={`flex-none grid grid-cols-2 ${getGridCols()} auto-rows-fr gap-2 ${anaesOn ? (tileCount > 4 ? 'h-[34vh]' : 'h-[28vh]') : (tileCount > 4 ? 'h-[46vh]' : 'h-[38vh]')} ${anaesOn ? 'md:h-[20vh]' : 'md:h-[28vh]'} ${shortLandscapeCols()} [@media(orientation:landscape)_and_(max-height:500px)]:h-[32vh]`}>
                         <VitalDisplay label="Heart Rate" value={hrShown} prev={prevVitals.hr} unit="bpm" alert={hrNoCount || hrShown > thresholds.hr.high || hrShown < thresholds.hr.low} visible={sEcg} isMonitor={true} hideTrends={true} dense={denseTiles} noCount={hrNoCount} />
                         
                         <div className="relative h-full min-w-0">
@@ -1062,7 +1136,7 @@
                         {etco2Enabled && (
                             <VitalDisplay label="ETCO2" value={vitals.etco2} prev={prevVitals.etco2} unit="kPa" alert={vitals.etco2 < 4.0 || vitals.etco2 > 6.5} visible={etco2Enabled} isMonitor={true} hideTrends={true} dense={denseTiles} />
                         )}
-                    </div>
+                    </div>}
 
                     {/* Temp / capillary glucose are point-of-care measurements rather than
                         continuous monitored channels, so they get their own slim strip instead of
