@@ -1206,6 +1206,13 @@
                         addLogEntry('Anaesthetic event ended by treatment: ' + ended.map(nameOf).join(', ') + '.', 'system');
                     }
                 }
+                // A scenario that started on the face mask with no tube in (lung.run = 2): once the airway is
+                // secured (intubation, front-of-neck access, a supraglottic airway) the circuit follows it.
+                if ((key === 'RSI' || key === 'FONA' || key === 'i-gel') && now.vent && now.vent.airway === 'mask'
+                    && now.scenario && now.scenario.ventSim && now.scenario.ventSim.airway === 'none' && Number((now.scenario.ventSim.lung || {}).run) === 2) {
+                    dispatch({ type: 'SET_VENT_CONFIG', payload: { airway: null } });
+                    addLogEntry('Ventilator airway: now follows the airway just placed.', 'system');
+                }
                 // Dantrolene in a malignant hyperthermia crisis (CO2 production raised on the ventilator's
                 // lungs): CO2 production returns to normal, so the ETCO2 falls over the next few minutes.
                 if (key === 'Dantrolene' && now.vent && now.vent.lung && Number(now.vent.lung.m) > 100) {
