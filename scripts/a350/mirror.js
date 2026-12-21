@@ -23,6 +23,15 @@ function ventStateNow() {
     mon.agk = AG_KEYS.indexOf(agentKey());   /* which agent: 0 sevoflurane, 1 isoflurane, 2 desflurane */
     const lp = loopParams(); if (lp.c !== null) mon.cdyn = finiteOr(Math.round(lp.c));
   }
+  /* the hardware, for the controller's machine panel (numbers, as the mirror's rules ask): the dial and its agent,
+     the APL valve, the bag, the Y-piece, the O2 switch and flowmeter, O2+, the view, and whether ALARM RESET has
+     anything to acknowledge. Sent in every state, so the panel is right before therapy starts. */
+  mon.vap = finiteOr(V.vap) || 0; mon.agk = AG_KEYS.indexOf(agentKey()); mon.agmax = AGENTS[agentKey()].max;
+  mon.apl = finiteOr(V.apl) || 0; mon.bagon = G.autoBag ? 1 : 0; mon.bagrate = finiteOr(G.bagRate) || 0;
+  mon.ysl = G.ySealed ? 1 : 0; mon.o2sw = V.o2sw === 'add' ? 1 : 0; mon.aux = finiteOr(V.auxO2) || 0;
+  mon.flush = G.flush ? 1 : 0; mon.loops = V.gfx === 'loops' ? 1 : 0;
+  mon.ack = active.has('xmaclow') || active.has('xmaclow2') ? 1 : 0;
+  if (V.power && !V.standby) { const em = xMAC(), im = inspMAC(); mon.xmac = finiteOr(Math.round(em * 100) / 100) || 0; mon.imac = finiteOr(Math.round(im * 100) / 100) || 0; const ek = etco2kPa(); if (Number.isFinite(ek)) mon.etco2 = Math.round(ek * 10) / 10; }
   const lv = JSON.stringify(limKeys.map(k => [k, limLabel(k), V.lim[k], String(valStr('lim', k, V.lim[k])), ALIM[k].unit || ''])).slice(0, 1500);
   return {
     state, mode:mk, label:String(modeLabel()).slice(0, 24), ctl:ctl.slice(0, 300), lim:lim.slice(0, 300), mon,

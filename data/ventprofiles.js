@@ -113,12 +113,18 @@
     var MODES_A350 = [['MAN', 'Man/Spon'], ['APVcmv', 'VC-CMV/AutoFlow'], ['APVsimv', 'VC-SIMV/AutoFlow'], ['SCMV', 'VC-CMV'], ['SIMV', 'VC-SIMV'],
         ['PCV+', 'PC-CMV'], ['PSIMV+', 'PC-SIMV'], ['SPONT', 'CPAP/PSV']];
     // The machines the facilitator can give the candidate.
-    var MODELS = { t1: 'Transport ventilator', c6: 'ICU ventilator', a350: 'Anaesthetic machine' };
+    // The second anaesthetic machine (vent/flow.html, scripts/flow/): an electronic vaporiser set on the
+    // screen, a MAN/AUTO switch and a list of automatic modes. Same engine modes, its own names.
+    var MODES_FLOW = [['MAN', 'Manual'], ['SCMV', 'Volume Control'], ['PCV+', 'Pressure Control'], ['APVcmv', 'PRVC'], ['SPONT', 'Pressure Support'],
+        ['SIMV', 'SIMV (VC) + PS'], ['PSIMV+', 'SIMV (PC) + PS']];
+    var MODELS = { t1: 'Transport ventilator', c6: 'ICU ventilator', a350: 'Anaesthetic machine', flow: 'Anaesthetic machine 2 (touch screen)' };
+    // Both anaesthetic machines share the gas model, the bag and the facilitator's machine panel.
+    function isAnaes(m) { return m === 'a350' || m === 'flow'; }
     // A model key as stored, from anything (unknown means the transport ventilator, as before the ICU ventilator existed).
     function modelOf(m) { return Object.prototype.hasOwnProperty.call(MODELS, m) ? m : 't1'; }
     // The name on the device, for the controller's mirror.
-    var MODEL_SHORT = { t1: 'transport ventilator', c6: 'ICU ventilator', a350: 'anaesthetic machine' };   // in running text: 'on the ...'
-    function modesFor(m) { return m === 'c6' ? MODES_C6 : m === 'a350' ? MODES_A350 : MODES; }
+    var MODEL_SHORT = { t1: 'transport ventilator', c6: 'ICU ventilator', a350: 'anaesthetic machine', flow: 'anaesthetic machine' };   // in running text: 'on the ...'
+    function modesFor(m) { return m === 'c6' ? MODES_C6 : m === 'a350' ? MODES_A350 : m === 'flow' ? MODES_FLOW : MODES; }
 
     // The lung the breath engine uses: the profile, with breathing effort switched off when the
     // facilitator says the patient is not breathing for themselves (sedated and paralysed), the
@@ -162,5 +168,5 @@
 
     window.VENT_PROFILES = { profiles: P, order: ORDER, profileForScenario: profileForScenario, lungFor: lungFor,
         LUNG_ADJ: LUNG_ADJ, LUNG_ORDER: LUNG_ORDER, PROBLEMS: PROBLEMS, PROBLEM_GROUPS: PROBLEM_GROUPS, PROBLEM_SIGNS: PROBLEM_SIGNS, probList: probList, MODES: MODES, MODES_C6: MODES_C6, MODES_A350: MODES_A350, MODELS: MODELS,
-        MODEL_SHORT: MODEL_SHORT, modelOf: modelOf, modesFor: modesFor };
+        MODEL_SHORT: MODEL_SHORT, modelOf: modelOf, modesFor: modesFor, MODES_FLOW: MODES_FLOW, isAnaes: isAnaes };
 })();

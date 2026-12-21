@@ -1,0 +1,74 @@
+/* ===== the second anaesthetic machine (model 'flow'): laid over the first machine's styles by scripts/make-flow.mjs.
+   Where things sit and their colours are the simulator's arrangement, not a drawing of a real machine. ===== */
+#guide{display:none}
+.t1.flow .a-body{background:linear-gradient(180deg,#eef1f4 0,#dde3e8 50%,#c9d1d8 100%)}
+.t1.flow .klbl,.t1.flow #kLight{display:none}
+.t1.flow .k.fk{width:84px;font-size:14px;font-weight:700;line-height:1.1;text-align:center;background:linear-gradient(180deg,#34495e,#22303d)}
+.t1.flow .k.fk.lit{border-color:#5ff07f;box-shadow:0 0 12px rgba(95,240,127,.7),inset 0 0 10px rgba(95,240,127,.3)}
+.t1.flow .k.pw{left:842px !important}
+/* the screen: no menu column; curves, then the gas values, then the ventilation values */
+.t1.flow .mmenu{display:none}
+.t1.flow .smp{left:760px;width:220px}
+.t1.flow .smp .eco{display:none}
+.t1.flow .mmps{left:980px;width:300px}
+.t1.flow .sbpage{width:1280px}
+.t1.flow .sb-press{font-size:22px;letter-spacing:.06em;color:#9fd0ff;margin-bottom:14px}
+.t1.flow .bstat{left:1000px}
+/* the pads along the bottom */
+.t1.flow .tbar{width:1280px}
+.t1.flow .tb-fg{left:6px;top:52px;width:456px;border-left:0;padding-left:0}
+.t1.flow .tb-fg .fvap{position:absolute;left:0;top:-48px;width:230px;height:44px;border:0;border-radius:4px;background:#3c4b59;color:#fff;font-size:16px;font-weight:600}
+.t1.flow .tb-mode{left:468px;top:52px;width:194px;height:132px;display:block}
+.t1.flow .fmode{width:100%;height:100%;border:0;border-radius:6px;background:#0d47a1;box-shadow:inset 0 0 0 2px #5b9bff;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:4px}
+.t1.flow .fmode.man{background:#5d4037;box-shadow:inset 0 0 0 2px #c9a27e}
+.t1.flow .fmode small{font-size:12px;color:#d6e6ff}
+.t1.flow .fmode b{font-size:20px;line-height:1.1;text-align:center}
+.t1.flow .fmode span{font-size:12px;color:#d6e6ff;text-align:center}
+.t1.flow .tb-ctls{left:668px;top:52px;width:606px}
+.t1.flow .tb-tabs{left:668px;right:6px}
+.t1.flow .tb-note{left:668px;right:10px}
+.t1.flow .tmore{min-width:200px}
+.t1.flow .tctl{background:#26323d;box-shadow:inset 0 0 0 2px #51667a}
+.t1.flow .tctl .u{color:#b9c7d4}
+.t1.flow .tctl .lb{font-size:14px}
+.t1.flow .tctl.sel{background:#1e6fd9;color:#fff;box-shadow:inset 0 0 0 3px #9cc4ff}
+.t1.flow .tctl.sel .u,.t1.flow .tctl .rng{color:#e3efff}
+.t1.flow .tctl.avail{background:#dfe7ee;color:#0b1a2a;box-shadow:inset 0 0 0 2px #8da2b6}
+.t1.flow .tctl.avail .u{color:#32475a}
+.t1.flow .tctl.warn{animation:fblink .5s steps(2,start) infinite}
+@keyframes fblink{50%{background:#7fb2ff}}
+.t1.flow .kcur.cur{box-shadow:0 0 0 4px #5b9bff !important}
+.t1.flow .tinfo{max-width:590px}
+/* the − and + shown while a pad is active (a simulator aid for touch screens) */
+.fadj{position:absolute;left:0;right:0;bottom:164px;z-index:7;display:flex;align-items:center;gap:10px;padding:6px 12px;background:#0d2b52;border-top:2px solid #5b9bff;border-bottom:2px solid #5b9bff;color:#fff}
+.fadj[hidden]{display:none}
+.fadj .fa-n{flex:1 1 auto;font-size:15px;color:#d6e6ff}
+.fadj b{min-width:150px;text-align:center;font-size:30px;font-weight:600;font-variant-numeric:tabular-nums}
+.fadj button{height:var(--shit,56px);min-width:var(--shit,56px);border:0;border-radius:8px;font-size:18px;font-weight:700;padding:0 18px;color:#fff;background:#3c4b59;touch-action:manipulation}
+.fadj .fa-b{font-size:34px;line-height:1;padding:0;min-width:calc(var(--shit,56px) * 1.4);background:#1e6fd9}
+.fadj .fa-ok{background:#1f9d49}
+/* windows of this machine */
+.fmodes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+.fmodes .wb{height:var(--shit,56px);font-size:17px}
+.fpads{gap:6px;flex-wrap:wrap}
+.fmenu{flex-wrap:wrap;gap:10px}
+.fmenu .wb{height:64px;min-width:250px;font-size:17px}
+/* the hardware: vaporiser slots (the concentration is set on the screen) and the MAN/AUTO switch */
+.t1.flow .hw-vap .vdial,.t1.flow .hw-vap .hw-row{display:none}
+.t1.flow .vsel{left:0;right:0;top:54px;flex-direction:row;justify-content:center;gap:10px}
+.t1.flow .vsel button{width:104px;height:64px;font-size:18px}
+.t1.flow .vnote{position:absolute;left:0;right:0;top:136px;text-align:center;font-size:15px;font-weight:600;color:#2b3238}
+.t1.flow .hw-apl .hw-row{justify-content:flex-start;padding-left:12px;gap:8px}
+.t1.flow .hw-apl .hw-h{text-align:left;padding-left:14px}
+.t1.flow .hw-apl b{min-width:64px}
+.manauto{position:absolute;right:10px;top:14px;width:112px;height:72px;border-radius:10px;border:2px solid #4a545d;background:#2a2e33;display:flex;flex-direction:column;padding:4px;gap:4px;cursor:pointer}
+.manauto span{flex:1;display:flex;align-items:center;justify-content:center;border-radius:6px;font-size:15px;font-weight:800;color:#8b96a0;letter-spacing:.05em}
+.manauto span.on{background:#f5f6f7;color:#111;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.manauto.auto span.on{background:#1e6fd9;color:#fff}
+.t1.flow .tctl[data-key="carrier"] .v{font-size:23px;top:44px}
+.t1.flow.portrait .manauto{width:98px;right:6px}
+.t1.flow.portrait .hw-apl .hw-row{padding-left:6px;gap:6px}
+.t1.flow.portrait .hw-apl b{min-width:54px}
+.t1.flow .tb-fg .fvap:after{content:"";position:absolute;left:0;right:0;bottom:0;height:max(100%,min(var(--shit,44px),84px))}
+.t1.flow .ab-on{position:relative}
+.t1.flow .ab-on:after{content:"";position:absolute;left:0;right:0;top:50%;height:max(100%,var(--hit,44px));transform:translateY(-50%)}

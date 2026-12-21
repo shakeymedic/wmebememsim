@@ -486,3 +486,84 @@ test('Econometer and low-flow wizard: surplus at a high flow, efficient at a low
   await expect(dev.locator('#lfwState')).toHaveText('Refill bag');
   expect(devErrors).toEqual([]);
 });
+
+test('the facilitator controls the machine from the controller: start, mode, fresh gas, vaporiser and agent, APL valve, bag, Y-piece, view, with 44 px targets', async ({ page, context }) => {
+  const errors = trackErrors(page);
+  const { dev, devErrors } = await startOnA350(page, context, 'an-arrest');
+  await expandSection(page, 'vent');
+  const panel = page.getByTestId('vent-remote');
+  await expect(panel).toContainText('Control this machine');
+  const W = (fn) => dev.evaluate(fn);
+  // power and start: the panel is open without a click
+  await panel.getByRole('button', { name: 'Switch on' }).click();
+  await expect.poll(() => W(() => window.__vent.ventStateNow().state), { timeout: 10000 }).toBe('standby');
+  await panel.getByRole('button', { name: 'Start therapy' }).click();
+  await expect.poll(() => W(() => window.__vent.ventStateNow().state)).toBe('ventilating');
+  // mode: one press of a big button
+  await panel.getByRole('group', { name: 'Machine mode' }).getByRole('button', { name: 'PC-CMV', exact: true }).click();
+  await expect.poll(() => W(() => window.__vent.V.mode)).toBe('PCV+');
+  await expect(panel.getByRole('group', { name: 'Machine mode' }).getByRole('button', { name: 'PC-CMV', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  // fresh gas: a quick setting, a quick value, a typed value, the carrier gas, and O2+
+  await panel.getByRole('button', { name: '100% O2 at 10 L/min' }).click();
+  await expect.poll(() => W(() => [window.__vent.V.set.o2, window.__vent.V.set.fgf])).toEqual([100, 10]);
+  await panel.getByRole('group', { name: 'Fresh gas flow quick values' }).getByRole('button', { name: '2', exact: true }).click();
+  await expect.poll(() => W(() => window.__vent.V.set.fgf)).toBe(2);
+  await panel.getByLabel('Fresh gas O2 value').fill('45');
+  await panel.getByLabel('Fresh gas O2 value').press('Enter');
+  await expect.poll(() => W(() => window.__vent.V.set.o2)).toBe(45);
+  await panel.getByRole('button', { name: 'Carrier: N2O' }).click();
+  await expect.poll(() => W(() => window.__vent.V.set.carrier)).toBe(1);
+  await panel.getByRole('button', { name: 'O2+ for 5 s' }).click();
+  await expect.poll(() => W(() => window.__vent.G.flush)).toBe(true);
+  await panel.getByRole('button', { name: 'Stop O2+' }).click();
+  await expect.poll(() => W(() => window.__vent.G.flush)).toBe(false);
+  // the vaporiser: a quick value, a step, and another agent (the dial goes to 0 first)
+  await panel.getByRole('group', { name: 'Sevoflurane dial quick values' }).getByRole('button', { name: '2', exact: true }).click();
+  await expect.poll(() => W(() => window.__vent.V.vap)).toBe(2);
+  await panel.getByRole('button', { name: 'Sevoflurane dial up' }).click();
+  await expect.poll(() => W(() => window.__vent.V.vap)).toBe(2.5);
+  await expect.poll(() => logHas(page, /^Ventilator \(facilitator\): Vaporiser: sevoflurane 2\.5%/)).toBe(true);
+  await panel.getByRole('group', { name: 'Agent' }).getByRole('button', { name: 'Desflurane' }).click();
+  await expect.poll(() => W(() => [window.__vent.V.agent, window.__vent.V.vap])).toEqual(['des', 0]);
+  await panel.getByRole('group', { name: 'Desflurane dial quick values' }).getByRole('button', { name: '6', exact: true }).click();
+  await expect.poll(() => W(() => window.__vent.V.vap)).toBe(6);
+  // APL valve, the bag (Man/Spon only), the Y-piece and the view
+  await panel.getByRole('group', { name: 'APL valve quick values' }).getByRole('button', { name: '30' }).click();
+  await expect.poll(() => W(() => window.__vent.V.apl)).toBe(30);
+  await panel.getByRole('button', { name: 'APL valve down' }).click();
+  await expect.poll(() => W(() => window.__vent.V.apl)).toBe(25);
+  await expect(panel.getByRole('button', { name: 'Squeeze the bag for them' })).toBeDisabled();
+  await panel.getByRole('group', { name: 'Machine mode' }).getByRole('button', { name: 'Man/Spon' }).click();
+  await expect.poll(() => W(() => window.__vent.V.mode)).toBe('MAN');
+  await panel.getByRole('button', { name: 'Squeeze the bag for them' }).click();
+  await expect.poll(() => W(() => window.__vent.G.autoBag)).toBe(true);
+  await panel.getByRole('button', { name: 'Bag squeezes up' }).click();
+  await expect.poll(() => W(() => window.__vent.G.bagRate)).toBe(14);
+  await panel.getByRole('button', { name: 'Stop squeezing the bag' }).click();
+  await expect.poll(() => W(() => window.__vent.G.autoBag)).toBe(false);
+  await panel.getByRole('button', { name: 'Y-piece sealed on the plug' }).click();
+  await expect.poll(() => W(() => window.__vent.G.ySealed)).toBe(true);
+  await panel.getByRole('button', { name: 'Y-piece on the patient' }).click();
+  await expect.poll(() => W(() => window.__vent.G.ySealed)).toBe(false);
+  await panel.getByRole('button', { name: 'Show loops' }).click();
+  await expect.poll(() => W(() => window.__vent.V.gfx)).toBe('loops');
+  await expect(dev.locator('#cvL')).toBeVisible();
+  // every button and field of the panel is at least 44 px high
+  const small = await panel.evaluate(el => [...el.querySelectorAll('button, input')].filter(b => b.getBoundingClientRect().height > 0 && b.getBoundingClientRect().height < 43.5).map(b => b.getAttribute('aria-label') || b.textContent));
+  expect(small).toEqual([]);
+  // Large controls: the same panel across the whole screen, closed with Close
+  await panel.getByRole('button', { name: 'Large controls' }).click();
+  const large = page.getByTestId('mc-large');
+  await expect(large).toBeVisible();
+  await large.getByRole('button', { name: 'Standby' }).click();
+  await expect.poll(() => W(() => window.__vent.ventStateNow().state)).toBe('standby');
+  await large.getByRole('button', { name: 'Close' }).click();
+  await expect(large).toBeHidden();
+  // a fresh machine needs a second press
+  await panel.getByRole('button', { name: 'Fresh machine (off, start values)' }).click();
+  expect(await W(() => window.__vent.V.power)).toBe(true);
+  await panel.getByRole('button', { name: 'Press again to reset the machine' }).click();
+  await expect.poll(() => W(() => window.__vent.V.power)).toBe(false);
+  expect(errors).toEqual([]);
+  expect(devErrors).toEqual([]);
+});

@@ -26,7 +26,8 @@
         const DEV_TEXT = {
             t1: 'Ventilator Sim: transport ventilator skills',
             c6: 'ICU ventilator skills',
-            a350: 'Anaesthetic machine skills'
+            a350: 'Anaesthetic machine skills',
+            flow: 'Anaesthetic machine 2 skills'
         };
 
         const groups = [];
@@ -44,6 +45,7 @@
                 <div className="bg-cyan-950/30 border border-cyan-700/50 rounded p-3 text-sm text-slate-300">
                     <p className="font-bold text-cyan-300 mb-1 flex items-center gap-2"><Lucide icon="wind" className="w-4 h-4"/> {DEV_TEXT[device]}</p>
                     {device === 'a350' && <p className="text-xs text-slate-400 mb-1">A recreation of an anaesthetic machine: the machine check, the breathing system with the bag and APL valve, fresh gas and a sevoflurane vaporiser, and its ventilator (Man/Spon, volume, pressure and pressure support modes). Built from the manufacturer's published instructions for use and product information, but the screen layout, colours and some wording, alarm delays and the gas model are the simulator's approximations. For training only; it is not the manufacturer's software.</p>}
+                    {device === 'flow' && <p className="text-xs text-slate-400 mb-1">A second anaesthetic machine, of the touch-screen type: the agent is set on the screen (an electronic vaporiser), a MAN/AUTO switch changes between the bag and the ventilator, the automatic mode is chosen from a list, and Start case and End case are keys beside the screen. It shares the gas, uptake and breathing model of the first machine. Everything on it works by touch.</p>}
                     {device === 'c6' && <p className="text-xs text-slate-400 mb-1">A recreation of an intensive care ventilator: a widescreen touch display with the controls along the bottom, volume- and pressure-controlled modes, ASV and NIV. For training only; it is not a manufacturer software.</p>}
                     {device !== 't1' && <p className="text-xs text-slate-400 mb-1">The <b>Anaesthetic emergencies</b> follow the Association of Anaesthetists' Quick Reference Handbook (QRH, June 2023 edition): the guideline number is in each name. The scenario text, patients and effect sizes are the simulator's and should be checked by the facilitator.</p>}
                     <p className="text-xs text-slate-400">The candidate uses the {devName} on the room monitor tablet (it opens there; they can flip to the obs and back) or on its own tablet (<b>Screens</b> → <b>Join by QR code</b> → Ventilator). You run it from the controller's <b>Ventilator</b> section: problems, lungs, and full remote control of the device. The ventilator drives SpO2, CO2 and the breathing rate.</p>
@@ -98,7 +100,7 @@
                     </div>
                 )}
                 <button type="button" onClick={() => onStart({ scenario: choice, mode, device })}
-                        className="w-full py-4 text-lg font-bold rounded bg-sky-600 hover:bg-sky-500 text-white shadow-lg shadow-sky-900/20">{device === 'a350' ? 'Start anaesthetic machine scenario' : device === 'c6' ? 'Start ICU ventilator scenario' : 'Start Ventilator Sim'}</button>
+                        className="w-full py-4 text-lg font-bold rounded bg-sky-600 hover:bg-sky-500 text-white shadow-lg shadow-sky-900/20">{device === 'a350' || device === 'flow' ? 'Start anaesthetic machine scenario' : device === 'c6' ? 'Start ICU ventilator scenario' : 'Start Ventilator Sim'}</button>
             </div>
         );
     };
