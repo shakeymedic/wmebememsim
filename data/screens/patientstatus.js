@@ -701,13 +701,13 @@
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 py-1">
                     <span className={`flex-none w-2.5 h-2.5 rounded-full ${a.tone === 'red' ? 'bg-red-500 animate-pulse' : a.tone === 'amber' ? 'bg-amber-400' : a.tone === 'cyan' ? 'bg-cyan-400' : 'bg-emerald-400'}`} aria-hidden="true" />
                     {/* On a phone the headline has the row to itself and the buttons wrap under it. */}
-                    <div className="min-w-0 flex-1 max-md:basis-[calc(100%-1.5rem)]">
+                    <div className="min-w-0 flex-1 max-lg:basis-[calc(100%-1.5rem)]">
                         <span className="text-[9px] uppercase tracking-widest font-bold text-slate-400 mr-2">Patient now</span>
                         <span data-testid="patient-headline" className="text-sm md:text-base font-bold">{a.headline}</span>
                     </div>
                     {/* The "Screens show: Monitor | Defib | Ventilator" switch (data/screens/screenspanel.js). On a
                         phone it takes its own full-width row under the headline, so the headline is not squeezed. */}
-                    {extra && <div className="min-w-0 max-md:order-last max-md:w-full">{extra}</div>}
+                    {extra && <div className="min-w-0 max-lg:order-last max-lg:w-full">{extra}</div>}
                     {withScenario && collapsed && (
                         <button type="button" onClick={() => setShowFull(true)} data-testid="open-full-scenario-compact" className="flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border border-sky-500 text-sky-200 hover:bg-sky-900/40">
                             Full scenario

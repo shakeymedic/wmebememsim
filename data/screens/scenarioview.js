@@ -49,6 +49,24 @@
     );
     const Bullets = ({ items }) => <ul className="list-disc pl-4 text-sm text-slate-200 space-y-0.5">{items.map((l, i) => <li key={i}>{String(l)}</li>)}</ul>;
 
+    // The fuller story a built-in scenario's notes carry (data/notes/*.js): story, what the patient says,
+    // examination findings and how it runs.
+    const simDetails = (s) => {
+        const N = (s && s.id && window.PATIENT_NOTES && window.PATIENT_NOTES[s.id]) || null;
+        if (!N || !(N.story || N.says || N.exam || N.timeline)) return null;
+        const f = (t) => (window.PatientNotes && window.PatientNotes.fillText) ? window.PatientNotes.fillText(t, s) : String(t);
+        return (
+            <Block title="Sim details" tone="border-sky-600/40 bg-sky-900/20">
+                <div data-testid="sim-details" className="space-y-2">
+                    {N.story && <p className="text-slate-200 leading-relaxed">{f(N.story)}</p>}
+                    {list(N.says).length > 0 && <div><b className="text-slate-400 text-xs uppercase">If asked</b><Bullets items={list(N.says).map(f)} /></div>}
+                    {list(N.exam).length > 0 && <div><b className="text-slate-400 text-xs uppercase">Examination</b><Bullets items={list(N.exam).map(f)} /></div>}
+                    {list(N.timeline).length > 0 && <div><b className="text-slate-400 text-xs uppercase">How it runs</b><Bullets items={list(N.timeline).map(f)} /></div>}
+                </div>
+            </Block>
+        );
+    };
+
     const FullScenarioModal = ({ scenario, onClose }) => {
         const { Modal, Button, Lucide, HumanFactorBadge } = window;
         const s = scenario || {};
@@ -94,6 +112,7 @@
                             {s.hf && s.hf.id !== 'hf0' && s.hf.description && <Block title="Human factors" tone="border-fuchsia-600/40 bg-fuchsia-900/20"><p className="text-slate-200">{s.hf.description}</p></Block>}
                         </div>
                         <div className="space-y-3">
+                            {simDetails(s)}
                             {brief.progression && <Block title="Clinical progression" tone="border-amber-600/40 bg-amber-900/20"><p className="text-slate-200 leading-relaxed">{brief.progression}</p></Block>}
                             {list(brief.interventions).length > 0 && <Block title="Key interventions" tone="border-emerald-600/40 bg-emerald-900/20"><Bullets items={list(brief.interventions)} /></Block>}
                             {list(s.recommendedActions).length > 0 && <Block title="Recommended actions"><p className="text-slate-200">{list(s.recommendedActions).map(actionLabel).join(', ')}</p></Block>}

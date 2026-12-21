@@ -542,8 +542,20 @@
     const scenarioReducer = (state, action) => {
         switch (action.type) {
             case 'CLEAR_SESSION': return { ...initialScenarioState };
-            case 'LOAD_SCENARIO': return { ...initialScenarioState, scenario: action.payload };
-            case 'RESTORE_SESSION': return { scenario: window.rehydrateScenario(action.payload.scenario), investigationsRevealed: action.payload.investigationsRevealed || {}, loadingInvestigations: action.payload.loadingInvestigations || {} };
+            case 'LOAD_SCENARIO': {
+                // The patient notes count their times back from notesAt (data/notes.js); a scenario made
+                // some other way (Builder, a resumed copy) gets it now so every screen shows the same times.
+                const sc = action.payload;
+                const stamped = (sc && typeof sc === 'object' && !Number.isFinite(Number(sc.notesAt))) ? { ...sc, notesAt: Date.now() } : sc;
+                return { ...initialScenarioState, scenario: stamped };
+            }
+            case 'RESTORE_SESSION': {
+                // A session saved before the patient notes existed has no notesAt: stamp one so the
+                // notes (numbers and times) stay the same from minute to minute.
+                const rs = window.rehydrateScenario(action.payload.scenario);
+                const rsStamped = (rs && typeof rs === 'object' && !Number.isFinite(Number(rs.notesAt))) ? { ...rs, notesAt: Date.now() } : rs;
+                return { scenario: rsStamped, investigationsRevealed: action.payload.investigationsRevealed || {}, loadingInvestigations: action.payload.loadingInvestigations || {} };
+            }
             case 'SYNC_FROM_MASTER': 
                 const syncedScenario = { 
                     ...state.scenario, 
@@ -555,7 +567,7 @@
                 // A result the controller no longer has (the database drops nulls) must not linger
                 // here from an earlier sync: e.g. an X-ray the facilitator chose and then undid.
                 if (action.payload.investigations && typeof action.payload.investigations === 'object') {
-                    ['vbg', 'ecg', 'chestXray', 'urine', 'ct', 'pocus'].forEach(k => {
+                    ['vbg', 'ecg', 'chestXray', 'urine', 'ct', 'pocus', 'notesLink'].forEach(k => {
                         if (action.payload.investigations[k] === undefined) syncedScenario[k] = null;
                     });
                 }
@@ -1115,6 +1127,19 @@
                 const dStopped = (state.activeDrugs || []).map(d => (dkeys.indexOf(d.key) !== -1 && d.sustained && d.stopTime < 0) ? { ...d, stopTime: state.time } : d);
                 return { ...state, activeInterventions: next, activeDurations: dDurations, activeDrugs: dStopped,
                          etco2Enabled: wantsEtco2Off ? false : state.etco2Enabled };
+            }
+            case 'UNDO_ACTIVE_DRUG': {
+                // Undo of a mis-tapped dose: take away the newest entry for that key given since the tap.
+                const u = action.payload || {};
+                let list = (state.activeDrugs || []).slice();
+                let changed = false;
+                // The dose itself and any rebound or fluid-overload entry it queued.
+                [u.key, u.key + 'Rebound', u.key + 'Overload'].forEach(k => {
+                    for (let i = list.length - 1; i >= 0; i--) {
+                        if (list[i] && list[i].key === k && !(Number(list[i].startTime) < Number(u.since))) { list.splice(i, 1); changed = true; break; }
+                    }
+                });
+                return changed ? { ...state, activeDrugs: list } : state;
             }
             case 'DECREMENT_INTERVENTION': const decKey = action.payload; const decCounts = { ...state.interventionCounts }; if (decCounts[decKey] > 0) decCounts[decKey]--; return { ...state, interventionCounts: decCounts };
             case 'SET_PARALYSIS': {

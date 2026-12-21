@@ -57,7 +57,7 @@
                 getScenarioPreviewText, formatProfileTemplate, validateBuilderField, BUILDER_LIMITS, HumanFactorBadge } = window;
         
         const [mode, setMode] = useState(initialMode || null);
-        const [category, setCategory] = useState('Medical');
+        const [category, setCategory] = useState('Any');
         const [age, setAge] = useState('Any');
         const [acuity, setAcuity] = useState('Any'); 
         const [hf, setHf] = useState('hf0');
@@ -594,6 +594,7 @@
             { id: 'ObsGyn', label: 'Obs & Gynae', icon: 'baby', filter: s => s.category === 'Obstetrics & Gynae' },
             { id: 'Elderly', label: 'Geriatrics', icon: 'user', filter: s => s.ageRange === 'Elderly' },
             { id: 'Psychiatric', label: 'Psychiatric', icon: 'brain', filter: s => s.category === 'Psychiatric' },
+            { id: 'Ward', label: 'Ward patients', icon: 'bed', filter: s => s.category === 'Ward' },
             // The restricted category. `restricted: true` means it does NOT filter
             // ALL_SCENARIOS at all — its contents come from Firebase at runtime, or it shows locked.
             { id: 'Restricted', label: 'Course scenarios (ALS, ETC, CABC)', icon: restrictedUnlocked ? 'unlock' : 'lock', restricted: true, filter: () => false },
@@ -751,7 +752,7 @@
                     {mode === 'random' && (
                         <div className="space-y-4 animate-fadeIn">
                             <div className="grid grid-cols-2 gap-4">
-                                <div><label className="text-xs font-bold text-slate-400">Category</label><select aria-label="Category" value={category} onChange={e=>setCategory(e.target.value)} className="w-full bg-slate-700 rounded p-2 text-sm text-white border border-slate-600"><option value="Any">Any</option><option value="Medical">Medical</option><option value="Trauma">Trauma</option><option value="Obstetrics & Gynae">Obs & Gynae</option><option value="Cardiac Arrest">Cardiac Arrest</option><option value="Toxicology">Toxicology</option><option value="Psychiatric">Psychiatric</option></select></div>
+                                <div><label className="text-xs font-bold text-slate-400">Category</label><select aria-label="Category" value={category} onChange={e=>setCategory(e.target.value)} className="w-full bg-slate-700 rounded p-2 text-sm text-white border border-slate-600"><option value="Any">Any</option><option value="Medical">Medical</option><option value="Trauma">Trauma</option><option value="Obstetrics & Gynae">Obs & Gynae</option><option value="Cardiac Arrest">Cardiac Arrest</option><option value="Toxicology">Toxicology</option><option value="Psychiatric">Psychiatric</option><option value="Ward">Ward patients</option></select></div>
                                 <div><label className="text-xs font-bold text-slate-400">Age</label><select aria-label="Age" value={age} onChange={e=>setAge(e.target.value)} className="w-full bg-slate-700 rounded p-2 text-sm text-white border border-slate-600"><option value="Any">Any</option><option value="Adult">Adult</option><option value="Paediatric">Paediatric</option><option value="Elderly">Elderly</option></select></div>
                                 <div><label className="text-xs font-bold text-slate-400">Acuity</label><select aria-label="Acuity" value={acuity} onChange={e=>setAcuity(e.target.value)} className="w-full bg-slate-700 rounded p-2 text-sm text-white border border-slate-600"><option value="Any">Any</option><option value="Majors">Majors</option><option value="Resus">Resus</option></select></div>
                                 <div><label className="text-xs font-bold text-slate-400">Human Factors</label><select aria-label="Human Factors" value={hf} onChange={e=>setHf(e.target.value)} className="w-full bg-slate-700 rounded p-2 text-sm text-white border border-slate-600">{HUMAN_FACTOR_CHALLENGES.map(h=><option key={h.id} value={h.id}>{h.type}</option>)}</select></div>
@@ -885,7 +886,7 @@
                                 <div><label className="text-[10px] text-slate-400 uppercase">Patient Name</label><input aria-label="Patient Name" type="text" placeholder="Auto-generate if blank" value={buildName} onChange={e=>setBuildName(e.target.value)} className="w-full bg-slate-900 border border-slate-600 rounded p-2 text-white placeholder-slate-400"/></div>
                                 <div><label className="text-[10px] text-slate-400 uppercase">Age</label><input aria-label="Age" type="number" min={BUILDER_LIMITS.age.min} max={BUILDER_LIMITS.age.max} placeholder="Age" value={buildAge} onChange={e=>setBuildAge(e.target.value)} className={fieldClass(builderErrors.age)}/><FieldError msg={builderErrors.age}/></div>
                                 <div><label className="text-[10px] text-slate-400 uppercase">Sex</label><select aria-label="Sex" value={buildSex} onChange={e=>setBuildSex(e.target.value)} className="w-full bg-slate-900 border border-slate-600 rounded p-2 text-white"><option>Male</option><option>Female</option></select></div>
-                                <div><label className="text-[10px] text-slate-400 uppercase">Category</label><select aria-label="Category" value={buildCat} onChange={e=>setBuildCat(e.target.value)} className="w-full bg-slate-900 border border-slate-600 rounded p-2 text-white"><option>Medical</option><option>Trauma</option><option>Cardiac Arrest</option><option>Toxicology</option><option>Obstetrics &amp; Gynae</option><option>Psychiatric</option><option>Paediatric</option></select></div>
+                                <div><label className="text-[10px] text-slate-400 uppercase">Category</label><select aria-label="Category" value={buildCat} onChange={e=>setBuildCat(e.target.value)} className="w-full bg-slate-900 border border-slate-600 rounded p-2 text-white"><option>Medical</option><option>Trauma</option><option>Cardiac Arrest</option><option>Toxicology</option><option>Obstetrics &amp; Gynae</option><option>Psychiatric</option><option>Ward</option><option>Paediatric</option></select></div>
                             </div>
                             <div>
                                 <textarea placeholder="Description" value={buildDesc} onChange={e=>{ setDescDirty(true); setBuildDesc(e.target.value); }} className={`w-full bg-slate-900 border rounded p-2 text-white h-20 placeholder-slate-400 ${descStale ? 'border-amber-500' : 'border-slate-600'}`}/>
@@ -1062,7 +1063,20 @@
                             <div className="flex gap-2 mt-2"><span className="bg-slate-700 text-sky-300 text-xs px-2 py-1 rounded border border-slate-600">{scenario.category}</span><span className="bg-slate-700 text-emerald-300 text-xs px-2 py-1 rounded border border-slate-600">{scenario.ageRange}</span><span className="bg-slate-700 text-amber-300 text-xs px-2 py-1 rounded border border-slate-600">{scenario.acuity}</span><HumanFactorBadge hf={scenario.hf} /></div>
                             {scenario.hf && scenario.hf.id !== 'hf0' && <p className="text-xs text-fuchsia-300/80 mt-2 max-w-md">{scenario.hf.description}</p>}
                         </div>
-                        <div className="text-right"><div className="text-[10px] text-slate-400 uppercase font-bold">Initial GCS</div><div className="text-4xl font-mono font-bold text-white">{scenario.vitals ? scenario.vitals.gcs : '-'}</div></div>
+                        {/* The starting obs, so the facilitator sees them before the controller opens. */}
+                        <div className="text-right" data-testid="brief-start-obs">
+                            <div className="text-[10px] text-slate-400 uppercase font-bold">Starting obs</div>
+                            {scenario.vitals ? (
+                                <div className="grid grid-cols-3 gap-x-3 gap-y-0.5 font-mono text-sm text-white mt-1">
+                                    <span><span className="text-slate-400 text-[10px]">HR </span>{scenario.vitals.hr}</span>
+                                    <span><span className="text-slate-400 text-[10px]">BP </span>{scenario.vitals.bpSys}/{scenario.vitals.bpDia}</span>
+                                    <span><span className="text-slate-400 text-[10px]">SpO2 </span>{scenario.vitals.spO2}</span>
+                                    <span><span className="text-slate-400 text-[10px]">RR </span>{scenario.vitals.rr}</span>
+                                    <span><span className="text-slate-400 text-[10px]">T </span>{Number.isFinite(scenario.vitals.temp) ? scenario.vitals.temp.toFixed(1) : '-'}</span>
+                                    <span><span className="text-slate-400 text-[10px]">GCS </span>{scenario.vitals.gcs}</span>
+                                </div>
+                            ) : <div className="text-4xl font-mono font-bold text-white">-</div>}
+                        </div>
                     </div>
                     {scenario.ageRange === 'Paediatric' && scenario.wetflag && (
                         <div className="mx-6 mt-4 p-4 bg-purple-900/20 border border-purple-500/50 rounded-lg">

@@ -32,9 +32,8 @@ test('sections: closed ones show a summary, open on click, and are remembered on
   await expect(monitoring).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByRole('button', { name: /ECG electrodes/i })).toBeVisible();
 
-  // Open by default: Rhythm & resus; closed by default: Patient condition (Trend buttons still usable)
+  // Open by default: Rhythm & resus. Patient condition is a row of large Worse / Auto / Better buttons, not a section.
   await expect(header(page, 'Rhythm & resus')).toHaveAttribute('aria-expanded', 'true');
-  await expect(header(page, 'Patient condition')).toHaveAttribute('aria-expanded', 'false');
   await page.locator('[data-section="condition"]').getByRole('button', { name: 'Worse' }).click();
   await expect.poll(() => page.evaluate(() => window.__simEngine.state.log.some(l => /Patient Deteriorating \(Trend\)/.test(l.msg)))).toBe(true);
 
@@ -43,7 +42,6 @@ test('sections: closed ones show a summary, open on click, and are remembered on
   await openController(second);
   await startScenario(second, 'Adult Medical', 'SVT (Adult)');
   await expect(header(second, 'Monitoring & access')).toHaveAttribute('aria-expanded', 'true');
-  await expect(header(second, 'Patient condition')).toHaveAttribute('aria-expanded', 'false');
   expect(errors).toEqual([]);
 });
 
