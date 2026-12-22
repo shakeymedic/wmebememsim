@@ -51,7 +51,7 @@ window.INTERVENTIONS = {
     // RSI is deliberately performable with ANY induction agent or none at all — the expectations
     // below are advisory only. No SpO2 jump: oxygenation during the apnoeic period is modelled in
     // engine.js (pre-oxygenation reservoir vs. apnoeic desaturation) rather than asserted here.
-    'RSI': { label: 'RSI / Intubation', route: 'IV + oral ETT', effect: { RR: 'vent', BP: -20, gcs: 'sedated' }, category: 'Airway', log: 'Rapid Sequence Induction performed. Patient intubated.', type: 'continuous', duration: 120,
+    'RSI': { label: 'RSI / Intubation', route: 'IV + oral ETT', effect: { RR: 'vent', BP: -8, gcs: 'sedated' }, category: 'Airway', log: 'Rapid Sequence Induction performed. Patient intubated.', type: 'continuous', duration: 120,
         pk: { onset: 30, peak: 120, offset: 300 },
         expects: ['IV Access'],
         expectsAny: [
@@ -78,7 +78,7 @@ window.INTERVENTIONS = {
     'Oxygen': { label: 'High Flow O2', route: 'face mask', effect: { SpO2: 10 }, category: 'Breathing', log: 'High flow oxygen applied.', type: 'continuous', duration: 5, pk: { onset: 5, peak: 60, offset: 90 } },
     'Bagging': { label: 'Bag-Valve-Mask', route: 'BVM', effect: { SpO2: 25, RR: 'vent' }, category: 'Breathing', log: 'Manual ventilation (BVM) started.', type: 'continuous', duration: 5, pk: { onset: 5, peak: 45, offset: 45 } },
     // Nebulised beta-agonist: onset 5-15 min, peak 30-60 min, tachycardia and tremor, then wears off.
-    'Nebs': { label: 'Nebs (Salb/Iprat)', route: 'NEB', effect: { HR: 12, RR: -3, SpO2: 3, K: -0.4 }, category: 'Breathing', log: 'Nebulisers (Salbutamol/Ipratropium) administered.', type: 'bolus', duration: 300, pk: { onset: 120, peak: 900, offset: 5400, maxDoses: 6 }, ceiling: { vital: 'hr', value: 150 } },
+    'Nebs': { label: 'Nebs (Salb/Iprat)', route: 'NEB', effect: { HR: 12, RR: -3, SpO2: 3, K: -0.2 }, category: 'Breathing', log: 'Nebulisers (Salbutamol/Ipratropium) administered.', type: 'bolus', duration: 300, pk: { onset: 120, peak: 900, offset: 5400, maxDoses: 6 }, ceiling: { vital: 'hr', value: 150 } },
     'NebAdrenaline': { label: 'Neb Adrenaline', route: 'NEB', effect: { HR: 10, RR: -5, SpO2: 5 }, category: 'Breathing', log: 'Nebulised Adrenaline running.', type: 'bolus', duration: 300, pk: { onset: 120, peak: 600, offset: 7200, maxDoses: 3 } },
     'CPAP': { label: 'CPAP', route: 'mask', effect: { SpO2: 10, RR: -5, BP: -5 }, category: 'Breathing', log: 'CPAP initiated.', type: 'continuous', duration: 60, pk: { onset: 10, peak: 90, offset: 120 } },
     'NIV': { label: 'NIV (BiPAP)', route: 'mask', effect: { SpO2: 12, RR: -5, BP: -5 }, category: 'Breathing', log: 'NIV (BiPAP) initiated.', type: 'continuous', duration: 60, pk: { onset: 10, peak: 90, offset: 120 } },
@@ -138,7 +138,7 @@ window.INTERVENTIONS = {
     'Sugammadex': { label: 'Sugammadex', route: 'IV', effect: { reverseParalysis: true }, category: 'Drugs', log: 'IV Sugammadex administered (16 mg/kg). Rocuronium blockade reversed — spontaneous ventilation returning.', type: 'bolus', duration: 10, expects: ['IV Access'], pk: { onset: 60, peak: 180, offset: 0, maxDoses: 2 }, reversalOver: { onset: 60, full: 180 } },
     'Lorazepam': { label: 'Lorazepam', route: 'IV', effect: { gcs: -3, RR: -3 }, category: 'Drugs', log: 'IV Lorazepam administered.', type: 'bolus', duration: 10, pk: { onset: 120, peak: 600, offset: 14400, maxDoses: 3 }, expects: ['IV Access'] },
     // Naloxone MUST wear off: re-narcotisation at 30-60 min is the entire teaching point.
-    'Naloxone': { label: 'Naloxone', route: 'IV', effect: { RR: 10, gcs: 8 }, category: 'Drugs', log: 'IV Naloxone administered. Duration 30-60 min — SHORTER than most opioids, watch for re-narcotisation.', type: 'bolus', duration: 5, pk: { onset: 60, peak: 300, offset: 2400, maxDoses: 4 }, expects: ['IV Access'] },
+    'Naloxone': { label: 'Naloxone', route: 'IV', effect: { RR: 6, gcs: 4 }, category: 'Drugs', log: 'IV Naloxone administered. Duration 30-60 min — SHORTER than most opioids, watch for re-narcotisation.', type: 'bolus', duration: 5, pk: { onset: 60, peak: 300, offset: 2400, maxDoses: 3 }, expects: ['IV Access'] },
     // Antibiotics: correctly NO acute obs change. No effect, no pk.
     'Antibiotics': { label: 'IV Antibiotics (per local guideline)', route: 'IV', effect: {}, category: 'Drugs', log: 'IV antibiotics administered (choice per local guideline).', type: 'bolus', duration: 30, expects: ['IV Access'] },
     'Ceftriaxone': { label: 'Ceftriaxone', route: 'IV', effect: {}, category: 'Drugs', log: 'IV Ceftriaxone administered.', type: 'bolus', duration: 30, expects: ['IV Access'] },
@@ -152,7 +152,7 @@ window.INTERVENTIONS = {
     'CalciumChloride': { label: 'Calcium Chloride', route: 'IV', effect: { BP: 8, HR: 5 }, category: 'Drugs', log: 'IV Calcium Chloride administered.', type: 'bolus', duration: 30, pk: { onset: 45, peak: 150, offset: 3600, maxDoses: 4 }, expects: ['IV Access'] },
     // BM is a real vital now. Insulin/dextrose is given for hyperkalaemia: the dextrose load nudges
     // the glucose up over 10-15 min. (Serum K+ is not modelled in the obs panel — see the log note.)
-    'InsulinDextrose': { label: 'Insulin/Dextrose', route: 'IV', effect: { BM: 2, K: -1.2 }, category: 'Drugs', log: 'Insulin/Dextrose bolus started (Hyperkalaemia). K+ shifts intracellularly over 15-30 min.', type: 'bolus', duration: 60, pk: { onset: 60, peak: 600, offset: 3600, maxDoses: 3 }, expects: ['IV Access'], rebound: { delay: 2400, effect: { BM: -3.5 }, pk: { onset: 0, peak: 1800, offset: 7200, maxDoses: 3 }, log: 'Insulin/dextrose given — recheck the glucose at 30-60 min: late hypoglycaemia is expected.' } },
+    'InsulinDextrose': { label: 'Insulin/Dextrose', route: 'IV', effect: { BM: 2, K: -0.8 }, category: 'Drugs', log: 'Insulin/Dextrose (10 units soluble insulin in 25 g glucose) started for hyperkalaemia. K+ starts to fall at about 15 min, lowest at 30-60 min, lasting about 4 hours.', type: 'bolus', duration: 60, pk: { onset: 900, peak: 2700, offset: 14400, maxDoses: 2 }, expects: ['IV Access'], rebound: { delay: 2400, effect: { BM: -3.5 }, pk: { onset: 0, peak: 1800, offset: 7200, maxDoses: 3 }, log: 'Insulin/dextrose given — recheck the glucose at 30-60 min: late hypoglycaemia is expected.' } },
     'Dextrose': { label: 'Glucose 10%', route: 'IV', effect: { BM: 5, K: -0.2 }, category: 'Drugs', log: 'IV Glucose/Dextrose administered.', type: 'bolus', duration: 60, pk: { onset: 30, peak: 120, offset: 1800, maxDoses: 4 }, expects: ['IV Access'] },
     'InsulinInfusion': { label: 'Insulin Infusion', route: 'IV infusion', effect: { BM: -5 }, category: 'Drugs', log: 'Fixed rate Insulin infusion started (0.1 u/kg/hr). Expect ~3 mmol/L/hr fall.', type: 'continuous', duration: 0, pk: { onset: 300, peak: 6000, offset: 3600 }, expects: ['IV Access'], drive: { vital: 'bm', ratePerHour: -3.5, target: 7.0, secondary: { vital: 'k', ratePerHour: -0.6, target: 3.8 } } },
     // Hydrocortisone's haemodynamic benefit is a matter of HOURS, not minutes: effectively no acute
@@ -199,7 +199,7 @@ window.INTERVENTIONS = {
     'Desferrioxamine': { label: 'Desferrioxamine', route: 'IV infusion', effect: {}, category: 'Drugs', log: 'IV Desferrioxamine infusion started.', type: 'continuous', duration: 0, expects: ['IV Access'] },
     'Fomepizole': { label: 'Fomepizole', route: 'IV', effect: {}, category: 'Drugs', log: 'IV Fomepizole administered.', type: 'bolus', duration: 30, expects: ['IV Access'] },
     // Temp is a modelled vital now: dantrolene cools over 15-60 min and holds.
-    'Dantrolene': { label: 'Dantrolene', route: 'IV', effect: { Temp: -1.5 }, category: 'Drugs', log: 'IV Dantrolene administered.', type: 'bolus', duration: 30, pk: { onset: 300, peak: 1800, offset: 0, maxDoses: 4 }, expects: ['IV Access'] },
+    'Dantrolene': { label: 'Dantrolene', route: 'IV', effect: { Temp: -1.5, HR: -8 }, category: 'Drugs', log: 'IV Dantrolene administered.', type: 'bolus', duration: 30, pk: { onset: 300, peak: 1800, offset: 0, maxDoses: 4 }, expects: ['IV Access'] },
     'Pralidoxime': { label: 'Pralidoxime', route: 'IV', effect: {}, category: 'Drugs', log: 'IV Pralidoxime administered.', type: 'bolus', duration: 30, expects: ['IV Access'] },
     'Charcoal': { label: 'Activated Charcoal', route: 'PO', effect: {}, category: 'Drugs', log: 'Activated Charcoal administered.', type: 'bolus', duration: 10 },
     'Lactulose': { label: 'Lactulose', route: 'PO', effect: {}, category: 'Drugs', log: 'Lactulose administered.', type: 'bolus', duration: 10 },
@@ -303,7 +303,7 @@ window.INTERVENTIONS = {
     'Tourniquet': { label: 'Tourniquet', route: 'external', effect: {}, category: 'Procedures', log: 'Tourniquet applied.', type: 'continuous', duration: 10 },
     'WoundDressing': { label: 'Wound Dressing / Packing', route: 'topical', effect: {}, category: 'Procedures', log: 'Wound dressed / packed.', type: 'continuous', duration: 60 },
     'Plaster': { label: 'Plaster / Backslab', route: 'external', effect: {}, category: 'Procedures', log: 'Plaster backslab applied.', type: 'continuous', duration: 120 },
-    'ClingFilm': { label: 'Cling Film', route: 'topical', effect: { Temp: 0.5 }, category: 'Procedures', log: 'Burns covered with cling film (reduces evaporative heat loss).', type: 'continuous', duration: 30, pk: { onset: 300, peak: 3600, offset: 1800 } },
+    'ClingFilm': { label: 'Cling Film', route: 'topical', effect: {}, category: 'Procedures', log: 'Burns covered with cling film (reduces evaporative heat loss).', type: 'continuous', duration: 30, pk: { onset: 300, peak: 3600, offset: 1800 } },
     'ExchangeTransfusion': { label: 'Exchange Transfusion', route: 'IV', effect: {}, category: 'Procedures', log: 'Exchange Transfusion started.', type: 'continuous', duration: 300, expects: ['IV Access'] },
     'LumbarPuncture': { label: 'Lumbar Puncture', route: 'intrathecal', effect: {}, category: 'Procedures', log: 'Lumbar puncture performed.', type: 'bolus', duration: 300 },
     'Reduction': { label: 'Reduction / Manipulation', route: 'manual', effect: {}, category: 'Procedures', log: 'Fracture / dislocation reduced under analgesia.', type: 'bolus', duration: 120 },
@@ -329,7 +329,7 @@ window.INTERVENTIONS = {
     'DiazepamIV': { label: 'Diazepam IV (10 mg)', route: 'IV', effect: { gcs: -4, RR: -4, BP: -5 }, category: 'Drugs', log: 'IV Diazepam 10 mg administered. Fast CNS entry but redistributes — seizures may recur.', type: 'bolus', duration: 60, pk: { onset: 30, peak: 180, offset: 3600, maxDoses: 2 }, expects: ['IV Access'] },
     'DiazepamPR': { label: 'Diazepam PR (rectal)', route: 'rectal', effect: { gcs: -4, RR: -3 }, category: 'Drugs', log: 'Rectal Diazepam administered. Therapeutic levels in 5-10 min.', type: 'bolus', duration: 120, pk: { onset: 120, peak: 600, offset: 5400, maxDoses: 2 } },
     'Levetiracetam': { label: 'Levetiracetam (60 mg/kg infusion)', route: 'IV infusion over 10 min', effect: {}, category: 'Drugs', log: 'IV Levetiracetam (60 mg/kg) infusion started — second-line anticonvulsant (NICE NG217).', type: 'bolus', duration: 600, pk: { onset: 300, peak: 900, offset: 0, maxDoses: 1 }, expects: ['IV Access'] },
-    'Phenytoin': { label: 'Phenytoin (20 mg/kg infusion)', route: 'IV infusion over >=20 min', effect: { BP: -10, HR: -10 }, category: 'Drugs', log: 'IV Phenytoin (20 mg/kg) infusion started over >=20 min. Cardiac monitoring mandatory.', type: 'bolus', duration: 1200, pk: { onset: 300, peak: 1200, offset: 0, maxDoses: 1 }, expects: ['IV Access'] },
+    'Phenytoin': { label: 'Phenytoin (20 mg/kg infusion)', route: 'IV infusion over >=20 min', effect: { BP: -10, HR: -10 }, category: 'Drugs', log: 'IV Phenytoin (20 mg/kg) infusion started over >=20 min. Cardiac monitoring mandatory.', type: 'bolus', duration: 1200, pk: { onset: 300, peak: 1200, offset: 3000, maxDoses: 1 }, expects: ['IV Access'] },
     'Flumazenil': { label: 'Flumazenil', route: 'IV', effect: { gcs: 6, RR: 5 }, category: 'Drugs', log: 'IV Flumazenil administered. CAUTION: seizure risk; shorter-acting than the benzodiazepine.', type: 'bolus', duration: 60, pk: { onset: 60, peak: 420, offset: 2700, maxDoses: 2 }, expects: ['IV Access'] },
     // --- SEDATION / ANALGESIA BY ROUTE
     // Peak 240s -> 180s. IM ketamine for acute behavioural disturbance is specified
@@ -343,8 +343,8 @@ window.INTERVENTIONS = {
     'ParacetamolOral': { label: 'Paracetamol oral', route: 'oral', effect: { Temp: -0.5 }, category: 'Drugs', log: 'Oral Paracetamol administered. Peak plasma 45-50 min; antipyresis over 1-2 h.', type: 'bolus', duration: 60, pk: { onset: 1800, peak: 7200, offset: 14400, maxDoses: 2 } },
     'Metoclopramide': { label: 'Metoclopramide', route: 'IV', effect: {}, category: 'Drugs', log: 'IV Metoclopramide administered.', type: 'bolus', duration: 60, expects: ['IV Access'] },
     // --- OPIOID REVERSAL BY ROUTE
-    'NaloxoneIM': { label: 'Naloxone IM', route: 'IM', effect: { RR: 10, gcs: 8 }, category: 'Drugs', log: 'IM Naloxone administered. Onset ~6 min (vs 1-2 min IV) — do not re-dose too early.', type: 'bolus', duration: 120, pk: { onset: 180, peak: 600, offset: 2700, maxDoses: 4 } },
-    'NaloxoneIN': { label: 'Naloxone Intranasal', route: 'intranasal', effect: { RR: 8, gcs: 6 }, category: 'Drugs', log: 'Intranasal Naloxone administered. Tmax 15-30 min; repeat every 2-3 min if no response.', type: 'bolus', duration: 120, pk: { onset: 180, peak: 900, offset: 3600, maxDoses: 4 } },
+    'NaloxoneIM': { label: 'Naloxone IM', route: 'IM', effect: { RR: 6, gcs: 4 }, category: 'Drugs', log: 'IM Naloxone administered. Onset 3-5 min (vs 1-2 min IV) — do not re-dose too early.', type: 'bolus', duration: 120, pk: { onset: 180, peak: 600, offset: 2700, maxDoses: 3 } },
+    'NaloxoneIN': { label: 'Naloxone Intranasal', route: 'intranasal', effect: { RR: 5, gcs: 3 }, category: 'Drugs', log: 'Intranasal Naloxone administered. Tmax 15-30 min; repeat every 2-3 min if no response.', type: 'bolus', duration: 120, pk: { onset: 180, peak: 900, offset: 3600, maxDoses: 3 } },
     // --- VASOACTIVE / ANTIARRHYTHMIC — push-dose and infusions
     'AdrenalinePush': { label: 'Adrenaline push-dose (50-100 mcg IV)', route: 'IV (diluted push-dose)', effect: { HR: 10, BP: 20 }, category: 'Circulation', log: 'Push-dose Adrenaline (50-100 mcg IV) given. Onset <1 min, lasts 5-10 min.', type: 'bolus', duration: 60, pk: { onset: 15, peak: 60, offset: 300, maxDoses: 6 }, expects: ['IV Access'] },
     // Chronotrope for bradycardia / heart block that has not responded to atropine, as a bridge to

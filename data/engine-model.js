@@ -1260,13 +1260,22 @@
     // facilitator's call (ARREST), not a slow drift's.
     const DETERIORATION_BOUND = { hr: [25, 220], bpSys: [35, 240], bpDia: [20, 150], spO2: [40, 100], rr: [4, 55], gcs: [3, 15], etco2: [1.5, 10], bm: [1.0, 40], temp: [30, 42] };
 
-    const deteriorationDeltas = (type, base) => {
+    // Children: the normal ranges, the ceilings and the pressure at which compensation fails all
+    // depend on age (approximate APLS ranges). `band` is 'infant' | 'toddler' | 'child' or anything
+    // else for an adult.
+    const AGE_LIMITS = {
+        infant: { recovery: { hr: [100, 160], rr: [30, 50], bpSys: [70, 100], bpDia: [40, 65] }, bound: { hr: [40, 240], rr: [8, 85], bpSys: [30, 240], bpDia: [15, 150] }, shockSys: 55, tireRr: 70, slowRr: 20 },
+        toddler: { recovery: { hr: [90, 140], rr: [22, 35], bpSys: [80, 105], bpDia: [45, 70] }, bound: { hr: [35, 230], rr: [6, 75], bpSys: [30, 240], bpDia: [15, 150] }, shockSys: 60, tireRr: 60, slowRr: 15 },
+        child: { recovery: { hr: [75, 120], rr: [18, 26], bpSys: [90, 115], bpDia: [50, 75] }, bound: { hr: [30, 220], rr: [5, 65], bpSys: [35, 240], bpDia: [20, 150] }, shockSys: 65, tireRr: 50, slowRr: 12 }
+    };
+    const deteriorationDeltas = (type, base, band) => {
+        const lim = AGE_LIMITS[band] || { shockSys: 70, tireRr: 38, slowRr: 10 };
         const d = {};
         const add = (k, v) => { d[k] = (d[k] || 0) + v; };
         switch (type) {
             case 'shock':
                 add('bpSys', -1.0);
-                if (base.bpSys > 70) { add('hr', 0.9); }                    // compensatory tachycardia
+                if (base.bpSys > lim.shockSys) { add('hr', 0.9); }          // compensatory tachycardia
                 else { add('hr', -1.2); add('spO2', -0.35); add('gcs', -0.03); }  // decompensation
                 add('spO2', -0.1);
                 add('etco2', -0.004);
@@ -1275,8 +1284,8 @@
                 add('spO2', -0.45);
                 // A patient who is under-breathing (opioid, sedative) slows further; they do not
                 // become tachypnoeic.
-                if (base.rr < 10) { add('rr', -0.25); add('etco2', 0.01); }
-                else if (base.rr < 38) { add('rr', 0.9); } else { add('rr', -1.2); add('spO2', -1.0); }  // tiring
+                if (base.rr < lim.slowRr) { add('rr', -0.25); add('etco2', 0.01); }
+                else if (base.rr < lim.tireRr) { add('rr', 0.9); } else { add('rr', -1.2); add('spO2', -1.0); }  // tiring
                 add('etco2', 0.01);
                 if (base.spO2 < 80) { add('hr', 0.6); add('gcs', -0.02); }
                 break;
@@ -1304,8 +1313,9 @@
     };
 
     // Integrate one second of deterioration into `base` IN PLACE. Returns true if anything moved.
-    const applyDeteriorationTick = (base, type, rate, factor, ownedByTrend) => {
-        const deltas = deteriorationDeltas(type, base);
+    const applyDeteriorationTick = (base, type, rate, factor, ownedByTrend, band) => {
+        const deltas = deteriorationDeltas(type, base, band);
+        const lim = AGE_LIMITS[band] || null;
         if (!deltas) return false;
         let moved = false;
         const recovering = factor < 0;
@@ -1318,15 +1328,17 @@
             const step = (k === 'bpDia' && sysMoved !== null) ? sysMoved * 0.6 : deltas[k] * rate * factor;
             if (!Number.isFinite(step) || step === 0) return;
             let next = base[k] + step;
-            const bound = DETERIORATION_BOUND[k];
+            const bound = (lim && lim.bound[k]) || DETERIORATION_BOUND[k];
             if (bound) next = Math.min(bound[1], Math.max(bound[0], next));
             if (recovering) {
-                const band = RECOVERY_BAND[k];
+                const band = (lim && lim.recovery[k]) || RECOVERY_BAND[k];
                 if (band) {
-                    // Do not push a vital past normal while recovering, and never move it the wrong
-                    // way if it is already inside the band.
-                    if (base[k] < band[0]) next = Math.min(next, band[0]);
-                    else if (base[k] > band[1]) next = Math.max(next, band[1]);
+                    // Recovery always moves a vital TOWARDS normal and stops at the edge of the band
+                    // (a hypertensive patient's pressure comes down; it is never pushed higher), and
+                    // a vital already inside the band stays where it is.
+                    const size = Math.abs(step);
+                    if (base[k] < band[0]) next = Math.min(base[k] + size, band[0]);
+                    else if (base[k] > band[1]) next = Math.max(base[k] - size, band[1]);
                     else next = base[k];
                 }
             }

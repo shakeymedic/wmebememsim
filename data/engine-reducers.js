@@ -144,7 +144,7 @@
             case 'RESTORE_SESSION': {
                 const restoredVitals = { ...initialVitalsState.vitals, ...(action.payload.vitals || {}) };
                 return { ...state, vitals: restoredVitals, baseVitals: { ...restoredVitals, ...(action.payload.baseVitals || {}) }, prevVitals: { ...restoredVitals, ...(action.payload.prevVitals || {}) }, trends: action.payload.trends || state.trends, hypoxiaTimer: action.payload.hypoxiaTimer || 0, hypoxiaDeficit: Number(action.payload.hypoxiaDeficit) || 0, manualHold: action.payload.manualHold || {},
-                    ventPhys: (action.payload.ventPhys && typeof action.payload.ventPhys === 'object') ? action.payload.ventPhys : null };
+                    ventPhys: (action.payload.ventPhys && typeof action.payload.ventPhys === 'object' && Number.isFinite(Number(action.payload.ventPhys.spo2)) && Number.isFinite(Number(action.payload.ventPhys.paco2))) ? action.payload.ventPhys : null };
             }
             // The monitor does not run physiology; the authoritative composed vitals arrive over the
             // wire, so base == displayed there.
@@ -348,7 +348,7 @@
                 const ownedBySomething = { ...trendOwned, ...driveOwned };
                 if (isRunning && detMode === 'auto' && det && det.active !== false && detType && Number.isFinite(detRate) && detRate > 0 && !inArrest) {
                     const factor = deteriorationTreatmentFactor(detType, cs);
-                    if (factor !== 0 && applyDeteriorationTick(base, detType, detRate, factor, ownedBySomething)) vitalsChanged = true;
+                    if (factor !== 0 && applyDeteriorationTick(base, detType, detRate, factor, ownedBySomething, window.__pkInternals.ageBandOf(cs && cs.scenario))) vitalsChanged = true;
                 }
 
                 // ----- STEP 3b: RATE-DRIVEN VITALS (Wave 4a, PART 2D).
