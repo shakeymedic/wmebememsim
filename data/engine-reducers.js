@@ -48,7 +48,10 @@
             if (!(prev && prev.active)) return { ventPhys: prev || null, changed: false, driving: false };
             // Stopped: take the HR/BP nudges off again (not in an arrest, which set new obs).
             const inArrest = cs ? RG.inArrest(cs.rhythm || 'Sinus Rhythm') : false;
-            if (!inArrest) VE.NUDGED.forEach(k => {
+            // In an arrest only the temperature nudge comes off (HR and BP were rewritten by the
+            // arrest); a value the facilitator typed is never moved.
+            VE.NUDGED.forEach(k => {
+                if ((inArrest && k !== 'temp') || hold[k]) return;
                 const a = (prev.applied && prev.applied[k]) || 0;
                 if (a && Number.isFinite(base[k])) base[k] = clampVital(k, base[k] - a);
             });
@@ -59,9 +62,16 @@
         VE.DRIVEN.forEach(k => { if (!hold[k]) base[k] = clampVital(k, res.targets[k] - (offs[k] || 0)); });
         const applied = { ...(res.ventPhys.applied || {}) };
         VE.NUDGED.forEach(k => {
-            if (hold[k] || !Number.isFinite(base[k])) return;
-            base[k] = clampVital(k, base[k] + (res.offsets[k] - (applied[k] || 0)));
-            applied[k] = res.offsets[k];
+            // A typed value becomes the new baseline: nothing of the nudge is left to take off later.
+            if (hold[k]) { applied[k] = 0; return; }
+            if (!Number.isFinite(base[k])) return;
+            // Record what was really applied (a clamp can swallow part of it), so the baseline comes
+            // back exactly. A beating heart is never shown as HR 0.
+            const before = base[k];
+            let next = clampVital(k, before + (res.offsets[k] - (applied[k] || 0)));
+            if (k === 'hr' && before > 0) next = Math.max(next, Math.min(before, 25));
+            base[k] = next;
+            applied[k] = (applied[k] || 0) + (next - before);
         });
         return { ventPhys: { ...res.ventPhys, applied }, changed: true, driving: true };
     };
@@ -134,7 +144,7 @@
             case 'RESTORE_SESSION': {
                 const restoredVitals = { ...initialVitalsState.vitals, ...(action.payload.vitals || {}) };
                 return { ...state, vitals: restoredVitals, baseVitals: { ...restoredVitals, ...(action.payload.baseVitals || {}) }, prevVitals: { ...restoredVitals, ...(action.payload.prevVitals || {}) }, trends: action.payload.trends || state.trends, hypoxiaTimer: action.payload.hypoxiaTimer || 0, hypoxiaDeficit: Number(action.payload.hypoxiaDeficit) || 0, manualHold: action.payload.manualHold || {},
-                    ventPhys: (action.payload.ventPhys && typeof action.payload.ventPhys === 'object') ? action.payload.ventPhys : null };
+                    ventPhys: (action.payload.ventPhys && typeof action.payload.ventPhys === 'object' && Number.isFinite(Number(action.payload.ventPhys.spo2)) && Number.isFinite(Number(action.payload.ventPhys.paco2))) ? action.payload.ventPhys : null };
             }
             // The monitor does not run physiology; the authoritative composed vitals arrive over the
             // wire, so base == displayed there.
@@ -338,7 +348,7 @@
                 const ownedBySomething = { ...trendOwned, ...driveOwned };
                 if (isRunning && detMode === 'auto' && det && det.active !== false && detType && Number.isFinite(detRate) && detRate > 0 && !inArrest) {
                     const factor = deteriorationTreatmentFactor(detType, cs);
-                    if (factor !== 0 && applyDeteriorationTick(base, detType, detRate, factor, ownedBySomething)) vitalsChanged = true;
+                    if (factor !== 0 && applyDeteriorationTick(base, detType, detRate, factor, ownedBySomething, window.__pkInternals.ageBandOf(cs && cs.scenario), cs ? cs.time : undefined)) vitalsChanged = true;
                 }
 
                 // ----- STEP 3b: RATE-DRIVEN VITALS (Wave 4a, PART 2D).
@@ -407,7 +417,7 @@
                     // underlying disease towards 98 as well counted oxygen twice and took every
                     // hypoxic patient (pneumonia, PJP, AUTO deterioration running) to 100% within a
                     // minute. No recovery at all in a pulseless rhythm: there is no circulation.
-                    const oxygenSource = activeInt.has('Oxygen') || activeInt.has('Preoxygenation') || activeInt.has('ApnoeicOxygenation') || isBagging;
+                    const oxygenSource = activeInt.has('Oxygen') || activeInt.has('HFNO') || activeInt.has('Venturi') || activeInt.has('NasalO2') || activeInt.has('Preoxygenation') || activeInt.has('ApnoeicOxygenation') || isBagging;
                     if (!inArrest && oxygenSource && hypoxiaDeficit > 0 && base.spO2 < 98) {
                         const step = Math.min(0.35, hypoxiaDeficit, 98 - base.spO2);
                         base.spO2 += step;
@@ -452,7 +462,8 @@
                     if (isBagging) targetEtco2 += 1.0;
                     if (cprActive && isBagging) targetEtco2 += 0.5; // synergy
                     const delta = targetEtco2 - base.etco2;
-                    if (Math.abs(delta) > 0.02) {
+                    // A typed ETCO2 (the facilitator signalling ROSC) is left alone.
+                    if (!hold0.etco2 && Math.abs(delta) > 0.02) {
                         base.etco2 = base.etco2 + delta * 0.15;
                         vitalsChanged = true;
                     }
@@ -598,7 +609,8 @@
                 // The mode is logged at scenario start and on every change so a facilitator who never
                 // touches the toggle is never surprised by moving numbers.
                 const det0 = action.payload.deterioration || null;
-                const detMode0 = (det0 && det0.active && normaliseDeteriorationType(det0.type) && Number(det0.rate) > 0) ? 'auto' : 'manual';
+                // A fully scripted pack tells the facilitator to set each stage by hand: it starts in manual.
+                const detMode0 = (det0 && det0.active && action.payload.scripted !== true && normaliseDeteriorationType(det0.type) && Number(det0.rate) > 0) ? 'auto' : 'manual';
                 // WAVE 4b / A2 + A6: QUICK SIM. The synthetic blank patient carries no `deterioration`
                 // block, so detMode0 resolves to 'manual' with no special case — requirement A6 — while
                 // the AUTO/MANUAL toggle stays available because it is state-driven, not scenario-driven.
@@ -669,7 +681,9 @@
                     vent: (p.vent && typeof p.vent === 'object' && window.VENT_PROFILES && window.VENT_PROFILES.profiles[p.vent.profile])
                         ? { profile: p.vent.profile, breathing: p.vent.breathing === true || p.vent.breathing === false ? p.vent.breathing : null,
                             lung: (p.vent.lung && typeof p.vent.lung === 'object') ? { ...p.vent.lung } : {},
-                            probs: window.VENT_PROFILES.probList(p.vent.probs), assess: p.vent.assess === true, model: window.VENT_PROFILES.modelOf(p.vent.model) } : null,
+                            probs: window.VENT_PROFILES.probList(p.vent.probs), assess: p.vent.assess === true, model: window.VENT_PROFILES.modelOf(p.vent.model),
+                            // the facilitator's (or the scenario's) airway and Simple mode survive a reload too
+                            simple: p.vent.simple === true, airway: ['mask', 'sga', 'tube'].indexOf(p.vent.airway) !== -1 ? p.vent.airway : null } : null,
                     activeInterventions: new Set(p.activeInterventions || []),
                     completedObjectives: new Set(p.completedObjectives || []),
                     // Point-of-care results and compressions in progress, when the snapshot carries them.
@@ -856,7 +870,10 @@
                 const fallback = VP ? VP.profileForScenario(scen) : 'normal';
                 const profile = (p.profile !== undefined ? p.profile : (cur.profile || fallback));
                 const breathing = (p.breathing !== undefined ? p.breathing : cur.breathing);
-                let lung = p.lung === null ? {} : { ...(cur.lung || {}) };
+                // The two values that ride with the lung but are not sliders (the case already under way, the weight)
+                // stay when the lungs are reset or a new profile is chosen.
+                const keepStart = () => { const o = {}; ['run', 'wt'].forEach(k => { if (cur.lung && cur.lung[k] !== undefined) o[k] = cur.lung[k]; }); return o; };
+                let lung = p.lung === null ? keepStart() : { ...(cur.lung || {}) };
                 if (p.lung && VP) Object.keys(p.lung).forEach(k => {
                     const d = VP.LUNG_ADJ[k]; if (!d) return;
                     const v = p.lung[k];
@@ -865,7 +882,7 @@
                     if (Number.isFinite(n)) lung[k] = Math.min(d.max, Math.max(d.min, n));
                 });
                 // A new profile starts from its own lung.
-                if (p.profile !== undefined && p.profile !== cur.profile && p.lung === undefined) lung = {};
+                if (p.profile !== undefined && p.profile !== cur.profile && p.lung === undefined) lung = keepStart();
                 const probs = p.probs !== undefined ? (VP ? VP.probList(p.probs) : []) : (cur.probs || []);
                 const assess = p.assess !== undefined ? p.assess === true : !!cur.assess;
                 // Which machine the candidate has: the Transport ventilator, the ICU ventilator or the
@@ -1022,7 +1039,7 @@
             case 'REVERSE_PARALYSIS_DRUGS': {
                 let changed = false;
                 const next = (state.activeDrugs || []).map(d => {
-                    if (d.paralytic && !d.reversed) { changed = true; return { ...d, reversed: true, paralysisEnd: Math.max(1, state.time - d.startTime) }; }
+                    if (d.paralytic && !d.reversed && d.key !== 'Sux') { changed = true; return { ...d, reversed: true, paralysisEnd: Math.max(1, state.time - d.startTime) }; }
                     return d;
                 });
                 if (!changed) return state;

@@ -9,7 +9,7 @@ test.beforeEach(async ({ context }) => { await useFakeFirebase(context); });
 const NEW = {
   'an-laryngo': { run: 2, probs: 'laryngo' }, 'an-last': { run: 1, probs: '' }, 'an-bleed': { run: 1, probs: '' },
   'an-cico': { run: 2, probs: 'cico' }, 'an-embol': { run: 1, probs: 'embol' }, 'an-highblock': { run: 2, probs: '' },
-  'an-aware': { run: 1, probs: 'aware,vapempty' }, 'an-wake': { run: 1, probs: '' }
+  'an-aware': { run: 1, probs: 'aware,vapempty' }, 'an-wake': { run: 1, probs: '' }, 'an-fb': { run: 1, probs: 'block' }
 };
 
 async function start(page, id, device) {

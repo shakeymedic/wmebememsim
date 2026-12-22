@@ -625,7 +625,8 @@ test('one-press events in the machine panel: the machine and the patient follow,
   await ev('mh').click();
   await expect.poll(() => S(() => window.__simEngine.state.ventPhys && window.__simEngine.state.ventPhys.ev && window.__simEngine.state.ventPhys.ev.mh), { timeout: 30000 }).toBeGreaterThan(5);
   expect(await S(() => window.__simEngine.state.vitals.hr)).toBeGreaterThan(hr0 - 8);
-  expect(await S(() => window.__simEngine.state.baseVitals.temp)).toBeGreaterThan(t0);
+  // the temperature is a late sign: it has not moved in the first three minutes
+  expect(await S(() => window.__simEngine.state.baseVitals.temp)).toBeCloseTo(t0, 1);
   await events.getByRole('button', { name: 'End all events' }).click();
   await expect(ev('mh')).toHaveAttribute('aria-pressed', 'false');
   await expect(events.getByTestId('mc-event-signs')).toHaveCount(0);

@@ -112,7 +112,10 @@
         var best = null;
         Object.keys(mirrors).forEach(function (k) {
             var m = mirrors[k];
-            if (!m || m.state !== 'ventilating' || !m.phys || !(Number(m.phys.on) > 0)) return;
+            // An anaesthetic machine that has stopped (battery empty) still has the patient on its circuit: it
+            // reports no ventilation, so a paralysed patient is apnoeic instead of frozen (22 Dec 2026).
+            var stopped = m && m.state === 'ambient' && VP && VP.isAnaes(VP.modelOf(m.model));
+            if (!m || (m.state !== 'ventilating' && !stopped) || !m.phys || !(Number(m.phys.on) > 0)) return;
             if (!best || Number(m.ts) > Number(best.ts)) best = m;
         });
         return best;
@@ -143,77 +146,138 @@
         var tubeOut = hasProb(cfg, 'tubeout');
         if (tubeOut) r = 0.2;
         var det = hasProb(cfg, 'det'), ptx = hasProb(cfg, 'ptx');
+        var anaes = !!(VP && VP.isAnaes(cfg.model));
+        // Gas reaching the alveoli, for oxygen: none with the tube in the oesophagus, and next to none counts as none.
+        var rO2 = tubeOut ? 0 : r < 0.02 ? 0 : r;
         // The anaesthetic events (the facilitator's one-press buttons): how long each has been in,
         // kept with the physiology so each comes on over its own time (ANAES_RAMP).
         var evPrev = (prev && prev.active && prev.ev) || {}, ev = {}, f = {};
         Object.keys(ANAES_RAMP).forEach(function (id) {
-            // on: one second nearer full effect; off: wears off twice as fast as it came on
-            var lvl = hasProb(cfg, id) ? Math.min(ANAES_RAMP[id], num(evPrev[id], 0) + 1) : Math.max(0, num(evPrev[id], 0) - 2);
+            // on: one second nearer full effect; off: wears off twice as fast as it came on, except malignant
+            // hyperthermia, which settles over about ten minutes of dantrolene and cooling (the simulator's own figure)
+            var lvl = hasProb(cfg, id) ? Math.min(ANAES_RAMP[id], num(evPrev[id], 0) + 1) : Math.max(0, num(evPrev[id], 0) - (id === 'mh' ? 0.5 : 2));
             if (lvl > 0) ev[id] = lvl;
             f[id] = lvl / ANAES_RAMP[id];
         });
         // the temperature of malignant hyperthermia keeps climbing while it is in, and cools once treated
-        var mhT = hasProb(cfg, 'mh') ? Math.min(960, num(evPrev.mhT, 0) + 1) : Math.max(0, num(evPrev.mhT, 0) - 2);
+        var mhT = hasProb(cfg, 'mh') ? Math.min(960, num(evPrev.mhT, 0) + 1) : Math.max(0, num(evPrev.mhT, 0) - 1);
         if (mhT > 0) ev.mhT = mhT;
         var p = prev && prev.active ? prev : {
             active: true,
             spo2: clamp(num(shown && shown.spO2, 95), 40, 100),
             paco2: clamp(num(shown && shown.etco2, lung.paco2 - gap) + gap, 3, 15),
+            fa: fio2,
             applied: { hr: 0, bpSys: 0, bpDia: 0 }
         };
         // Oxygenation: the shunt falls with PEEP; PaO2 from the alveolar gas equation (simplified).
-        var shunt = Math.max(0.05, lung.s0 - lung.sPeep * peep + (det ? 0.05 : 0)) + 0.06 * f.mh + 0.15 * f.embol + 0.1 * f.anaph + (hasProb(cfg, 'laryngo') ? 0.2 : 0);
-        var pao2 = Math.max(2, (fio2 * 95 - p.paco2 / 0.8) * (1 - shunt));
+        var shunt = Math.max(0.05, lung.s0 - lung.sPeep * peep + (det ? 0.05 : 0)) + 0.06 * f.mh + 0.15 * f.embol + 0.1 * f.anaph;
+        // The oxygen in the lungs (22 Dec 2026, after the anaesthetists' review). While gas moves, the alveolar
+        // oxygen follows what is breathed in (about 20 s at normal ventilation, slower with less). With no
+        // ventilation (a disconnection, a tube in the oesophagus, a closed airway, a stopped machine) the patient
+        // lives on the oxygen already in the lungs: about 250 ml/min from a 2 litre reservoir, so the fraction
+        // falls by roughly 11% a minute. From 45% oxygen that gives 90% saturation at about three minutes; from
+        // 100% about eight. Standard apnoea physiology; the sizes are approximations.
+        var fa = clamp(num(p.fa, fio2), 0.02, 1);
+        var pao2;
+        if (anaes) {
+            // On the anaesthetic machines the whole balance is kept: oxygen carried in by alveolar ventilation
+            // (the patient's usual, 5.6 l/min with normal lungs, times r) against the 250 ml/min the body takes from a
+            // 2.3 litre reservoir (half as much again in malignant hyperthermia). At normal ventilation the
+            // alveolar fraction settles about 6% below the inspired; breaths that barely clear the dead space
+            // cannot keep up, and the saturation falls even on a high oxygen setting.
+            var vaOwn = num(lung.rrBase, 16) * (num(lung.vtBase, 0.5) - num(lung.vd, 0.15));
+            var vaL = rO2 * (vaOwn > 0.5 ? vaOwn : 5.6);
+            fa = clamp(fa + (vaL * (fio2 - fa) - 0.25 * (1 + 0.5 * f.mh)) / 2.3 / 60, 0.02, 1);
+            pao2 = Math.max(1.5, fa * 95 * (1 - shunt));
+        } else {
+            fa = clamp(fa + 0.05 * Math.min(rO2, 2) * (fio2 - fa) - (0.11 / 60) * Math.max(0, 1 - rO2 / 0.15), 0.02, 1);
+            pao2 = Math.max(1.5, (fa * 95 - (rO2 > 0 ? p.paco2 / 0.8 : 5)) * (1 - shunt));
+        }
         var spo2T = clamp(sev(pao2 * 7.5), 40, 100);
         // True shunt: blood past collapsed lung stays venous (about 65%) whatever the oxygen. A mucus
         // plug: PEEP above 5 reopens a little of it (1% of the flow per cmH2O), never more than 40%.
         // A tension pneumothorax: until it is decompressed.
         var qs = (lung.ptxShunt || 0) + (lung.plug ? Math.max(lung.plug * 0.6, lung.plug - 0.01 * Math.max(0, peep - 5)) : 0) + (lung.oneLung || 0);
-        if (qs > 0) spo2T = (1 - qs) * spo2T + qs * 65;
-        // A tube in the oesophagus: no oxygen reaches the lungs, so the patient desaturates over a minute or two.
-        if (tubeOut) spo2T = Math.min(spo2T, 70);
-        // A closed airway (laryngospasm; can't intubate, can't oxygenate): the same, whatever the oxygen setting.
-        // Laryngospasm lets a little past; nothing passes in the other until there is a front-of-neck airway.
-        var shut = hasProb(cfg, 'cico') ? 55 : hasProb(cfg, 'laryngo') ? 72 : 0;
-        if (shut) spo2T = Math.min(spo2T, shut);
-        // Below 85% the fall slows (oxygen stores and a mixed venous reserve): a mask coming off a
+        // The anaesthetic events that spoil gas exchange do so as true shunt too, so the saturation falls even on
+        // 50% oxygen or more (the simulator's own sizes: embolus about 90%, anaphylaxis 92%, hyperthermia 96%).
+        qs += 0.25 * f.embol + 0.2 * f.anaph + 0.1 * f.mh;
+        // Bronchospasm and a blocked tube leave lung units badly ventilated: the saturation sits in the mid 90s
+        // on 50% oxygen until it is treated (the simulator's own sizes).
+        qs += (hasProb(cfg, 'bronch') ? 0.15 : 0) + (hasProb(cfg, 'block') ? 0.1 : 0);
+        if (qs > 0) spo2T = (1 - Math.min(qs, 0.9)) * spo2T + Math.min(qs, 0.9) * 65;
+        // A tube in the oesophagus or a closed airway (laryngospasm; can't intubate, can't oxygenate) needs no rule
+        // of its own: no gas reaches the alveoli, so the oxygen store above runs down.
+        var shut = hasProb(cfg, 'cico') || hasProb(cfg, 'laryngo');
+        // Below 85% the fall slows (a mixed venous reserve): a mask coming off a
         // hypoxic patient takes a minute or two to bottom out, not seconds.
-        var rate = shut && spo2T < p.spo2 ? 0.009 : tubeOut && spo2T < p.spo2 ? 0.015 : spo2T < p.spo2 && p.spo2 < 85 ? 0.02 : SPO2_RATE;
+        var rate = spo2T < p.spo2 && p.spo2 < 85 ? 0.02 : SPO2_RATE;
         spo2T = Math.max(spo2T, 50);
         var spo2 = p.spo2 + (spo2T - p.spo2) * rate;
         // CO2: the trainer's curve of PaCO2 against alveolar ventilation.
         var target = lung.floor + (lung.paco2 - lung.floor) * Math.exp(-0.5 * (r - 1));
         target = Math.min(target, lung.paco2 + 4) * (lung.vco2 || 1);   // CO2 production scales it (the trainer's rule)
-        if (det) target += 2.5;
+        // "Tiring" raises the CO2 of a patient who breathes for themselves; it means nothing in a paralysed one.
+        if (det && !(anaes && cfg.breathing === false)) target += 2.5;
         // Malignant hyperthermia: CO2 production doubles over five minutes. An exhausted absorber:
         // the patient breathes their own CO2 back in (the machine reports the inspired CO2).
         target *= 1 + f.mh;
+        // Bronchospasm ventilates the lungs unevenly, so the CO2 runs higher even when the set volume still goes in
+        // (anaesthetic machines only; 1.5 kPa is the simulator's own size).
+        if (anaes && hasProb(cfg, 'bronch')) target += 1.5;
         var fico2 = clamp(num(driver.mon && driver.mon.fico2, 0), 0, 5);
         target += fico2;
-        var paco2 = p.paco2 + (target - p.paco2) / CO2_TAU;
+        var paco2;
+        // An intubated patient on an ICU or transport ventilator follows the same model once ventilation
+        // is below half the patient's usual (whole-simulator review, 22 Dec 2026): before, no ventilation
+        // at all settled at about 6 kPa within a minute. With ventilation at half or more, and for an awake
+        // patient on a mask (NIV, CPAP), the quicker curve stays: a deliberately compressed time course
+        // (settling in 3 to 5 minutes), so a change of settings shows within a teaching session.
+        var store = anaes || (Number(ph.inv) > 0 && (tubeOut || r < 0.5));
+        if (store) {
+            // On the anaesthetic machines (22 Dec 2026, after the anaesthetists' review) the CO2 moves at a
+            // believable speed. Where it is heading: the trainer's curve while ventilation is at least half the
+            // patient's usual, and below that in inverse proportion to it (no ventilation, no limit). How fast it
+            // climbs: at most about 0.6 kPa a minute with no ventilation (the textbook 1.5 kPa in the first
+            // minute then 0.4 to 0.5 a minute, averaged), less the more of the CO2 made is still being breathed
+            // out (0.7 is the relative ventilation of an anaesthetised adult at 7 ml/kg and 12 a minute). Once
+            // ventilation is back the extra washes out over three to four minutes. Approximations, not measurements.
+            // (while the relaxant is wearing off the patient's own breaths keep the CO2 from climbing, however much they fight)
+            var rCO2 = tubeOut || r < 0.02 ? 0 : hasProb(cfg, 'nmb') ? Math.max(r, 0.72) : r;
+            var made = (lung.vco2 || 1) * (1 + f.mh);
+            var steady = rCO2 >= 0.5 ? target : Math.min(16, target * 0.5 / Math.max(rCO2, 0.01));
+            var climb = (0.6 / 60) * Math.max(anaes ? 0.25 : 0.5, made - Math.min(1, rCO2 / (anaes ? 0.7 : 1)));
+            paco2 = clamp(p.paco2 + (steady > p.paco2 ? Math.min((steady - p.paco2) / 90, climb) : (steady - p.paco2) / 120), 2, 16);
+        } else paco2 = p.paco2 + (target - p.paco2) / CO2_TAU;
         var conn = Number(ph.conn) > 0;
         var rr = clamp(Math.round(num(ph.rr, 0)), 0, 60);
+        // A failing circulation carries less CO2 to the lungs: the end-tidal value falls with the blood pressure
+        // (full at a systolic of 90, down to 55% at 40; the simulator's own sizes).
+        var sbp = num(shown && shown.bpSys, 120);
+        var lowFlow = sbp > 0 ? clamp(0.55 + 0.45 * (sbp - 40) / 50, 0.55, 1) : 1;
         // No gas through the circuit: nothing to measure at the mouth.
         // An embolus: blood no longer reaches ventilated lung, so far less CO2 comes out with each breath.
-        var etco2 = conn && rr > 0 && !tubeOut && !hasProb(cfg, 'cico') ? clamp((paco2 - gap) * (1 - 0.55 * f.embol) * (hasProb(cfg, 'laryngo') ? 0.25 : 1), 0, 15) : 0;   // laryngospasm: a tiny trace
+        // On the anaesthetic machines the same goes for any breath too small to reach the alveoli (a closed airway, a total leak).
+        var etco2 = conn && rr > 0 && !tubeOut && !hasProb(cfg, 'cico') && !(anaes && r < 0.02) ? clamp((paco2 - gap) * (1 - 0.55 * f.embol) * (hasProb(cfg, 'laryngo') ? 0.25 : 1) * lowFlow, 0, 15) : 0;   // laryngospasm: a tiny trace
         // HR rises with hypoxia and hypercapnia; air trapping lowers BP (as in the trainer).
         // Only on an invasive ventilator: in NIV the measured AutoPEEP mostly reflects a short
         // expiration from leak and TI max, not a hyperinflated chest.
-        var trap = Math.min(10, Math.max(0, num(ph.autopeep, 0) - 3)) * (Number(ph.inv) > 0 ? 1 : 0.25);
+        // Not with a closed airway: the pressure the machine measures there never reaches the chest.
+        var trap = shut ? 0 : Math.min(10, Math.max(0, num(ph.autopeep, 0) - 3)) * (Number(ph.inv) > 0 ? 1 : 0.25);
         // An awake patient fighting the ventilator is distressed: HR and BP rise with the share of
         // breaths they fight (the simulator's illustrative values, up to +20/min and +15/+8 mmHg).
         var fight = clamp(num(ph.fight, 0), 0, 1);
         var offsets = {
             // A tension pneumothorax also obstructs venous return (until it is decompressed or fixed).
-            hr: (spo2 < 88 ? (88 - spo2) * 1.5 : 0) + (paco2 > 9 ? 6 : 0) + (ptx ? 25 : 0) + 20 * fight
-                + 50 * f.mh + 30 * f.aware + 10 * f.nmb + 40 * f.anaph + 25 * f.embol - 45 * f.brady,
-            bpSys: -4 * trap - (ptx ? 35 : 0) + 15 * fight + 35 * f.aware + 10 * f.nmb - 45 * f.anaph - 35 * f.embol - 25 * f.brady,
-            bpDia: -2.5 * trap - (ptx ? 20 : 0) + 8 * fight + 20 * f.aware + 5 * f.nmb - 25 * f.anaph - 20 * f.embol - 12 * f.brady,
-            // Malignant hyperthermia: about 1 degree every four minutes, to at most 4 degrees above the start.
-            temp: mhT / 240
+            // profound hypoxia (below 65%) turns the tachycardia into a bradycardia
+            hr: (spo2 < 88 ? (88 - spo2) * 1.5 : 0) - (spo2 < 65 ? (65 - spo2) * 9 : 0) + (paco2 > 9 ? 6 : 0) + (ptx ? 45 : 0) + 20 * fight
+                + 50 * f.mh + 30 * f.aware + 10 * f.nmb + 40 * f.anaph + 25 * f.embol - 35 * f.brady + (shut ? 15 : 0),
+            bpSys: -4 * trap - (ptx ? 35 : 0) + 15 * fight + 35 * f.aware + 10 * f.nmb - 45 * f.anaph - 35 * f.embol - 42 * f.brady + (shut ? 15 : 0),
+            bpDia: -2.5 * trap - (ptx ? 20 : 0) + 8 * fight + 20 * f.aware + 5 * f.nmb - 25 * f.anaph - 20 * f.embol - 24 * f.brady + (shut ? 8 : 0),
+            // Malignant hyperthermia: a late sign. Nothing for three minutes, then about 1 degree every four minutes.
+            temp: Math.max(0, mhT - 180) / 240
         };
         return {
-            ventPhys: { active: true, spo2: spo2, paco2: paco2, applied: p.applied, ev: ev },
+            ventPhys: { active: true, spo2: spo2, paco2: paco2, fa: fa, applied: p.applied, ev: ev },
             targets: { spO2: spo2, rr: rr, etco2: etco2 },
             offsets: offsets
         };
@@ -223,7 +287,7 @@
     var DRIVEN = ['spO2', 'rr', 'etco2'];
     var NUDGED = ['hr', 'bpSys', 'bpDia', 'temp'];
     // Seconds for each anaesthetic event to come on fully (the simulator's own choices).
-    var ANAES_RAMP = { mh: 300, aware: 60, nmb: 60, anaph: 90, embol: 30, brady: 15 };
+    var ANAES_RAMP = { mh: 300, aware: 180, nmb: 60, anaph: 90, embol: 30, brady: 15 };
 
     window.VENT_ENGINE = {
         configFor: configFor, airwayFor: airwayFor, awakeFor: awakeFor, interfaceFor: interfaceFor, airwayCode: airwayCode,

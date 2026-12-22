@@ -207,12 +207,12 @@
                 else { impTargets.hr = Math.max(60, vits.hr - 15); impTargets.bpSys = Math.min(120, vits.bpSys + 15); impTargets.spO2 = Math.min(99, vits.spO2 + 5); }
                 // Trends operate in BASE space (see the precedence comment): snapshot the base, not
                 // the displayed vitals, or the trend would swallow whatever the drugs are contributing.
-                if (scen?.vbg && window.calculateDynamicVbg) {
+                if (!action.slow && scen?.vbg && window.calculateDynamicVbg) {
                     const nextVbg = window.calculateDynamicVbg(scen.vbg, vits, stateRef.current.activeInterventions, 0, 'improve');
                     gasTargets(impTargets, scen.vbg, nextVbg);
                     dispatchScenario({ type: 'UPDATE_SCENARIO', payload: { ...scen, vbg: nextVbg }, currentState: stateRef.current });
                 }
-                enhancedAction = { ...enhancedAction, payload: { trends: { active: true, targets: impTargets, duration: 30, elapsed: 0, startVitals: { ...stateRef.current.baseVitals } } } };
+                enhancedAction = { ...enhancedAction, payload: { trends: { active: true, targets: impTargets, duration: action.slow ? 150 : 30, elapsed: 0, startVitals: { ...stateRef.current.baseVitals } } } };
                 dispatchCore({ type: 'SET_FLASH', payload: 'green', currentState: stateRef.current });
             }
             if (action.type === 'TRIGGER_DETERIORATE') {
@@ -251,7 +251,9 @@
                 if (RG.isPulseless(newRhythm)) {
                     // A shockable/pulseless rhythm showing a pre-arrest BP and SpO2 is clinically
                     // contradictory; the numeric panel must agree with the trace.
-                    if (rhythmVitals.hr > 0 || rhythmVitals.bpSys > 0) {
+                    // Also when the caller has already zeroed the obs (refibrillation, R-on-T, a queued
+                    // rhythm): a trend still running would otherwise ramp BP and SpO2 back up in VF.
+                    if (rhythmVitals.hr > 0 || rhythmVitals.bpSys > 0 || !RG.isPulseless(cur.rhythm)) {
                         dispatchVitals({ type: 'STOP_TREND', currentState: cur });
                         rhythmVitals = { ...rhythmVitals, hr: 0, bpSys: 0, bpDia: 0, spO2: 0, rr: 0, gcs: 3, pupils: 'Dilated', etco2: 1.5 };
                         releaseManual = ['hr', 'bpSys', 'bpDia', 'spO2', 'rr', 'gcs', 'pupils', 'etco2'];
@@ -677,7 +679,27 @@
 
             if (key === 'ToggleETCO2') { dispatch({ type: 'TOGGLE_ETCO2' }); addLogEntry(cur.etco2Enabled ? 'ETCO2 Disconnected' : 'ETCO2 Connected', 'action'); return; }
 
-            const action = INTERVENTIONS[key];
+            let action = INTERVENTIONS[key];
+            // A one-off procedure works once, and only on the problem it treats: a needle in the chest
+            // of an asthmatic, or a second needle, changes nothing. Library scenarios only (a quick
+            // or custom scenario is the facilitator's to run).
+            // Naloxone reverses opioids; it does not wake a head injury.
+            const scenText = () => [scenario.title, scenario.patientProfileTemplate, scenario.patientProfile, JSON.stringify(scenario.instructorBrief || {})].join(' ');
+            const inLibrary = !!(action && scenario && window.SCENARIO_OBJECTIVE_ACTIONS && window.SCENARIO_OBJECTIVE_ACTIONS[scenario.id]);
+            const ONE_OFF = { Needle: /pneumothora|tension/i, FingerThoracostomy: /pneumothora|tension|haemothora|traumatic arrest/i, Pericardiocentesis: /tamponade|pericardial/i, Thoracotomy: /tamponade|penetrating|stab|traumatic arrest|thoracotomy/i };
+            if (action && ONE_OFF[key]) {
+                const before = (cur.interventionCounts || {})[key] || 0;
+                const fits = !inLibrary || ONE_OFF[key].test(scenText());
+                if (before > 0 || !fits) {
+                    action = { ...action, effect: {}, log: action.log + (before > 0 ? ' Already done: no further change.' : ' No clinical change.') };
+                }
+            }
+            if (action && /^Naloxone/.test(key) && inLibrary) {
+                const opioidGiven = ['Analgesia', 'Fentanyl', 'Morphine'].some(k => ((cur.interventionCounts || {})[k] || 0) > 0);
+                if (!opioidGiven && !/opioid|opiate|morphine|heroin|fentanyl|methadone|oxycodone|codeine|tramadol|buprenorphine|\bPCA\b|overdose|unknown ingestion|pinpoint/i.test(scenText())) {
+                    action = { ...action, effect: {}, log: action.log + ' No response.' };
+                }
+            }
             if (!action) {
                 console.warn(`Unknown intervention key '${key}' — no definition in INTERVENTIONS.`);
                 addLogEntry(`Unknown intervention '${key}' requested — nothing applied (check scenario data).`, 'warning', true);
@@ -734,6 +756,9 @@
                  // what is attached; both now resolve through getSensors() over the same set.
                  if (key === 'Obs' || STANDARD_SENSOR_KEYS.indexOf(key) !== -1) dispatch({ type: 'DETACH_SENSOR', payload: key });
                  else dispatch({ type: 'REMOVE_INTERVENTION', payload: key });
+                 // A scenario that started on the face mask: with the airway device out again, the circuit is back on the mask.
+                 if ((key === 'RSI' || key === 'FONA' || key === 'i-gel') && cur.vent && cur.vent.airway === null
+                     && cur.scenario && cur.scenario.ventSim && cur.scenario.ventSim.airway === 'none' && Number((cur.scenario.ventSim.lung || {}).run) === 2) dispatch({ type: 'SET_VENT_CONFIG', payload: { airway: 'mask' } });
                  // Stopping compressions clears the flag as well as starting the drug's offset tail.
                  if (action.effect && action.effect.cpr === true && cur.cprInProgress) dispatch({ type: 'TOGGLE_CPR', payload: false });
                  // Taken off before START: its effect never reaches the patient.
@@ -808,6 +833,9 @@
             }
             const pScale = paediatricFieldScale(scenario);
             if (pScale) entryOpts.fieldScale = pScale;
+            // A scenario can say that a drug acts differently in this patient (lorazepam wakes a
+            // catatonic patient).
+            if (scenario.effectOverride && scenario.effectOverride[key]) entryOpts.effect = { ...scenario.effectOverride[key] };
             // A heart-rate drug works differently in different rhythms: atropine barely moves a
             // broad escape rhythm, isoprenaline does (RHYTHMS.drugHrResponse).
             const hrResponse = RG.drugHrResponse(key, cur.rhythm);
@@ -831,8 +859,11 @@
                 const cum = action.cumulative || null;
                 const capDoses = cum ? Math.max(1, Math.round(Number(cum.max) / Number(cum.perDose))) : drugEntry.maxDoses;
                 const effectiveCap = Math.min(drugEntry.maxDoses, capDoses);
-                if (givenBefore + 1 >= effectiveCap) {
-                    const totalText = cum ? ` (cumulative ${((givenBefore + 1) * Number(cum.perDose)).toLocaleString('en-GB')} ${cum.unit} of a ${Number(cum.max).toLocaleString('en-GB')} ${cum.unit} maximum)` : '';
+                // A scenario can lift the ceiling for a drug (atropine in organophosphate poisoning is
+                // titrated to dry secretions, far past the 3 mg used for bradycardia).
+                const uncapped = Array.isArray(cur.scenario && cur.scenario.noDoseCap) && cur.scenario.noDoseCap.indexOf(key) !== -1;
+                if (!uncapped && givenBefore + 1 >= effectiveCap) {
+                    const totalText = (cum && !pScale) ? ` (cumulative ${((givenBefore + 1) * Number(cum.perDose)).toLocaleString('en-GB')} ${cum.unit} of a ${Number(cum.max).toLocaleString('en-GB')} ${cum.unit} maximum)` : '';
                     // Reaching the maximum is correct practice and is only noted; going PAST it is the
                     // deviation that is flagged (and reaches the debrief).
                     const pastCap = givenBefore + 1 > effectiveCap;
@@ -892,7 +923,18 @@
             // in its wording ("...from anaphylaxis") can no longer tick it for the wrong drug.
             keywordObjectivesFor(scenario, key).forEach(obj => dispatch({ type: 'COMPLETE_OBJECTIVE', payload: obj }));
 
-            if (scenario.stabilisers && scenario.stabilisers.includes(key)) { announce = true; fx(() => { dispatch({ type: 'TRIGGER_IMPROVE' }); addLogEntry("Patient condition IMPROVING", "success"); }); }
+            // The definitive treatment stops the decline at once (deteriorationTreatmentFactor). The
+            // visible improvement follows over two to three minutes, and only for a treatment that
+            // acts quickly: an antibiotic or heparin stops the slide but does not lift the obs in
+            // seconds. The gas is not moved (that is the facilitator's Better button).
+            if (scenario.stabilisers && scenario.stabilisers.includes(key)) {
+                announce = true;
+                const quick = (action.effect && Object.keys(action.effect).length > 0) || ['Procedures', 'Airway', 'Breathing'].indexOf(action.category) !== -1;
+                fx(() => {
+                    if (quick) dispatch({ type: 'TRIGGER_IMPROVE', slow: true });
+                    addLogEntry(quick ? "Patient condition IMPROVING" : "Patient condition STABILISING: the decline has stopped", "success");
+                });
+            }
             // ---- E10: THE DEAD KEY. This test used to be `key === 'Adrenaline' && count >= 2`, and
             // there is NO intervention called 'Adrenaline' in INTERVENTIONS — the key is
             // 'AdrenalineIM' (or AdrenalineIV/AdrenalinePush/AdrenalineInfusion). Anaphylaxis
@@ -934,7 +976,10 @@
                 const ventilated = isVentilated(cur.activeInterventions);
                 addLogEntry(`${action.label}: paralysis in ~${pz.onset}s, lasting ~${Math.round(pz.duration / 60)} min.${ventilated ? '' : ' Patient is NOT being ventilated — expect apnoea and desaturation.'}`, ventilated ? 'info' : 'warning', !ventilated);
             }
-            if (action.effect.reverseParalysis) {
+            // Sugammadex binds rocuronium (and vecuronium); it does nothing to suxamethonium.
+            const suxOnly = action.effect.reverseParalysis && (cur.activeDrugs || []).some(d => d.paralytic && !d.reversed) && !(cur.activeDrugs || []).some(d => d.paralytic && !d.reversed && d.key !== 'Sux');
+            if (suxOnly) addLogEntry(`${action.label}: NO EFFECT on suxamethonium. It reverses rocuronium only; the block wears off on its own. Keep ventilating.`, 'warning', true, { action: key, label: action.label, missing: ['a rocuronium block to reverse'] });
+            if (action.effect.reverseParalysis && !suxOnly) {
                 // REVERSAL IS NOT INSTANT. Sugammadex restores a train-of-four ratio > 0.9 in
                 // roughly 1.5-3 min (longer for a deep block), and the whole teaching point is that
                 // you keep ventilating while you wait. Previously the blockade vanished on the
@@ -982,7 +1027,7 @@
             // existing hypoxia model desaturate the paralysed patient. Nothing here is random.
             let rsiDesaturates = false;
             if (key === 'RSI') {
-                const preoxKeys = ['Preoxygenation', 'ApnoeicOxygenation', 'Oxygen', 'Bagging', 'NIV', 'CPAP'];
+                const preoxKeys = ['Preoxygenation', 'ApnoeicOxygenation', 'Oxygen', 'HFNO', 'Bagging', 'NIV', 'CPAP'];
                 const preoxed = preoxKeys.some(k => cur.activeInterventions.has(k));
                 if (preoxed) {
                     addLogEntry('Apnoeic period begins — pre-oxygenated, so saturations are protected for now.', 'info');
@@ -1536,7 +1581,7 @@
             // patient; room air when no oxygen is on; otherwise not entered).
             const vd = window.VENT_ENGINE && window.VENT_ENGINE.driverFor ? window.VENT_ENGINE.driverFor(cur) : null;
             const ventO2 = vd ? (Number(vd.phys && vd.phys.fio2) || (Number(vd.o2) > 0 ? Number(vd.o2) / 100 : null)) : null;
-            const OXYGEN = ['Oxygen', 'Preoxygenation', 'ApnoeicOxygenation', 'Bagging', 'NIV', 'CPAP', 'RSI', 'i-gel'];
+            const OXYGEN = ['Oxygen', 'HFNO', 'Venturi', 'NasalO2', 'Preoxygenation', 'ApnoeicOxygenation', 'Bagging', 'NIV', 'CPAP', 'RSI', 'i-gel'];
             const onOxygen = OXYGEN.some(k => cur.activeInterventions && cur.activeInterventions.has && cur.activeInterventions.has(k));
             const sid = String((cur.scenario && (cur.scenario.id || cur.scenario.title || cur.scenario.patientName)) || 'SIM');
             let h = 0; for (let i = 0; i < sid.length; i++) h = (h * 31 + sid.charCodeAt(i)) % 9000;

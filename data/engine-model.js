@@ -466,7 +466,7 @@
     const PK_EFFECT_FIELDS = Object.keys(EFFECT_TARGETS);
 
     const VITAL_LIMITS = {
-        hr: [0, 250], bpSys: [0, 300], bpDia: [0, 200], spO2: [0, 100], rr: [0, 60],
+        hr: [0, 250], bpSys: [0, 300], bpDia: [0, 200], spO2: [0, 100], rr: [0, 90],
         gcs: [3, 15], temp: [22, 43], bm: [0.5, 45], ph: [6.6, 7.9], etco2: [0, 15],
         // Survivable-and-recordable range for serum K+. Below 1.5 / above 9.5 is not a number a
         // simulator needs to display, and clamping keeps the RTDB payload finite.
@@ -515,7 +515,7 @@
         if (action.drive) {
             [action.drive, action.drive.secondary].forEach(dr => {
                 if (dr && dr.vital && Number.isFinite(Number(dr.ratePerHour))) {
-                    drives.push({ vital: dr.vital, ratePerHour: Number(dr.ratePerHour), target: Number.isFinite(Number(dr.target)) ? Number(dr.target) : null });
+                    drives.push({ vital: dr.vital, ratePerHour: Number(dr.ratePerHour), target: Number.isFinite(Number(dr.target)) ? Number(dr.target) : null, fastAbove: Number.isFinite(Number(dr.fastAbove)) ? Number(dr.fastAbove) : null, fastRatePerHour: Number.isFinite(Number(dr.fastRatePerHour)) ? Number(dr.fastRatePerHour) : null });
                 }
             });
         }
@@ -602,7 +602,9 @@
             d.drives.forEach(dr => {
                 const cur = base[dr.vital];
                 if (typeof cur !== 'number' || !Number.isFinite(cur)) return;
-                const perSecond = (dr.ratePerHour / 3600) * ramp * (Number(d.dose) || 1);
+                // Rapid cooling of dangerous hyperthermia: a faster rate while above the threshold.
+                const perHour = (dr.fastAbove !== null && dr.fastAbove !== undefined && dr.fastRatePerHour && cur > dr.fastAbove) ? dr.fastRatePerHour : dr.ratePerHour;
+                const perSecond = (perHour / 3600) * ramp * (Number(d.dose) || 1);
                 if (!perSecond) return;
                 let next = cur + perSecond;
                 if (dr.target !== null && dr.target !== undefined) {
@@ -832,16 +834,16 @@
     // escalated to an infusion, IM benzylpenicillin pre-hospital) previously did NOT slow the
     // autonomous deterioration at all, so the learner was punished for correct non-IV practice.
     const DETERIORATION_TREATMENTS = {
-        shock: ['Fluids', 'FluidInfusion', 'Blood', 'Noradrenaline', 'Metaraminol', 'AdrenalineIM', 'TXA', 'Antibiotics', 'Ceftriaxone', 'Tazocin', 'Gentamicin', 'PelvicBinder', 'Tourniquet', 'REBOA', 'Thoracotomy', 'Pericardiocentesis', 'Hydrocortisone', 'Terlipressin', 'Octaplex', 'Albumin', 'Surgery', 'CalciumChloride',
+        shock: ['FFP', 'Dobutamine', 'Vasopressin', 'LeftLateralTilt', 'Fluids', 'FluidInfusion', 'Blood', 'Noradrenaline', 'Metaraminol', 'AdrenalineIM', 'TXA', 'Antibiotics', 'Ceftriaxone', 'Tazocin', 'Gentamicin', 'PelvicBinder', 'Tourniquet', 'REBOA', 'Thoracotomy', 'Pericardiocentesis', 'Hydrocortisone', 'Terlipressin', 'Octaplex', 'Albumin', 'Surgery', 'CalciumChloride',
             'AdrenalineInfusion', 'AdrenalinePush', 'Hydroxocobalamin', 'Artesunate'],
-        resp: ['Oxygen', 'Nebs', 'NebAdrenaline', 'CPAP', 'NIV', 'Bagging', 'MagSulph', 'Hydrocortisone', 'Dexamethasone', 'i-gel', 'RSI', 'Needle', 'FingerThoracostomy', 'SeldingerDrain', 'SurgicalDrain', 'ChestSeal', 'Furosemide', 'GTNInfusion', 'Antibiotics', 'Thrombolysis',
+        resp: ['Oxygen', 'NasalO2', 'Venturi', 'HFNO', 'NeedleAspiration', 'Budesonide', 'DexamethasoneOral', 'Nebs', 'NebAdrenaline', 'CPAP', 'NIV', 'Bagging', 'MagSulph', 'Hydrocortisone', 'Dexamethasone', 'i-gel', 'RSI', 'Needle', 'FingerThoracostomy', 'SeldingerDrain', 'SurgicalDrain', 'ChestSeal', 'Furosemide', 'GTNInfusion', 'Antibiotics', 'Thrombolysis',
             'NebsContinuous', 'SalbutamolIV', 'MagnesiumInfusion'],
-        airway: ['Manoeuvres', 'OPA', 'NPA', 'Suction', 'Magills', 'i-gel', 'RSI', 'FONA', 'NebAdrenaline', 'Dexamethasone', 'AdrenalineIM', 'Bagging', 'Oxygen',
+        airway: ['AwakeIntubation', 'BackBlows', 'OpenNeckWound', 'DexamethasoneOral', 'Budesonide', 'HFNO', 'Manoeuvres', 'OPA', 'NPA', 'Suction', 'Magills', 'i-gel', 'RSI', 'FONA', 'NebAdrenaline', 'Dexamethasone', 'AdrenalineIM', 'Bagging', 'Oxygen',
             'AdrenalineInfusion'],
-        cardiac: ['Atropine', 'GlucagonIV', 'HIET', 'Pacing', 'PacingPads', 'VagalManoeuvre', 'Adenosine', 'Amiodarone', 'Cardioversion', 'Aspirin', 'GTN', 'GTNInfusion', 'PPCI', 'Thrombolysis', 'Metaraminol', 'Fluids', 'Digibind', 'CalciumChloride', 'Calcium', 'InsulinDextrose', 'Noradrenaline', 'Furosemide', 'NIV',
+        cardiac: ['Metoprolol', 'Dobutamine', 'Potassium', 'Atropine', 'GlucagonIV', 'HIET', 'Pacing', 'PacingPads', 'VagalManoeuvre', 'Adenosine', 'Amiodarone', 'Cardioversion', 'Aspirin', 'GTN', 'GTNInfusion', 'PPCI', 'Thrombolysis', 'Metaraminol', 'Fluids', 'Digibind', 'CalciumChloride', 'Calcium', 'InsulinDextrose', 'Noradrenaline', 'Furosemide', 'NIV',
             'AmiodaroneInfusion', 'LabetalolInfusion', 'Digoxin'],
         neuro: ['HypertonicSaline', 'Mannitol', 'RSI', 'Lorazepam', 'Midazolam', 'Thrombolysis', 'Oxygen', 'Dextrose', 'Glucagon', 'Pabrinex', 'Naloxone', 'Antibiotics', 'Ceftriaxone', 'Dexamethasone', 'Surgery',
-            'MidazolamBuccal', 'MidazolamIN', 'MidazolamIM', 'DiazepamIV', 'DiazepamPR', 'LorazepamIM', 'Levetiracetam', 'Phenytoin', 'NaloxoneIM', 'NaloxoneIN', 'Flumazenil', 'GlucoseOral', 'Benzylpenicillin', 'BenzylpenicillinIM', 'Aciclovir', 'Artesunate'],
+            'MidazolamBuccal', 'MidazolamIN', 'MidazolamIM', 'DiazepamIV', 'DiazepamPR', 'LorazepamIM', 'Levetiracetam', 'Valproate', 'Phenytoin', 'NaloxoneInfusion', 'NaloxoneIM', 'NaloxoneIN', 'Flumazenil', 'GlucoseOral', 'Benzylpenicillin', 'BenzylpenicillinIM', 'Aciclovir', 'Artesunate'],
         arrest: ['CPR', 'Lucas', 'AdrenalineIV', 'Defib', 'Amiodarone']
     };
 
@@ -1133,11 +1135,14 @@
     const deteriorationTreatmentFactor = (type, cs) => {
         const anaphylaxis = !!(cs && cs.scenario && isAnaphylaxisScenario(cs.scenario));
         const list = (DETERIORATION_TREATMENTS[type] || []).filter(k => !(anaphylaxis && NOT_ANAPHYLAXIS_TREATMENT.indexOf(k) !== -1));
+        // Kit that was already on when the scenario started is not the team's treatment.
+        const kit = (cs && cs.scenario && Array.isArray(cs.scenario.setupKit)) ? cs.scenario.setupKit : [];
+        const given = (k) => kit.indexOf(k) === -1 && isExpectationMet(k, cs);
         let n = 0;
-        list.forEach(k => { if (isExpectationMet(k, cs)) n++; });
+        list.forEach(k => { if (given(k)) n++; });
         const stabilisers = (cs && cs.scenario && cs.scenario.stabilisers) || [];
         // A declared stabiliser is the definitive treatment: decline reverses.
-        if (stabilisers.length && stabilisers.some(k => isExpectationMet(k, cs))) return -0.6;
+        if (stabilisers.length && stabilisers.some(given)) return -0.6;
         return Math.max(-0.6, 1 - 0.45 * n);
     };
 
@@ -1255,20 +1260,32 @@
     // facilitator's call (ARREST), not a slow drift's.
     const DETERIORATION_BOUND = { hr: [25, 220], bpSys: [35, 240], bpDia: [20, 150], spO2: [40, 100], rr: [4, 55], gcs: [3, 15], etco2: [1.5, 10], bm: [1.0, 40], temp: [30, 42] };
 
-    const deteriorationDeltas = (type, base) => {
+    // Children: the normal ranges, the ceilings and the pressure at which compensation fails all
+    // depend on age (approximate APLS ranges). `band` is 'infant' | 'toddler' | 'child' or anything
+    // else for an adult.
+    const AGE_LIMITS = {
+        infant: { recovery: { hr: [100, 160], rr: [30, 50], bpSys: [70, 100], bpDia: [40, 65] }, bound: { hr: [40, 240], rr: [8, 85], bpSys: [30, 240], bpDia: [15, 150] }, shockSys: 55, tireRr: 70, slowRr: 20 },
+        toddler: { recovery: { hr: [90, 140], rr: [22, 35], bpSys: [80, 105], bpDia: [45, 70] }, bound: { hr: [35, 230], rr: [6, 75], bpSys: [30, 240], bpDia: [15, 150] }, shockSys: 60, tireRr: 60, slowRr: 15 },
+        child: { recovery: { hr: [75, 120], rr: [18, 26], bpSys: [90, 115], bpDia: [50, 75] }, bound: { hr: [30, 220], rr: [5, 65], bpSys: [35, 240], bpDia: [20, 150] }, shockSys: 65, tireRr: 50, slowRr: 12 }
+    };
+    const deteriorationDeltas = (type, base, band) => {
+        const lim = AGE_LIMITS[band] || { shockSys: 70, tireRr: 38, slowRr: 10 };
         const d = {};
         const add = (k, v) => { d[k] = (d[k] || 0) + v; };
         switch (type) {
             case 'shock':
                 add('bpSys', -1.0);
-                if (base.bpSys > 70) { add('hr', 0.9); }                    // compensatory tachycardia
+                if (base.bpSys > lim.shockSys) { add('hr', 0.9); }          // compensatory tachycardia
                 else { add('hr', -1.2); add('spO2', -0.35); add('gcs', -0.03); }  // decompensation
                 add('spO2', -0.1);
                 add('etco2', -0.004);
                 break;
             case 'resp':
                 add('spO2', -0.45);
-                if (base.rr < 38) { add('rr', 0.9); } else { add('rr', -1.2); add('spO2', -1.0); }  // tiring
+                // A patient who is under-breathing (opioid, sedative) slows further; they do not
+                // become tachypnoeic.
+                if (base.rr < lim.slowRr) { add('rr', -0.25); add('etco2', 0.01); }
+                else if (base.rr < lim.tireRr) { add('rr', 0.9); } else { add('rr', -1.2); add('spO2', -1.0); }  // tiring
                 add('etco2', 0.01);
                 if (base.spO2 < 80) { add('hr', 0.6); add('gcs', -0.02); }
                 break;
@@ -1296,8 +1313,13 @@
     };
 
     // Integrate one second of deterioration into `base` IN PLACE. Returns true if anything moved.
-    const applyDeteriorationTick = (base, type, rate, factor, ownedByTrend) => {
-        const deltas = deteriorationDeltas(type, base);
+    // For the first four minutes an untreated patient does not fall below a systolic of 55 or an
+    // SpO2 of 78%: the team gets a fair chance to assess before the numbers are unsurvivable.
+    const EARLY_SECONDS = 240;
+    const EARLY_FLOOR = { bpSys: 55, spO2: 78 };
+    const applyDeteriorationTick = (base, type, rate, factor, ownedByTrend, band, elapsed) => {
+        const deltas = deteriorationDeltas(type, base, band);
+        const lim = AGE_LIMITS[band] || null;
         if (!deltas) return false;
         let moved = false;
         const recovering = factor < 0;
@@ -1310,15 +1332,21 @@
             const step = (k === 'bpDia' && sysMoved !== null) ? sysMoved * 0.6 : deltas[k] * rate * factor;
             if (!Number.isFinite(step) || step === 0) return;
             let next = base[k] + step;
-            const bound = DETERIORATION_BOUND[k];
+            const bound = (lim && lim.bound[k]) || DETERIORATION_BOUND[k];
             if (bound) next = Math.min(bound[1], Math.max(bound[0], next));
+            if (Number.isFinite(elapsed) && elapsed < EARLY_SECONDS && EARLY_FLOOR[k] !== undefined && step < 0) {
+                const floor = (k === 'bpSys' && lim) ? lim.shockSys - 5 : EARLY_FLOOR[k];
+                next = Math.max(next, Math.min(base[k], floor));
+            }
             if (recovering) {
-                const band = RECOVERY_BAND[k];
+                const band = (lim && lim.recovery[k]) || RECOVERY_BAND[k];
                 if (band) {
-                    // Do not push a vital past normal while recovering, and never move it the wrong
-                    // way if it is already inside the band.
-                    if (base[k] < band[0]) next = Math.min(next, band[0]);
-                    else if (base[k] > band[1]) next = Math.max(next, band[1]);
+                    // Recovery always moves a vital TOWARDS normal and stops at the edge of the band
+                    // (a hypertensive patient's pressure comes down; it is never pushed higher), and
+                    // a vital already inside the band stays where it is.
+                    const size = Math.abs(step);
+                    if (base[k] < band[0]) next = Math.min(base[k] + size, band[0]);
+                    else if (base[k] > band[1]) next = Math.max(base[k] - size, band[1]);
                     else next = base[k];
                 }
             }
@@ -1601,7 +1629,13 @@
         const fullyMet = rows.filter(r => r.status === 'met').length;
         const partial = rows.filter(r => r.status === 'partial').length;
         const creditSum = rows.reduce((sum, r) => sum + r.fraction, 0);
+        // An objective only the facilitator can judge, and not yet ticked, has not been assessed.
+        // It is not a failure: it is left out of the score until someone marks it.
+        const notAssessed = rows.filter(r => r.facilitatorJudged && r.status === 'none').length;
+        const assessed = total - notAssessed;
         return {
+            notAssessed,
+            assessed,
             objectives: rows,
             total,
             fullyMet,
@@ -1609,9 +1643,9 @@
             notStarted: rows.filter(r => r.status === 'none').length,
             // Strict: only fully-completed objectives count. This is the headline number and it never
             // goes up because of partial work.
-            score: total > 0 ? Math.round((fullyMet / total) * 100) : null,
+            score: total > 0 ? (assessed > 0 ? Math.round((fullyMet / assessed) * 100) : 0) : null,
             // Component-weighted partial credit, always shown alongside and always labelled.
-            partialScore: total > 0 ? Math.round((creditSum / total) * 100) : null,
+            partialScore: total > 0 ? (assessed > 0 ? Math.round((creditSum / assessed) * 100) : 0) : null,
             hasPartial: partial > 0
         };
     };

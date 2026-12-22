@@ -91,7 +91,7 @@ test('a premade scenario shows its summary, the full scenario, and the leg fract
   await startQuickSim(page);
   await loadPremade(page, 'AM002', { quickSim: false, profile: 'A 30-year-old motorcyclist with a closed fracture of the left femur.' });
   const summary = page.getByTestId('scenario-summary');
-  await expect(summary).toContainText('Severe Sepsis');
+  await expect(summary).toContainText('Sepsis (Pneumonia)');
   expect(await parts(page)).toEqual(expect.arrayContaining(['limbs', 'injury-thigh-fracture']));
   expect(await page.evaluate(() => window.Injuries.forScenario(window.__simEngine.state.scenario).map(i => `${i.region}:${i.kind}:${i.side}`))).toContain('thigh:fracture:L');
   expect(await parts(page)).not.toContain('traction');

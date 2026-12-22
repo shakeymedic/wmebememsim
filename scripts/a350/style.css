@@ -136,8 +136,8 @@ body.t1fs .fs-exit:hover,body.t1fs .fs-exit:focus-visible{opacity:1}
 .smp .ebar em{position:absolute;top:-3px;width:4px;height:18px;margin-left:-2px;background:#fff;border-radius:2px}
 .smp .fbar{height:8px;margin:2px 0 4px;background:#222d38;border-radius:2px}.smp .fbar i{display:block;height:8px;background:#93a3b3;border-radius:2px}.smp .fbar i.t{background:#7fd3ff}
 .trcv{display:block;width:1080px;height:430px}
-.vsel{position:absolute;left:10px;top:44px;display:flex;flex-direction:column;gap:6px}
-.vsel button{width:64px;height:34px;border-radius:6px;border:2px solid #6c757d;background:#f5f6f7;font-size:15px;font-weight:700;color:#222;padding:0;cursor:pointer}
+.vsel{position:absolute;left:10px;top:40px;display:flex;flex-direction:column;gap:2px}
+.vsel button{width:70px;height:46px;border-radius:6px;border:2px solid #6c757d;background:#f5f6f7;font-size:15px;font-weight:700;color:#222;padding:0;cursor:pointer}
 .vsel button[aria-pressed="true"]{color:#111;border-color:#111;box-shadow:inset 0 0 0 2px #111}
 .vsel button[data-agent="sev"]{background:#fde68a}.vsel button[data-agent="iso"]{background:#e9d5ff}.vsel button[data-agent="des"]{background:#bfdbfe}
 .vsel button:not([aria-pressed="true"]){opacity:.6}
@@ -196,7 +196,7 @@ body.t1fs .fs-exit:hover,body.t1fs .fs-exit:focus-visible{opacity:1}
 .win[hidden]{display:none}
 .win .wx{position:absolute;right:8px;top:8px;width:34px;height:34px;border:1px solid #888;background:#d9d9d9;color:#333;font-size:18px;line-height:30px;padding:0;border-radius:3px;z-index:2}
 .win .wtitle{position:absolute;left:14px;top:8px;right:50px;height:34px;font-size:21px;font-weight:600;line-height:34px;color:#222}
-.win .htabs{position:absolute;left:10px;top:8px;display:flex;gap:2px}
+.win .htabs{position:absolute;left:10px;top:8px;display:flex;gap:2px;z-index:2}
 .win .htabs button{background:#d0d4d8;border:1px solid #b5b5b5;color:#222;font-size:16px;padding:0 16px;height:36px;border-radius:3px 3px 0 0}
 .win .htabs button[aria-selected="true"]{background:#fff;border-color:#888;font-weight:700}
 .win .wbody{position:absolute;left:10px;right:10px;top:50px;bottom:62px;overflow:auto;padding:4px 8px}
@@ -297,6 +297,13 @@ body.t1fs .fs-exit:hover,body.t1fs .fs-exit:focus-visible{opacity:1}
 .hsw:after,.t1 .k.ap:after,.t1 .k:not(.pw):after{border-radius:12px}
 .win .wx:after{width:max(100%,var(--shit,44px));height:max(100%,var(--shit,44px))}
 .mm:after{content:"";position:absolute;left:-6px;right:-6px;top:-2px;bottom:-2px}
+/* the windows: tabs, buttons and the dialog's keys are drawn at the real size and take a full-size touch around them */
+.win .htabs button,.win .wb,.dlg .wb,.dlg .wx,.vsel button,.ab-on{position:relative}
+.win .htabs button:after{content:"";position:absolute;left:-1px;right:-1px;top:-8px;height:max(100%,var(--shit,44px))}
+.win .wb:after,.dlg .wb:after{content:"";position:absolute;left:-3px;right:-3px;top:50%;height:max(100%,var(--shit,44px));transform:translateY(-50%)}
+.dlg .wx:after{content:"";position:absolute;left:50%;top:50%;width:max(100%,var(--shit,44px));height:max(100%,var(--shit,44px));transform:translate(-50%,-50%)}
+.vsel button:after{content:"";position:absolute;left:-10px;right:-14px;top:-1px;bottom:-1px}
+.ab-on:after{content:"";position:absolute;left:0;right:0;top:50%;height:max(100%,var(--hit,44px));transform:translateY(-50%)}
 .ttab:after,.tsync:after,.tmore:after{content:"";position:absolute;left:-2px;right:-2px;bottom:0;height:max(100%,min(var(--shit,44px),84px))}
 /* ---- a tall screen (a tablet held upright): the machine stacked, the screen on top and the gas and breathing
    system underneath, so it fills the width (fitDevice adds .portrait; the arrangement is the simulator's) ---- */

@@ -213,7 +213,8 @@ test('a ventilating T1 drives SpO2, RR and ETCO2 while the clock is stopped; typ
   expect(await eng(() => window.__simEngine.state.vitals.etco2)).toBeGreaterThan(3);
   // The candidate turns the oxygen down to 21%: the patient desaturates
   await vent.evaluate(() => { window.__vent.V.set.o2 = 21; });
-  await expect.poll(() => eng(() => window.__simEngine.state.vitals.spO2), { timeout: 30000 }).toBeLessThan(85);
+  // (the oxygen already in the lungs washes out first, so this takes up to a minute)
+  await expect.poll(() => eng(() => window.__simEngine.state.vitals.spO2), { timeout: 75000 }).toBeLessThan(85);
 
   // The facilitator types an SpO2: it stays as typed until released
   await eng(() => window.__simEngine.dispatch({ type: 'MANUAL_VITAL_UPDATE', payload: { key: 'spO2', value: 97 } }));
@@ -500,13 +501,14 @@ test('mucus plugging: low sats that oxygen barely helps, low tidal volumes, clea
   await expect.poll(() => vent.evaluate(() => window.__vent.ventStateNow().mon.vte || 0), { timeout: 20000 }).toBeGreaterThan(450);
   await expect.poll(() => E(() => window.__simEngine.state.vitals.spO2), { timeout: 30000 }).toBeGreaterThan(96);
 
+  const ppeak0 = await vent.evaluate(() => window.__vent.ventStateNow().mon.ppeak);
   const panel = page.getByTestId('vent-problems');
   await panel.getByRole('button', { name: 'Mucus plugging (lobar collapse)' }).click();
   await expect(page.getByTestId('vent-problem-signs')).toContainText('Bronchoscopy fixes it');
-  // on 100% oxygen the sats still fall below 92%, and the pressure-limited breaths get smaller
+  // on 100% oxygen the sats still fall below 92%; one lobe down stiffens the lungs by about a third,
+  // so the same breath needs more pressure (or, pressure-limited, gets smaller)
   await expect.poll(() => E(() => window.__simEngine.state.vitals.spO2), { timeout: 60000 }).toBeLessThan(92);
-  await expect.poll(() => vent.evaluate(() => window.__vent.ventStateNow().mon.vte || 999), { timeout: 20000 }).toBeLessThan(400);
-  expect(await vent.evaluate(() => window.__vent.ventStateNow().mon.ppeak)).toBeGreaterThan(25);
+  await expect.poll(() => vent.evaluate(() => { const m = window.__vent.ventStateNow().mon; return m.vte < 400 ? 99 : m.ppeak; }), { timeout: 30000 }).toBeGreaterThan(ppeak0 + 3);
 
   await panel.getByRole('button', { name: 'Bronchoscopy done: clear the plug' }).click();
   await expect.poll(() => E(() => (window.__simEngine.state.vent.probs || []).includes('plug'))).toBe(false);

@@ -24,7 +24,7 @@
         const [kind, setKind] = useState(hasQuick ? 'quick' : 'scenario');
         const [pt, setPt] = useState({ age: '', sex: 'Male', weight: '', hr: '', bpSys: '', bpDia: '', spO2: '', temp: '' });
         const setField = (k, v) => setPt(p => ({ ...p, [k]: v }));
-        const PT_FIELDS = [['age', 'Age', 'years', 1, 110, 40], ['weight', 'Weight', 'kg', 3, 250, 75], ['hr', 'Heart rate', '/min', 30, 200, 68], ['bpSys', 'Systolic BP', 'mmHg', 50, 220, 108],
+        const PT_FIELDS = [['age', 'Age', 'years', 16, 110, 40], ['weight', 'Weight', 'kg', 40, 250, 75], ['hr', 'Heart rate', '/min', 30, 200, 68], ['bpSys', 'Systolic BP', 'mmHg', 50, 220, 108],
             ['bpDia', 'Diastolic BP', 'mmHg', 20, 140, 62], ['spO2', 'SpO2', '%', 70, 100, 99], ['temp', 'Temperature', '\u00b0C', 32, 41, 36.4]];
         const ptBad = (f) => { const v = pt[f[0]]; if (v === '') return false; const n = Number(v); return !Number.isFinite(n) || n < f[3] || n > f[4]; };
         const ptInvalid = PT_FIELDS.some(ptBad);
@@ -53,6 +53,9 @@
         // A scenario with an intubated patient starts with the case under way on the anaesthetic machines; the
         // facilitator can have the machine switched off instead, for the candidate to check and start.
         const [cold, setCold] = useState(false);
+        // the wording of the Mode choice follows the machine that will be used
+        const usedDev = kind === 'quick' && hasQuick ? quickDevice : device;
+        const anaesDev = usedDev === 'a350' || usedDev === 'flow';
         const canCold = !!sel && (device === 'a350' || device === 'flow') && !!sel.lung && sel.lung.run === 1;
         const label = (id) => { const p = VP.PROBLEMS.find(x => x.id === id); return p ? p.label : id; };
         const optionClass = (on) => `text-left p-3 rounded border transition-colors ${on ? 'bg-sky-900/40 border-sky-400 text-white' : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'}`;
@@ -79,6 +82,19 @@
                         </button>
                     </div>
                 )}
+                <div>
+                    <div className="text-[10px] text-slate-400 uppercase font-bold mb-1">Mode</div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button type="button" onClick={() => setMode('education')} className={optionClass(mode === 'education')} aria-pressed={mode === 'education'}>
+                            <div className="font-bold">Education</div>
+                            <div className="text-xs text-slate-400">{anaesDev ? 'The machine shows a guide: what each alarm means and how to do each step.' : 'The ventilator shows its alarm troubleshooting help.'}</div>
+                        </button>
+                        <button type="button" onClick={() => setMode('assessment')} className={optionClass(mode === 'assessment')} aria-pressed={mode === 'assessment'}>
+                            <div className="font-bold">Assessment</div>
+                            <div className="text-xs text-slate-400">{anaesDev ? 'No guide or alarm help on the machine.' : 'No alarm help on the ventilator.'}</div>
+                        </button>
+                    </div>
+                </div>
                 {kind === 'quick' && hasQuick && (
                     <div className="space-y-3" data-testid="an-quick-form">
                         <div>
@@ -86,7 +102,8 @@
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 {quickDevices.map(d => (
                                     <button key={d} type="button" data-quick-device={d} onClick={() => pickDevice(d)} className={optionClass(quickDevice === d)} aria-pressed={quickDevice === d}>
-                                        <div className="font-bold">{VP.MODELS[d]}</div>
+                                        <div className="font-bold">{VP.MODEL_MAKE[d] || VP.MODELS[d]}</div>
+                                    {VP.MODEL_MAKE[d] && <div className="text-xs text-slate-400" data-testid="an-make-note">{VP.MODELS[d]}. Styled on this machine; not made or endorsed by its manufacturer.</div>}
                                     </button>
                                 ))}
                             </div>
@@ -129,25 +146,13 @@
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             {devices.map(d => (
                                 <button key={d} type="button" data-vent-device={d} onClick={() => pickDevice(d)} className={optionClass(device === d)} aria-pressed={device === d}>
-                                    <div className="font-bold">{VP.MODELS[d]}</div>
+                                    <div className="font-bold">{VP.MODEL_MAKE[d] || VP.MODELS[d]}</div>
+                                    {VP.MODEL_MAKE[d] && <div className="text-xs text-slate-400" data-testid="an-make-note">{VP.MODELS[d]}. Styled on this machine; not made or endorsed by its manufacturer.</div>}
                                 </button>
                             ))}
                         </div>
                     </div>
                 )}
-                <div>
-                    <div className="text-[10px] text-slate-400 uppercase font-bold mb-1">Mode</div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <button type="button" onClick={() => setMode('education')} className={optionClass(mode === 'education')} aria-pressed={mode === 'education'}>
-                            <div className="font-bold">Education</div>
-                            <div className="text-xs text-slate-400">The ventilator shows its alarm troubleshooting help.</div>
-                        </button>
-                        <button type="button" onClick={() => setMode('assessment')} className={optionClass(mode === 'assessment')} aria-pressed={mode === 'assessment'}>
-                            <div className="font-bold">Assessment</div>
-                            <div className="text-xs text-slate-400">No alarm help on the ventilator. Feedback in the debrief.</div>
-                        </button>
-                    </div>
-                </div>
                 <div>
                     <div className="text-[10px] text-slate-400 uppercase font-bold mb-1">Scenario</div>
                     <div className="space-y-3">
@@ -158,7 +163,8 @@
                                     {g.items.map(s => (
                                         <button key={s.id} type="button" data-vent-scenario={s.id} onClick={() => setChoice(s.id)} className={optionClass(choice === s.id)} aria-pressed={choice === s.id}>
                                             <div className="font-bold text-sm">{s.name}</div>
-                                            <div className="text-[11px] text-slate-400 line-clamp-2">{s.description}</div>
+                                            {/* the chosen scenario shows its whole brief, so the facilitator can read it before starting */}
+                                            <div data-testid={choice === s.id ? 'an-brief-full' : undefined} className={`text-[11px] ${choice === s.id ? 'text-slate-200' : 'text-slate-400 line-clamp-2'}`}>{s.description}</div>
                                         </button>
                                     ))}
                                 </div>
@@ -188,7 +194,7 @@
                     </div>
                 )}
                 <button type="button" onClick={() => onStart({ scenario: choice, mode, device, cold: canCold && cold })}
-                        className="w-full py-4 text-lg font-bold rounded bg-sky-600 hover:bg-sky-500 text-white shadow-lg shadow-sky-900/20">{device === 'a350' || device === 'flow' ? 'Start anaesthetic machine scenario' : device === 'c6' ? 'Start ICU ventilator scenario' : 'Start Ventilator Sim'}</button>
+                        className="w-full py-4 text-lg font-bold rounded bg-sky-600 hover:bg-sky-500 text-white shadow-lg shadow-sky-900/20">{anaesDev ? 'Start anaesthetic machine scenario' : device === 'c6' ? 'Start ICU ventilator scenario' : 'Start Ventilator Sim'}</button>
                 </React.Fragment>}
             </div>
         );

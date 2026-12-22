@@ -532,8 +532,9 @@
             // that were and were not done, so a partial objective is never printed as a bare failure.
             const objRows = allObjectives.map(obj => {
                 const r = statusOf(obj);
-                const colour = r.status === 'met' ? '#22c55e' : r.status === 'partial' ? '#fbbf24' : '#ef4444';
-                const label = r.status === 'met' ? '\u2713 Met' : r.status === 'partial' ? '\u25D0 Partly done' : '\u2715 Not Met';
+                const unassessed = r.status === 'none' && r.facilitatorJudged;
+                const colour = r.status === 'met' ? '#22c55e' : r.status === 'partial' ? '#fbbf24' : unassessed ? '#94a3b8' : '#ef4444';
+                const label = r.status === 'met' ? '\u2713 Met' : r.status === 'partial' ? '\u25D0 Partly done' : unassessed ? '\u2013 Not assessed' : '\u2715 Not Met';
                 const detail = (r.components && r.components.length)
                     ? `${r.metComponents.length ? 'Done: ' + esc(r.metComponents.join(', ')) : ''}${r.metComponents.length && r.missingComponents.length ? '<br>' : ''}${r.missingComponents.length ? 'Not done: ' + esc(r.missingComponents.join(', ')) : ''}`
                     : `<span style="color:#64748b;">Facilitator judgement${r.status === 'met' ? ': ticked as demonstrated' : ': not ticked'} (not scored from actions).</span>`;
@@ -552,7 +553,7 @@
             // there are no objectives, rather than printing "100% of 0".
             const scoreBlock = score === null
                 ? `<div><div style="font-size:.75rem;color:#64748b;text-transform:uppercase;">Mode</div><div style="font-size:1.5rem;font-weight:bold;">${esc(simMode || 'Scenario')}</div><div style="font-size:.7rem;color:#64748b;">${esc(simModeDetail || 'No learning objectives \u2014 nothing to score')}</div></div>`
-                : `<div><div style="font-size:.75rem;color:#64748b;text-transform:uppercase;">Score (fully met)</div><div class="score">${esc(score)}%</div></div><div><div style="font-size:.75rem;color:#64748b;text-transform:uppercase;">Objectives Met</div><div style="font-size:1.5rem;font-weight:bold;">${esc(objectivesMet)} / ${esc(objectivesTotal)}</div>${partialCount ? `<div style="font-size:.7rem;color:#fbbf24;">+ ${esc(partialCount)} partly done</div>` : ''}</div>${partialCount ? `<div><div style="font-size:.75rem;color:#64748b;text-transform:uppercase;">With partial credit</div><div style="font-size:1.5rem;font-weight:bold;color:#fbbf24;">${esc(partialScore)}%</div><div style="font-size:.7rem;color:#64748b;">components done / components expected</div></div>` : ''}`;
+                : `<div><div style="font-size:.75rem;color:#64748b;text-transform:uppercase;">Score (fully met${(progress.notAssessed || 0) > 0 ? ', of those assessed' : ''})</div><div class="score">${(progress.notAssessed || 0) >= objectivesTotal ? '\u2013' : esc(score) + '%'}</div></div><div><div style="font-size:.75rem;color:#64748b;text-transform:uppercase;">Objectives Met</div><div style="font-size:1.5rem;font-weight:bold;">${esc(objectivesMet)} / ${esc(objectivesTotal)}</div>${partialCount ? `<div style="font-size:.7rem;color:#fbbf24;">+ ${esc(partialCount)} partly done</div>` : ''}</div>${partialCount ? `<div><div style="font-size:.75rem;color:#64748b;text-transform:uppercase;">With partial credit</div><div style="font-size:1.5rem;font-weight:bold;color:#fbbf24;">${esc(partialScore)}%</div><div style="font-size:.7rem;color:#64748b;">components done / components expected</div></div>` : ''}`;
             const objCard = objectivesTotal === 0 ? '' : `<div class="card"><h3 style="color:#a78bfa;margin-top:0;">Learning Objectives</h3><p style="color:#94a3b8;font-size:.8rem;margin-top:0;">Objectives made of more than one component are only \u201cmet\u201d when every component was done. Anything started but incomplete is shown as partly done, with the missing component named \u2014 a low score here is a discussion point, not a verdict.</p><table><thead><tr><th>Objective</th><th>Status</th><th>Components</th></tr></thead><tbody>${objRows}</tbody></table></div>`;
             // Light, print-friendly theme (it used to be dark, which printed as solid black pages).
             // The inline colours inside the cards were written for a dark background, so the CSS
@@ -609,10 +610,10 @@
                 title: cap(scenario.title || simMode || 'Simulation', 90),
                 duration: durationText,
                 score: score === null ? null : score,
-                met: objectivesMet, total: objectivesTotal, partial: partialCount,
+                met: objectivesMet, total: objectivesTotal - (progress.notAssessed || 0), partial: partialCount,
                 objectives: allObjectives.slice(0, 12).map(obj => {
                     const r = statusOf(obj);
-                    return { text: cap(obj, 140), status: r.status === 'met' ? 'met' : r.status === 'partial' ? 'partial' : 'none',
+                    return { text: cap(obj, 140), status: r.status === 'met' ? 'met' : r.status === 'partial' ? 'partial' : (r.facilitatorJudged ? 'unassessed' : 'none'),
                              missing: cap((r.missingComponents || []).join(', '), 120) };
                 }),
                 moments: keep.map(l => ({ t: String(l.simTime || ''), msg: cap(l.msg, 110), rhythm: classifyEvent(l) === 'rhythm' })),
@@ -745,8 +746,8 @@
                             ) : (
                                 <div className="flex items-center gap-4 mb-4 flex-wrap">
                                     <div>
-                                        <div className="text-4xl font-bold text-sky-400">{score}%</div>
-                                        <div className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Fully met</div>
+                                        <div className="text-4xl font-bold text-sky-400" data-testid="debrief-score">{(progress.notAssessed || 0) >= objectivesTotal ? '\u2013' : `${score}%`}</div>
+                                        <div className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">{(progress.notAssessed || 0) > 0 ? `Fully met, of the ${objectivesTotal - progress.notAssessed} assessed (${progress.notAssessed} for you to tick)` : 'Fully met'}</div>
                                     </div>
                                     {/* Partial credit is shown next to the strict score, never
                                         folded into it, so a part-treated multi-component objective reads as
