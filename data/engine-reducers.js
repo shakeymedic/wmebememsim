@@ -348,7 +348,7 @@
                 const ownedBySomething = { ...trendOwned, ...driveOwned };
                 if (isRunning && detMode === 'auto' && det && det.active !== false && detType && Number.isFinite(detRate) && detRate > 0 && !inArrest) {
                     const factor = deteriorationTreatmentFactor(detType, cs);
-                    if (factor !== 0 && applyDeteriorationTick(base, detType, detRate, factor, ownedBySomething, window.__pkInternals.ageBandOf(cs && cs.scenario))) vitalsChanged = true;
+                    if (factor !== 0 && applyDeteriorationTick(base, detType, detRate, factor, ownedBySomething, window.__pkInternals.ageBandOf(cs && cs.scenario), cs ? cs.time : undefined)) vitalsChanged = true;
                 }
 
                 // ----- STEP 3b: RATE-DRIVEN VITALS (Wave 4a, PART 2D).
@@ -609,7 +609,8 @@
                 // The mode is logged at scenario start and on every change so a facilitator who never
                 // touches the toggle is never surprised by moving numbers.
                 const det0 = action.payload.deterioration || null;
-                const detMode0 = (det0 && det0.active && normaliseDeteriorationType(det0.type) && Number(det0.rate) > 0) ? 'auto' : 'manual';
+                // A fully scripted pack tells the facilitator to set each stage by hand: it starts in manual.
+                const detMode0 = (det0 && det0.active && action.payload.scripted !== true && normaliseDeteriorationType(det0.type) && Number(det0.rate) > 0) ? 'auto' : 'manual';
                 // WAVE 4b / A2 + A6: QUICK SIM. The synthetic blank patient carries no `deterioration`
                 // block, so detMode0 resolves to 'manual' with no special case — requirement A6 — while
                 // the AUTO/MANUAL toggle stays available because it is state-driven, not scenario-driven.

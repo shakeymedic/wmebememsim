@@ -295,13 +295,14 @@ window.RAW_SCENARIOS = [
   { id: 'PS009', title: 'Acute Delirium (Elderly)', category: 'Psychiatric', ageRange: 'Elderly', acuity: 'Majors', ageGenerator: () => getRandomInt(78, 94), patientProfileTemplate: "A {age}-year-old {sex} with mild dementia. Two days of fluctuating confusion, worse at night, seeing cats in the room.", presentingComplaint: 'Confusion', instructorBrief: { progression: "Hyperactive delirium from a urinary infection and constipation, compounded by an anticholinergic burden. Treat the cause. Sedation is a last resort and worsens outcomes.", interventions: ["Find and treat the cause", "Non-pharmacological measures", "Medication review", "Avoid routine sedation"], learningObjectives: ["Distinguish delirium from dementia", "Systematically search for precipitants", "Use non-pharmacological management first"] }, vitalsMod: { hr: 96, bpSys: 132, spO2: 95, rr: 20, temp: 37.8, gcs: 14, bm: 6.2 }, deterioration: { active: true, rate: 0.03, type: 'neuro' }, ecg: { type: "Sinus Rhythm", findings: "Sinus rhythm" }, stabilisers: ['Fluids', 'Ceftriaxone'], recommendedActions: ['Obs', 'IV Access', 'Fluids', 'Ceftriaxone', 'Paracetamol', 'CheckGlucose'] },
   { id: 'PS010', title: 'Section 136 and Capacity Assessment', category: 'Psychiatric', ageRange: 'Adult', acuity: 'Majors', ageGenerator: () => getRandomInt(20, 50), patientProfileTemplate: "A {age}-year-old {sex} brought in under Section 136 from a bridge. Now calm, articulate, and demanding to leave immediately.", presentingComplaint: 'Mental Health Crisis', instructorBrief: { progression: "The legal and ethical challenge is the scenario. Section 136 permits detention in a place of safety for up to 24 hours (extendable by 12 on clinical grounds) whether or not the patient has capacity, until a doctor and an approved mental health professional have assessed; it does not authorise treatment. Assess capacity formally and know when common law or the Mental Capacity Act applies.", interventions: ["Capacity assessment", "Liaise with AMHP and police", "Place of safety", "Document reasoning"], learningObjectives: ["Understand the scope and limits of Section 136", "Perform and document a capacity assessment", "Distinguish the Mental Health Act from the Mental Capacity Act"] }, vitalsMod: { hr: 88, bpSys: 126, spO2: 98, rr: 16, gcs: 15 }, deterioration: { active: false, rate: 0.01, type: 'neuro' }, ecg: { type: "Sinus Rhythm", findings: "Normal sinus rhythm" }, recommendedActions: ['Obs'] },
   // ---------------------------------------------------------------------------------------------
-  // Paediatric SHO teaching set (December 2026): four fully scripted scenarios, each with a
+  // Paediatric SHO teaching set (December 2026): five fully scripted scenarios, each with a
   // facilitator pack (markScheme). Fixed age, weight and name so the WETFLAG card matches the pack.
   // Checked against PiP/BCGP Paediatric Guidelines 2025-28, the RCUK 2025 paediatric drug chart and
   // algorithms (Feb 2026), NICE NG232 and NICE NG39.
   // ---------------------------------------------------------------------------------------------
   {
     "id": "PA038",
+    "scripted": true,
     "title": "Bronchiolitis with Apnoea (4-week-old, RSV)",
     "category": "Medical",
     "ageRange": "Paediatric",
@@ -518,6 +519,7 @@ window.RAW_SCENARIOS = [
   },
   {
     "id": "PT008",
+    "scripted": true,
     "title": "Infant Head Injury with Bruising and Seizure (NAI)",
     "category": "Trauma",
     "ageRange": "Paediatric",
@@ -743,6 +745,7 @@ window.RAW_SCENARIOS = [
   },
   {
     "id": "PT009",
+    "scripted": true,
     "title": "Child Pedestrian: Splenic Bleed and Femoral Fracture (6-year-old)",
     "category": "Trauma",
     "ageRange": "Paediatric",
@@ -990,6 +993,7 @@ window.RAW_SCENARIOS = [
   },
   {
     "id": "PA039",
+    "scripted": true,
     "title": "Collapsed 9-day-old: Duct-dependent Coarctation",
     "category": "Medical",
     "ageRange": "Paediatric",
@@ -1218,6 +1222,7 @@ window.RAW_SCENARIOS = [
   // against NICE NG254 and NG240; local points and WETFLAG as recorded in the lesson plan (8 Dec).
   {
     "id": "PA040",
+    "scripted": true,
     "title": "Febrile 1-year-old: Sepsis with a Non-blanching Rash (NICE NG254)",
     "category": "Medical",
     "ageRange": "Paediatric",

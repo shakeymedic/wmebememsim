@@ -1313,7 +1313,11 @@
     };
 
     // Integrate one second of deterioration into `base` IN PLACE. Returns true if anything moved.
-    const applyDeteriorationTick = (base, type, rate, factor, ownedByTrend, band) => {
+    // For the first four minutes an untreated patient does not fall below a systolic of 55 or an
+    // SpO2 of 78%: the team gets a fair chance to assess before the numbers are unsurvivable.
+    const EARLY_SECONDS = 240;
+    const EARLY_FLOOR = { bpSys: 55, spO2: 78 };
+    const applyDeteriorationTick = (base, type, rate, factor, ownedByTrend, band, elapsed) => {
         const deltas = deteriorationDeltas(type, base, band);
         const lim = AGE_LIMITS[band] || null;
         if (!deltas) return false;
@@ -1330,6 +1334,10 @@
             let next = base[k] + step;
             const bound = (lim && lim.bound[k]) || DETERIORATION_BOUND[k];
             if (bound) next = Math.min(bound[1], Math.max(bound[0], next));
+            if (Number.isFinite(elapsed) && elapsed < EARLY_SECONDS && EARLY_FLOOR[k] !== undefined && step < 0) {
+                const floor = (k === 'bpSys' && lim) ? lim.shockSys - 5 : EARLY_FLOOR[k];
+                next = Math.max(next, Math.min(base[k], floor));
+            }
             if (recovering) {
                 const band = (lim && lim.recovery[k]) || RECOVERY_BAND[k];
                 if (band) {
@@ -1621,7 +1629,13 @@
         const fullyMet = rows.filter(r => r.status === 'met').length;
         const partial = rows.filter(r => r.status === 'partial').length;
         const creditSum = rows.reduce((sum, r) => sum + r.fraction, 0);
+        // An objective only the facilitator can judge, and not yet ticked, has not been assessed.
+        // It is not a failure: it is left out of the score until someone marks it.
+        const notAssessed = rows.filter(r => r.facilitatorJudged && r.status === 'none').length;
+        const assessed = total - notAssessed;
         return {
+            notAssessed,
+            assessed,
             objectives: rows,
             total,
             fullyMet,
@@ -1629,9 +1643,9 @@
             notStarted: rows.filter(r => r.status === 'none').length,
             // Strict: only fully-completed objectives count. This is the headline number and it never
             // goes up because of partial work.
-            score: total > 0 ? Math.round((fullyMet / total) * 100) : null,
+            score: total > 0 ? (assessed > 0 ? Math.round((fullyMet / assessed) * 100) : 0) : null,
             // Component-weighted partial credit, always shown alongside and always labelled.
-            partialScore: total > 0 ? Math.round((creditSum / total) * 100) : null,
+            partialScore: total > 0 ? (assessed > 0 ? Math.round((creditSum / assessed) * 100) : 0) : null,
             hasPartial: partial > 0
         };
     };
