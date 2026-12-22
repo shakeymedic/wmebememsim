@@ -139,7 +139,7 @@ test('settings: touch, turn and press the knob to confirm; an unconfirmed change
   await dev.locator('#kCW').click();
   await dev.locator('#knob').click();
   await expect.poll(() => dev.evaluate(() => window.__vent.V.set.rate)).toBe(13);
-  expect(await logHas(page, /Setting changed: RR 13/)).toBe(true);
+  await expect.poll(() => logHas(page, /Setting changed: RR 13/)).toBe(true);   // the log line reaches the controller a moment after the machine changes
   // PEEP 3 -> 5, not confirmed: back to 3 after 15 s
   await dev.locator('[data-scope="ctrl"][data-key="peep"]').click();
   await dev.locator('#kCW').click(); await dev.locator('#kCW').click();
@@ -153,7 +153,7 @@ test('settings: touch, turn and press the knob to confirm; an unconfirmed change
   expect((await state(dev)).mode).toBe('SCMV');
   await dev.locator('#knob').click();
   await expect.poll(() => state(dev).then(s => s.mode)).toBe('PCV+');
-  expect(await logHas(page, /Mode changed VC-CMV → PC-CMV/)).toBe(true);
+  await expect.poll(() => logHas(page, /Mode changed VC-CMV → PC-CMV/)).toBe(true);   // the log line reaches the controller a moment after the machine changes
   await dev.waitForTimeout(8000);
   // Pinsp is the total pressure on the A350 (15), not above PEEP
   const s = await state(dev);
