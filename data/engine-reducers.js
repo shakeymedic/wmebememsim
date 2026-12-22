@@ -669,7 +669,9 @@
                     vent: (p.vent && typeof p.vent === 'object' && window.VENT_PROFILES && window.VENT_PROFILES.profiles[p.vent.profile])
                         ? { profile: p.vent.profile, breathing: p.vent.breathing === true || p.vent.breathing === false ? p.vent.breathing : null,
                             lung: (p.vent.lung && typeof p.vent.lung === 'object') ? { ...p.vent.lung } : {},
-                            probs: window.VENT_PROFILES.probList(p.vent.probs), assess: p.vent.assess === true, model: window.VENT_PROFILES.modelOf(p.vent.model) } : null,
+                            probs: window.VENT_PROFILES.probList(p.vent.probs), assess: p.vent.assess === true, model: window.VENT_PROFILES.modelOf(p.vent.model),
+                            // the facilitator's (or the scenario's) airway and Simple mode survive a reload too
+                            simple: p.vent.simple === true, airway: ['mask', 'sga', 'tube'].indexOf(p.vent.airway) !== -1 ? p.vent.airway : null } : null,
                     activeInterventions: new Set(p.activeInterventions || []),
                     completedObjectives: new Set(p.completedObjectives || []),
                     // Point-of-care results and compressions in progress, when the snapshot carries them.
@@ -856,7 +858,10 @@
                 const fallback = VP ? VP.profileForScenario(scen) : 'normal';
                 const profile = (p.profile !== undefined ? p.profile : (cur.profile || fallback));
                 const breathing = (p.breathing !== undefined ? p.breathing : cur.breathing);
-                let lung = p.lung === null ? {} : { ...(cur.lung || {}) };
+                // The two values that ride with the lung but are not sliders (the case already under way, the weight)
+                // stay when the lungs are reset or a new profile is chosen.
+                const keepStart = () => { const o = {}; ['run', 'wt'].forEach(k => { if (cur.lung && cur.lung[k] !== undefined) o[k] = cur.lung[k]; }); return o; };
+                let lung = p.lung === null ? keepStart() : { ...(cur.lung || {}) };
                 if (p.lung && VP) Object.keys(p.lung).forEach(k => {
                     const d = VP.LUNG_ADJ[k]; if (!d) return;
                     const v = p.lung[k];
@@ -865,7 +870,7 @@
                     if (Number.isFinite(n)) lung[k] = Math.min(d.max, Math.max(d.min, n));
                 });
                 // A new profile starts from its own lung.
-                if (p.profile !== undefined && p.profile !== cur.profile && p.lung === undefined) lung = {};
+                if (p.profile !== undefined && p.profile !== cur.profile && p.lung === undefined) lung = keepStart();
                 const probs = p.probs !== undefined ? (VP ? VP.probList(p.probs) : []) : (cur.probs || []);
                 const assess = p.assess !== undefined ? p.assess === true : !!cur.assess;
                 // Which machine the candidate has: the Transport ventilator, the ICU ventilator or the

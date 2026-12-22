@@ -734,6 +734,9 @@
                  // what is attached; both now resolve through getSensors() over the same set.
                  if (key === 'Obs' || STANDARD_SENSOR_KEYS.indexOf(key) !== -1) dispatch({ type: 'DETACH_SENSOR', payload: key });
                  else dispatch({ type: 'REMOVE_INTERVENTION', payload: key });
+                 // A scenario that started on the face mask: with the airway device out again, the circuit is back on the mask.
+                 if ((key === 'RSI' || key === 'FONA' || key === 'i-gel') && cur.vent && cur.vent.airway === null
+                     && cur.scenario && cur.scenario.ventSim && cur.scenario.ventSim.airway === 'none' && Number((cur.scenario.ventSim.lung || {}).run) === 2) dispatch({ type: 'SET_VENT_CONFIG', payload: { airway: 'mask' } });
                  // Stopping compressions clears the flag as well as starting the drug's offset tail.
                  if (action.effect && action.effect.cpr === true && cur.cprInProgress) dispatch({ type: 'TOGGLE_CPR', payload: false });
                  // Taken off before START: its effect never reaches the patient.

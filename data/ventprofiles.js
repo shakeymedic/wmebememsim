@@ -106,8 +106,8 @@
     // The controller's interventions that end an event when they are given (data/engine.js applyIntervention):
     // the first-line treatment of each, so the facilitator does not have to press the event off as well.
     // Events with no single treatment (a disconnection, an embolus, the machine faults) are ended by hand.
-    var ANAES_TREAT = { mh: ['Dantrolene'], aware: ['Propofol', 'Midazolam', 'Ketamine'], nmb: ['Roc', 'Sux'],
-        laryngo: ['Sux', 'Propofol', 'Roc'], cico: ['FONA'], anaph: ['AdrenalineIVSmall', 'AdrenalinePush'], brady: ['Atropine', 'Glycopyrronium'] };
+    var ANAES_TREAT = { mh: ['Dantrolene'], aware: ['Propofol', 'Midazolam', 'Ketamine'], nmb: ['Roc'],
+        laryngo: ['Sux', 'Propofol', 'Roc'], cico: ['FONA'], anaph: ['AdrenalineIVSmall', 'AdrenalinePush'], brady: ['Atropine', 'Glycopyrronium'], endo: ['TubeWithdraw'] };
     // The facilitator's problem buttons, grouped as a DOPES check would find them.
     var PROBLEM_GROUPS = [
         ['Tube and circuit', ['tubeout', 'endo', 'block', 'kink', 'disc']],
@@ -139,6 +139,7 @@
         soda: 'Inspired CO2 rises above zero (the CO2 trace no longer returns to the baseline) and end-tidal CO2 climbs. A fresh-gas flow above the minute volume hides it. Press again once the absorber is changed.',
         vapempty: 'No agent leaves the vaporiser whatever the setting: inspired and end-tidal agent fall and the low xMAC alarm follows. Press again once it is refilled.',
         disc: 'Low pressure and low volume alarms, no CO2 trace, the bag empties. Press again once it is reconnected.',
+        mains: 'The machine alarms and runs on its battery. Press again to restore the mains.',
         o2fail: 'Oxygen supply alarm; the machine cannot deliver its oxygen. Press again to restore the supply.',
         circ: 'The bag slowly empties at low flows and the leak test fails. Press again once it is fixed.'
     };

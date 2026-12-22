@@ -2225,7 +2225,8 @@ knob.addEventListener('pointermove', e => {
   while (drag.acc >= 20) { drag.acc -= 20; turn(1); }
   while (drag.acc <= -20) { drag.acc += 20; turn(-1); }
 });
-knob.addEventListener('pointerup', () => { if (drag && drag.moved > 12) suppressClick = true; drag = null; });
+/* a mouse sends a click after a drag (swallowed here); a finger does not, so nothing may be swallowed after a touch drag */
+knob.addEventListener('pointerup', (e) => { if (drag && drag.moved > 12 && e.pointerType === 'mouse') suppressClick = true; drag = null; });
 knob.addEventListener('pointercancel', () => { drag = null; });
 function angleOf(e) { const r = knob.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI; }
 knob.addEventListener('click', () => { if (suppressClick) { suppressClick = false; return; } pressKnob(); });

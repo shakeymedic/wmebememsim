@@ -169,6 +169,9 @@
         // plug: PEEP above 5 reopens a little of it (1% of the flow per cmH2O), never more than 40%.
         // A tension pneumothorax: until it is decompressed.
         var qs = (lung.ptxShunt || 0) + (lung.plug ? Math.max(lung.plug * 0.6, lung.plug - 0.01 * Math.max(0, peep - 5)) : 0) + (lung.oneLung || 0);
+        // The anaesthetic events that spoil gas exchange do so as true shunt too, so the saturation falls even on
+        // 50% oxygen or more (the simulator's own sizes: embolus about 90%, anaphylaxis 92%, hyperthermia 96%).
+        qs += 0.25 * f.embol + 0.2 * f.anaph + 0.1 * f.mh;
         if (qs > 0) spo2T = (1 - qs) * spo2T + qs * 65;
         // A tube in the oesophagus: no oxygen reaches the lungs, so the patient desaturates over a minute or two.
         if (tubeOut) spo2T = Math.min(spo2T, 70);
@@ -193,9 +196,13 @@
         var paco2 = p.paco2 + (target - p.paco2) / CO2_TAU;
         var conn = Number(ph.conn) > 0;
         var rr = clamp(Math.round(num(ph.rr, 0)), 0, 60);
+        // A failing circulation carries less CO2 to the lungs: the end-tidal value falls with the blood pressure
+        // (full at a systolic of 90, down to 55% at 40; the simulator's own sizes).
+        var sbp = num(shown && shown.bpSys, 120);
+        var lowFlow = sbp > 0 ? clamp(0.55 + 0.45 * (sbp - 40) / 50, 0.55, 1) : 1;
         // No gas through the circuit: nothing to measure at the mouth.
         // An embolus: blood no longer reaches ventilated lung, so far less CO2 comes out with each breath.
-        var etco2 = conn && rr > 0 && !tubeOut && !hasProb(cfg, 'cico') ? clamp((paco2 - gap) * (1 - 0.55 * f.embol) * (hasProb(cfg, 'laryngo') ? 0.25 : 1), 0, 15) : 0;   // laryngospasm: a tiny trace
+        var etco2 = conn && rr > 0 && !tubeOut && !hasProb(cfg, 'cico') ? clamp((paco2 - gap) * (1 - 0.55 * f.embol) * (hasProb(cfg, 'laryngo') ? 0.25 : 1) * lowFlow, 0, 15) : 0;   // laryngospasm: a tiny trace
         // HR rises with hypoxia and hypercapnia; air trapping lowers BP (as in the trainer).
         // Only on an invasive ventilator: in NIV the measured AutoPEEP mostly reflects a short
         // expiration from leak and TI max, not a hyperinflated chest.
@@ -205,12 +212,13 @@
         var fight = clamp(num(ph.fight, 0), 0, 1);
         var offsets = {
             // A tension pneumothorax also obstructs venous return (until it is decompressed or fixed).
-            hr: (spo2 < 88 ? (88 - spo2) * 1.5 : 0) + (paco2 > 9 ? 6 : 0) + (ptx ? 25 : 0) + 20 * fight
+            // profound hypoxia (below 65%) turns the tachycardia into a bradycardia
+            hr: (spo2 < 88 ? (88 - spo2) * 1.5 : 0) - (spo2 < 65 ? (65 - spo2) * 9 : 0) + (paco2 > 9 ? 6 : 0) + (ptx ? 25 : 0) + 20 * fight
                 + 50 * f.mh + 30 * f.aware + 10 * f.nmb + 40 * f.anaph + 25 * f.embol - 45 * f.brady,
             bpSys: -4 * trap - (ptx ? 35 : 0) + 15 * fight + 35 * f.aware + 10 * f.nmb - 45 * f.anaph - 35 * f.embol - 25 * f.brady,
             bpDia: -2.5 * trap - (ptx ? 20 : 0) + 8 * fight + 20 * f.aware + 5 * f.nmb - 25 * f.anaph - 20 * f.embol - 12 * f.brady,
-            // Malignant hyperthermia: about 1 degree every four minutes, to at most 4 degrees above the start.
-            temp: mhT / 240
+            // Malignant hyperthermia: a late sign. Nothing for three minutes, then about 1 degree every four minutes.
+            temp: Math.max(0, mhT - 180) / 240
         };
         return {
             ventPhys: { active: true, spo2: spo2, paco2: paco2, applied: p.applied, ev: ev },

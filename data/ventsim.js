@@ -133,19 +133,19 @@
           vitals: { hr: 112, bpSys: 128, bpDia: 76, rr: 12, spO2: 92, etco2: 6.2, gcs: 3, temp: 36.7 },
           targets: { spo2: [92, 100], pplatMax: 30, autopeepMax: 5 },
           lung: { run: 1 },
-          recommended: ['Nebs', 'MagSulph', 'Ketamine', 'AdrenalineIVSmall', 'Hydrocortisone'],
+          recommended: ['Nebs', 'SalbutamolIV', 'MagSulph', 'Ketamine', 'AdrenalineIVSmall', 'Hydrocortisone'],
           problems: ['bronch', 'trap', 'endo'], startProblems: ['bronch'] },
         { id: 'an-anaph', devices: ['a350', 'flow', 'c6'], name: 'Anaphylaxis at induction (QRH 3-1)', group: 'Anaesthetic emergencies',
-          description: '45-year-old given co-amoxiclav and rocuronium at induction, now intubated and ventilated. Within minutes: BP 68/38, HR 132, high airway pressures and falling SpO2. Call for help, stop the trigger, 100% oxygen, legs up, IV adrenaline 50 micrograms repeated, fast IV fluid; CPR if the systolic falls below 50. Set Patient condition to Auto for a patient who worsens until adrenaline is given. The facilitator removes the bronchospasm as it responds.',
+          description: '45-year-old given co-amoxiclav and rocuronium at induction, now intubated and ventilated. Within minutes: BP 68/38, HR 132, high airway pressures and falling SpO2. Call for help, stop the trigger, 100% oxygen, legs up, IV adrenaline 50 micrograms repeated, fast IV fluid; CPR if the systolic falls below 50. Under the obs, tap Manual (between Worse and Better) to switch it to Auto for a patient who worsens until adrenaline is given. The facilitator removes the bronchospasm as it responds.',
           profile: 'normal', breathing: false, airway: 'tube', age: 45, sex: 'Male',
           vitals: { hr: 132, bpSys: 68, bpDia: 38, rr: 12, spO2: 91, etco2: 3.6, gcs: 3, temp: 36.6 },
           targets: { spo2: [92, 100], pplatMax: 30 },
           lung: { run: 1 },
           deterioration: { active: true, rate: 0.15, type: 'shock' }, stabilisers: ['AdrenalineIVSmall', 'Noradrenaline'],
-          recommended: ['AdrenalineIVSmall', 'Fluids', 'CPR', 'Nebs', 'Hydrocortisone', 'Chlorphenamine', 'Metaraminol', 'Glucagon'],
+          recommended: ['AdrenalineIVSmall', 'Fluids', 'CPR', 'Metaraminol', 'Noradrenaline', 'AdrenalineInfusion', 'Nebs'],
           problems: ['bronch'], startProblems: ['bronch'] },
         { id: 'an-hypo', devices: ['a350', 'flow', 'c6'], name: 'Hypotension and bradycardia after induction (QRH 2-4, 2-6)', group: 'Anaesthetic emergencies',
-          description: '78-year-old on a beta-blocker, intubated after a propofol induction for a laparotomy, now on the ventilator. BP 74/40 and HR 46. Check oxygen delivery, airway and breathing first, then treat: an anticholinergic for the slow heart rate, a vasopressor (ephedrine, metaraminol), a fluid bolus and the depth of anaesthesia. Set Patient condition to Auto to make it worse until treated.',
+          description: '78-year-old on a beta-blocker, intubated after a propofol induction for a laparotomy, now on the ventilator. BP 74/40 and HR 46. Check oxygen delivery, airway and breathing first, then treat: an anticholinergic for the slow heart rate, a vasopressor (ephedrine, metaraminol), a fluid bolus and the depth of anaesthesia. Under the obs, tap Manual (between Worse and Better) to switch it to Auto to make it worse until treated.',
           profile: 'normal', breathing: false, airway: 'tube', age: 78, sex: 'Female',
           vitals: { hr: 46, bpSys: 74, bpDia: 40, rr: 12, spO2: 97, etco2: 4.2, gcs: 3, temp: 36.2 },
           targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5 },
@@ -154,7 +154,7 @@
           recommended: ['Glycopyrronium', 'Atropine', 'Ephedrine', 'Metaraminol', 'Fluids'],
           problems: [] },
         { id: 'an-mh', devices: ['a350', 'flow', 'c6'], name: 'Malignant hyperthermia crisis (QRH 3-8)', group: 'Anaesthetic emergencies',
-          description: '22-year-old having a knee arthroscopy under sevoflurane, intubated and ventilated. ETCO2 rising despite more ventilation, tachycardia, then a rising temperature. Call for help and the MH kit, turn off the vapour, maximum oxygen flow, hyperventilate (2-3 times the minute volume), give dantrolene and start active cooling. CO2 production starts at twice normal; dantrolene brings it back. The facilitator raises the temperature by hand.',
+          description: '22-year-old having a knee arthroscopy under sevoflurane, intubated and ventilated. ETCO2 rising despite more ventilation, tachycardia, then a rising temperature. Call for help and the MH kit, turn off the vapour and keep the patient asleep with intravenous anaesthesia and a non-depolarising relaxant, maximum oxygen flow, hyperventilate (2-3 times the minute volume), give dantrolene (2-3 mg/kg, then 1 mg/kg every 5 minutes until the ETCO2 is below 6 kPa and the temperature below 38.5) and start active cooling. CO2 production starts at twice normal; dantrolene brings it back. The facilitator raises the temperature by hand.',
           profile: 'normal', breathing: false, airway: 'tube', age: 22, sex: 'Male',
           vitals: { hr: 128, bpSys: 136, bpDia: 78, rr: 12, spO2: 96, etco2: 7.4, gcs: 3, temp: 38.4 },
           targets: { spo2: [94, 100], etco2: [4.5, 6.0] },
@@ -199,7 +199,7 @@
           recommended: ['Manoeuvres', 'Suction', 'CPAP', 'OPA', 'NPA', 'Propofol', 'Sux', 'Roc', 'Bagging', 'RSI', 'NGTube'],
           problems: ['laryngo', 'apnoea'], startProblems: ['laryngo'] },
         { id: 'an-last', devices: ['a350', 'flow'], name: 'Local anaesthetic toxicity (QRH 3-10)', group: 'Anaesthetic emergencies',
-          description: '64-year-old, 60 kg, under general anaesthesia for a laparotomy, intubated and ventilated. The surgeon has just placed bilateral rectus sheath blocks with a large volume of bupivacaine. Minutes later: HR 44 with broad complexes, BP 72/40. Stop any more local anaesthetic, call for help, the arrest trolley and the lipid rescue pack. 100% oxygen, avoid a high CO2 (mild hyperventilation). Give 20% lipid emulsion: 1.5 ml/kg over 2-3 minutes, then 15 ml/kg/h; repeat the bolus at 5 and 10 minutes and double the rate if the circulation is not restored (maximum 12 ml/kg). Treat hypotension and arrhythmia conventionally. In arrest: CPR, lipid, adrenaline in small doses (1 microgram/kg or less), no vasopressin; recovery can take over an hour. Set Patient condition to Auto for a patient who worsens until lipid is given.',
+          description: '64-year-old, 60 kg, under general anaesthesia for a laparotomy, intubated and ventilated. The surgeon has just placed bilateral rectus sheath blocks with a large volume of bupivacaine. Minutes later: HR 44 and BP 72/40 (say that the complexes are broadening). Stop any more local anaesthetic, call for help, the arrest trolley and the lipid rescue pack. 100% oxygen, avoid a high CO2 (mild hyperventilation). Give 20% lipid emulsion: 1.5 ml/kg over 2-3 minutes, then 15 ml/kg/h; repeat the bolus at 5 and 10 minutes and double the rate if the circulation is not restored (maximum 12 ml/kg). Treat hypotension and arrhythmia conventionally. In arrest: CPR, lipid, adrenaline in small doses (1 microgram/kg or less), no vasopressin; recovery can take over an hour. Under the obs, tap Manual (between Worse and Better) to switch it to Auto for a patient who worsens until lipid is given.',
           profile: 'normal', breathing: false, airway: 'tube', age: 64, sex: 'Female',
           vitals: { hr: 44, bpSys: 72, bpDia: 40, rr: 12, spO2: 96, etco2: 3.9, gcs: 3, temp: 36.3 },
           targets: { spo2: [94, 100], etco2: [4.0, 5.0] },
@@ -208,7 +208,7 @@
           recommended: ['Lipid', 'CPR', 'AdrenalineIVSmall', 'Atropine', 'Glycopyrronium', 'Metaraminol', 'Ephedrine', 'Fluids', 'Midazolam', 'Lorazepam', 'Defib'],
           problems: [] },
         { id: 'an-bleed', devices: ['a350', 'flow'], name: 'Massive blood loss (QRH 3-2)', group: 'Anaesthetic emergencies',
-          description: '71-year-old having an open bowel resection, intubated and ventilated. The surgeon reports sudden heavy bleeding from the pelvis: suction filling fast, HR 126, BP 76/42, ETCO2 falling. Call for help and note the time. Raise the oxygen and cautiously reduce the anaesthetic. Check the cannulae, ask the surgeon to control the bleeding, and have one person call the blood bank to activate the major haemorrhage protocol. Warm the patient and the fluids and use a rapid infuser. Monitor with point-of-care tests, replace calcium and consider tranexamic acid (adult 1 g, then 1 g over 8 hours). Goals: Hb above 80 g/l, platelets above 75, fibrinogen above 1.0 g/l. Set Patient condition to Auto for a patient who worsens until blood is given.',
+          description: '71-year-old having an open bowel resection, intubated and ventilated. The surgeon reports sudden heavy bleeding from the pelvis: suction filling fast, HR 126, BP 76/42, ETCO2 falling. Call for help and note the time. Raise the oxygen and cautiously reduce the anaesthetic. Check the cannulae, ask the surgeon to control the bleeding, and have one person call the blood bank to activate the major haemorrhage protocol. Warm the patient and the fluids and use a rapid infuser. Monitor with point-of-care tests, replace calcium and consider tranexamic acid (adult 1 g, then 1 g over 8 hours). Goals: Hb above 80 g/l, platelets above 75, fibrinogen above 1.0 g/l. Under the obs, tap Manual (between Worse and Better) to switch it to Auto for a patient who worsens until blood is given.',
           profile: 'normal', breathing: false, airway: 'tube', age: 71, sex: 'Male',
           vitals: { hr: 126, bpSys: 76, bpDia: 42, rr: 12, spO2: 96, etco2: 3.5, gcs: 3, temp: 35.6 },
           targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5 },
@@ -222,7 +222,7 @@
           vitals: { hr: 118, bpSys: 152, bpDia: 92, rr: 0, spO2: 84, etco2: 0, gcs: 3, temp: 36.6 },
           targets: { spo2: [90, 100] },
           lung: { run: 2 },
-          recommended: ['Bagging', 'Manoeuvres', 'OPA', 'NPA', 'Roc', 'Sux', 'Propofol', 'CICO', 'FONA', 'TubeConfirm', 'CPR', 'AdrenalineIV'],
+          recommended: ['Bagging', 'Manoeuvres', 'OPA', 'NPA', 'i-gel', 'Roc', 'Sux', 'Propofol', 'CICO', 'FONA', 'TubeConfirm', 'CPR', 'AdrenalineIV'],
           problems: ['cico'], startProblems: ['cico'] },
         { id: 'an-embol', devices: ['a350', 'flow'], name: 'Gas embolism at laparoscopy (QRH 3-5)', group: 'Anaesthetic emergencies',
           description: '38-year-old for a laparoscopic cholecystectomy, intubated and ventilated. As the abdomen is insufflated the ETCO2 falls suddenly, the SpO2 drops, BP 78/44 and HR 124. Call for help, note the time and send for the arrest trolley. Stop the trigger: ask the surgeon to stop and release the gas. 100% oxygen (and no nitrous oxide), ventilate adequately. Start CPR at once if indicated: it can break up a large embolus. Give IV crystalloid fast (500-1000 ml); inotropes may be needed. For gas: flood the wound, lower the surgical field below the heart, left lateral position if possible, aspirate a central line if one is in. Think of the other causes: pneumothorax, anaphylaxis, bleeding, bronchospasm. The facilitator ends the embolus when it has been managed.',
@@ -233,13 +233,13 @@
           recommended: ['Fluids', 'CPR', 'Metaraminol', 'Ephedrine', 'AdrenalineIVSmall', 'Noradrenaline', 'AdrenalineIV', 'CVC', 'ArtLine', 'CheckVBG'],
           problems: ['embol', 'ptx', 'anaph'], startProblems: ['embol'] },
         { id: 'an-highblock', devices: ['a350', 'flow'], name: 'High spinal block (QRH 3-11)', group: 'Anaesthetic emergencies',
-          description: '68-year-old awake under a spinal anaesthetic for a knee replacement, given ten minutes ago. Now nauseated, with tingling and weak hands, a quiet voice and shallow breathing: HR 42, BP 66/38. Reassure the patient, who may be fully aware, and call for help. 100% oxygen by the face mask; chin lift or jaw thrust may be enough, otherwise a supraglottic airway or intubation with a reduced dose of induction drug. Fast IV fluid and raise the legs (no head-down tilt). Atropine 0.6-1.2 mg or glycopyrronium 0.2-0.4 mg for the bradycardia; metaraminol 1-2 mg, phenylephrine 50-100 micrograms or ephedrine 6-12 mg, repeated, for the pressure. The facilitator can stop the breathing as the block rises. Set Patient condition to Auto to make it worse until a vasopressor or an anticholinergic is given.',
+          description: '68-year-old awake under a spinal anaesthetic for a knee replacement, given ten minutes ago. Now nauseated, with tingling and weak hands, a quiet voice and shallow breathing: HR 42, BP 66/38. Reassure the patient, who may be fully aware, and call for help. 100% oxygen by the face mask; chin lift or jaw thrust may be enough, otherwise a supraglottic airway or intubation with a reduced dose of induction drug. Fast IV fluid and raise the legs (no head-down tilt). Atropine 0.6-1.2 mg or glycopyrronium 0.2-0.4 mg for the bradycardia; metaraminol 1-2 mg, phenylephrine 50-100 micrograms or ephedrine 6-12 mg, repeated, for the pressure. The facilitator can stop the breathing as the block rises. Under the obs, tap Manual (between Worse and Better) to switch it to Auto to make it worse until a vasopressor or an anticholinergic is given.',
           profile: 'normal', breathing: true, airway: 'none', age: 68, sex: 'Female',
           vitals: { hr: 42, bpSys: 66, bpDia: 38, rr: 10, spO2: 93, etco2: 5.8, gcs: 14, temp: 36.2 },
           targets: { spo2: [94, 100] },
           lung: { run: 2 },
           rhythm: 'Sinus Bradycardia', deterioration: { active: true, rate: 0.08, type: 'shock' }, stabilisers: ['Metaraminol', 'Ephedrine', 'Atropine', 'Glycopyrronium'],
-          recommended: ['Atropine', 'Glycopyrronium', 'Metaraminol', 'Ephedrine', 'Fluids', 'Manoeuvres', 'Bagging', 'Propofol', 'RSI', 'CPR'],
+          recommended: ['Atropine', 'Glycopyrronium', 'Ephedrine', 'Metaraminol', 'Fluids', 'Manoeuvres', 'Bagging', 'i-gel', 'Propofol', 'RSI', 'CPR'],
           problems: ['apnoea'] },
         { id: 'an-aware', devices: ['a350', 'flow'], name: 'Light anaesthesia: hypertension and tachycardia (QRH 2-5, 2-7)', group: 'Anaesthetic emergencies',
           description: '45-year-old having a laparoscopic hysterectomy, intubated, paralysed and ventilated with sevoflurane. Over a minute the heart rate and blood pressure climb; there are tears and sweating. The vaporiser has run empty. Recheck the pressure, increase the anaesthetic and ask the surgeon to stop. Then work through oxygen delivery, airway, breathing and circulation before settling on depth: look at the end-tidal agent and xMAC, the vaporiser setting and its filling level. Deepen with an intravenous drug while the vaporiser is refilled (propofol 1 mg/kg; alfentanil 10 micrograms/kg can be diagnostic). Propofol, midazolam or ketamine ends the awareness event; the facilitator refills the vaporiser by pressing Vaporiser empty again. Talk about what to tell the patient afterwards.',
@@ -247,7 +247,7 @@
           vitals: { hr: 74, bpSys: 118, bpDia: 70, rr: 12, spO2: 99, etco2: 4.8, gcs: 3, temp: 36.5 },
           targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5 },
           lung: { run: 1 },
-          recommended: ['Propofol', 'Alfentanil', 'Fentanyl', 'Midazolam', 'Ketamine', 'Roc', 'Labetalol'],
+          recommended: ['Propofol', 'Alfentanil', 'Fentanyl', 'Midazolam', 'Ketamine', 'Labetalol'],
           problems: ['aware', 'vapempty', 'nmb', 'cough'], startProblems: ['aware', 'vapempty'] },
         { id: 'an-wake', devices: ['a350', 'flow'], name: 'Not waking or breathing at the end of the case', group: 'Anaesthetic emergencies',
           description: '74-year-old, 58 kg, at the end of a two-hour laparotomy, intubated and ventilated with sevoflurane. No handbook guideline covers this one; it is the simulator\'s own teaching scenario. Turn the vapour off and wash it out with a high fresh-gas flow and oxygen. The end-tidal agent falls, but the patient neither breathes nor wakes. Keep ventilating and work through the causes in order: residual neuromuscular blockade (nerve stimulator; reverse it), opioid (pinpoint pupils; naloxone in small doses), a low or high CO2, hypothermia (35.2 degrees here: warm), blood glucose, remaining agent or other sedatives, and then a neurological cause. The facilitator switches the breathing on (Ventilator section) once the cause the team is working on has been treated.',
@@ -311,7 +311,8 @@
         // starting numbers, each kept within a plausible range; anything left blank is the scenario's.
         var pt = sc.quick && opts.patient ? opts.patient : {};
         var numIn = function (v, lo, hi) { var n = (v === '' || v === null || v === undefined) ? NaN : Number(v); return isFinite(n) && n >= lo && n <= hi ? n : null; };
-        var ptAge = numIn(pt.age, 1, 110), ptWt = numIn(pt.weight, 3, 250);
+        // adults only: the lungs and the machines' start settings do not yet scale to a child
+        var ptAge = numIn(pt.age, 16, 110), ptWt = numIn(pt.weight, 40, 250);
         var base = window.buildQuickSimScenario({ age: ptAge !== null ? ptAge : sc.age, sex: pt.sex === 'Female' || pt.sex === 'Male' ? pt.sex : sc.sex,
             weight: ptWt, name: opts.name || (sc.quick ? 'Anaesthetic Sim Patient' : 'Ventilator Sim Patient'), rhythm: rhythm });
         var vitals = Object.assign({}, base.vitals, sc.vitals);
@@ -417,16 +418,22 @@
         var hiAlarms = find(/^Ventilator alarm \(high priority\)/);
         var remote = find(/^Ventilator \(facilitator\):/);
 
-        if (starts.length) {
+        // A case that started already under way (lung.run): the machine was handed over checked and ventilating,
+        // so the candidate is not marked on the pre-use check, and the whole session counts.
+        var pre = !!(vs && vs.lung && vs.lung.run);
+        if (pre) {
+            var how0 = starts.length ? /started \((.+?)\) \(/.exec(starts[0].msg + ' (') : null;
+            stats.push('Case already running at the start' + (starts.length ? '; ventilation restarted at ' + clock(t(starts[0])) + (how0 ? ' in ' + how0[1] : '') : ''));
+        } else if (starts.length) {
             var how = /started \((.+?)\) \(/.exec(starts[0].msg + ' (') ;
             stats.push('Ventilation first started at ' + clock(t(starts[0])) + (how ? ' in ' + how[1] : ''));
             if (leak.length && flow.length && t(leak[0]) <= t(starts[0]) && t(flow[0]) <= t(starts[0])) good.push('Pre-use check done before connecting: ' + checkNames);
             else improve.push('The ' + checkNames + ' were not both passed before ventilation started' + (a350 ? ' (Standby > Tests...)' : ' (System > Tests & calib)'));
-        } else if (vs && !vs.quick && !(vs.lung && vs.lung.run)) {
+        } else if (vs && !vs.quick) {
             improve.push('The ventilator was never started by the candidate');
         }
         if (limits.length) good.push('Alarm limits reviewed (' + limits.length + ' change' + (limits.length === 1 ? '' : 's') + ')');
-        else if (starts.length) improve.push('The alarm limits were never adjusted: set them around this patient (Alarms > Limits, or Auto once ventilating)');
+        else if (starts.length && !pre) improve.push('The alarm limits were never adjusted: set them around this patient (Alarms > Limits, or Auto once ventilating)');
         if (settings.length) stats.push(settings.length + ' setting change' + (settings.length === 1 ? '' : 's') + ' by the candidate');
         if (hiAlarms.length) stats.push(hiAlarms.length + ' high-priority alarm' + (hiAlarms.length === 1 ? '' : 's'));
         if (remote.length) stats.push(remote.length + ' change' + (remote.length === 1 ? '' : 's') + ' made remotely by the facilitator');
@@ -435,7 +442,7 @@
         var invStarts = starts.filter(function (l) { return /\((\(S\)CMV\+?|SIMV\+?|APVcmv|APVsimv|VS|PCV\+|PSIMV\+|SPONT|DuoPAP|APRV|ASV)/.test(l.msg); });
         // The mode the candidate chose: the mode ventilation started in, or a later mode change
         var usedMode = function (re) { return log.some(function (l) { var m = /^Ventilator: (?:(?:Ventilation|Therapy) started \((.+)\)|Mode changed .+ \u2192 (.+)) \([^()]*\)$/.exec(l.msg || ''); return !!m && re.test(m[1] || m[2]); }); };
-        if (tg.vc && starts.length) {
+        if (tg.vc && (starts.length || pre)) {
             if (usedMode(/^(\(S\)CMV|SIMV|VC-CMV|VC-SIMV(\/PS)?)$/)) good.push('A volume-controlled mode was used, so Ppeak and Pplateau could be compared');
             else improve.push('No volume-controlled mode ((S)CMV or SIMV; on the anaesthetic machine, VC-CMV or VC-SIMV) was used: in volume control a rise in Ppeak with a normal Pplateau points to resistance (tube, bronchospasm), and a rise in both to compliance (pneumothorax, stiff lungs)');
         }
@@ -463,7 +470,8 @@
         if (vtk.length) {
             var mv = round1(median(vtk));
             stats.push('Median tidal volume ' + mv + ' ml/kg ideal body weight (' + vtk.length + ' sample' + (vtk.length === 1 ? '' : 's') + ')');
-            if (tg.vtMax) {
+            // settings the simulator handed over are not the candidate's to be praised or marked for
+            if (tg.vtMax && !(pre && !settings.length)) {
                 if (mv <= tg.vtMax && (!tg.vtMin || mv >= tg.vtMin)) good.push('Tidal volume ' + mv + ' ml/kg IBW, within the target ' + (tg.vtMin ? tg.vtMin + '-' : 'up to ') + tg.vtMax + ' ml/kg' + (tg.vtIdeal && mv <= tg.vtIdeal + 0.5 ? ' (lung-protective, about ' + tg.vtIdeal + ' ml/kg)' : ''));
                 else improve.push('Tidal volume ' + mv + ' ml/kg IBW: the target here is ' + (tg.vtMin ? tg.vtMin + '-' : 'up to ') + tg.vtMax + ' ml/kg ideal body weight');
             }
@@ -502,7 +510,7 @@
         }
 
         // SpO2 and ETCO2 in their target range, from the debrief obs record, after ventilation began
-        var from = starts.length ? t(starts[0]) : null;
+        var from = pre ? 0 : starts.length ? t(starts[0]) : null;
         if (from !== null && tg.spo2) {
             var sp = hist.filter(function (h) { return h.time >= from + 60 && Number.isFinite(Number(h.spo2)) && h.spo2 > 0; });
             if (sp.length) {
@@ -526,23 +534,34 @@
         // Problems: when each was injected and when it was fixed
         var problems = [];
         var open = {};
+        // The same problem has two names: the Problems panel's and the anaesthetic events panel's. Track by id.
+        var VPa = window.VENT_PROFILES || {};
+        var idOf = function (name) {
+            var hit = (VPa.PROBLEMS || []).filter(function (x) { return x.label === name; })[0];
+            if (hit) return hit.id;
+            var al = VPa.ANAES_LABEL || {};
+            for (var k in al) if (al[k] === name) return k;
+            return name;
+        };
+        var begin = function (key, label, at, fromStart) { open[key] = { label: label, at: at, fixedAt: null, fromStart: !!fromStart }; problems.push(open[key]); };
+        var end = function (key, at, by) { if (open[key]) { open[key].fixedAt = at; if (by) open[key].by = by; delete open[key]; } };
         // A problem the scenario starts with counts from the start.
-        ((vs && vs.startProblems) || []).forEach(function (id) { var k0 = PROBLEM_LABEL(id); open[k0] = { label: k0, at: 0, fixedAt: null, fromStart: true }; problems.push(open[k0]); });
+        ((vs && vs.startProblems) || []).forEach(function (id) { begin(id, PROBLEM_LABEL(id), 0, true); });
         log.forEach(function (l) {
-            var m = /^Ventilator problem injected: (.+) \(facilitator\)$/.exec(l.msg || '');
-            if (m) { open[m[1]] = { label: m[1], at: t(l), fixedAt: null }; problems.push(open[m[1]]); return; }
-            m = /^Ventilator problem fixed: (.+) \(facilitator\)$/.exec(l.msg || '');
-            if (m && open[m[1]]) { open[m[1]].fixedAt = t(l); delete open[m[1]]; return; }
-            if (/^Ventilator problem fixed: tension pneumothorax decompressed/.test(l.msg || '')) {
-                var k = PROBLEM_LABEL('ptx'); if (open[k]) { open[k].fixedAt = t(l); open[k].by = 'decompression'; delete open[k]; } return;
-            }
-            if (/^Ventilator problem fixed: mucus plug cleared by bronchoscopy/.test(l.msg || '')) {
-                var kp = PROBLEM_LABEL('plug'); if (open[kp]) { open[kp].fixedAt = t(l); open[kp].by = 'bronchoscopy'; delete open[kp]; } return;
-            }
-            if (/^Ventilator problems: all fixed/.test(l.msg || '')) Object.keys(open).forEach(function (k2) { open[k2].fixedAt = t(l); delete open[k2]; });
+            var msg = l.msg || '';
+            var m = /^(?:Ventilator problem injected|Anaesthetic event started): (.+) \(facilitator\)$/.exec(msg);
+            if (m) { begin(idOf(m[1]), m[1], t(l)); return; }
+            m = /^(?:Ventilator problem fixed|Anaesthetic event ended): (.+) \(facilitator\)$/.exec(msg);
+            if (m) { end(idOf(m[1]), t(l)); return; }
+            m = /^Anaesthetic event ended by treatment: (.+)\.$/.exec(msg);
+            if (m) { m[1].split(', ').forEach(function (n) { end(idOf(n), t(l), 'treatment'); }); return; }
+            if (/^Ventilator problem fixed: tension pneumothorax decompressed/.test(msg)) { end('ptx', t(l), 'decompression'); return; }
+            if (/^Ventilator problem fixed: mucus plug cleared by bronchoscopy/.test(msg)) { end('plug', t(l), 'bronchoscopy'); return; }
+            if (/^Ventilator problem fixed: endobronchial tube pulled back/.test(msg)) { end('endo', t(l), 'tube'); return; }
+            if (/^(Ventilator problems: all fixed|Anaesthetic events: all ended)/.test(msg)) Object.keys(open).forEach(function (k2) { end(k2, t(l)); });
         });
         problems.forEach(function (p) {
-            p.text = p.label + (p.fromStart ? ': present from the start' : ': injected at ' + clock(p.at)) + (p.fixedAt !== null ? ', fixed ' + duration(p.fixedAt - p.at) + ' later' + (p.by === 'decompression' ? ' (chest decompressed)' : p.by === 'bronchoscopy' ? ' (bronchoscopy)' : '') : ', not fixed by the end');
+            p.text = p.label + (p.fromStart ? ': present from the start' : ': injected at ' + clock(p.at)) + (p.fixedAt !== null ? ', fixed ' + duration(p.fixedAt - p.at) + ' later' + (p.by === 'decompression' ? ' (chest decompressed)' : p.by === 'bronchoscopy' ? ' (bronchoscopy)' : p.by === 'treatment' ? ' (ended by treatment)' : p.by === 'tube' ? ' (tube pulled back)' : '') : ', not fixed by the end');
         });
 
         return { good: good, improve: improve, stats: stats, problems: problems, samples: samples.length };

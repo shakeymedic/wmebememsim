@@ -659,5 +659,8 @@ machineCommand = function (type, key, val) {
 preSettings = function (wt) {
   V.autoMode = 'PCV+'; V.mode = 'PCV+';
   if (wt) V.set.weight = clamp(Math.round(wt), 3, 250);
+  /* the pressure that gives about 7 ml/kg (of the weight given, else the ideal body weight) in this patient's lungs */
+  const C = P && P.pr && P.pr.C > 0 ? P.pr.C : 0.05;
+  V.set.pcab = clamp(Math.round((wt || calcIBW()) * 0.007 / C), 5, 25);
   flowDerive(V.set);
 };
