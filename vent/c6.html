@@ -2486,7 +2486,10 @@ function physNow() {
     peep = 0.05 * fl;
   } else {
     /* a patient fighting the ventilator breathes against it: less of each breath reaches the alveoli */
-    const eff = clamp(1 - 0.5 * P.missFrac - 0.15 * P.tiMaxFrac - 0.3 * P.autoFrac - 0.4 * P.fightFrac, 0.3, 1);
+    /* a patient making no effort (paralysed, apnoeic) cannot miss a trigger: only fighting counts, so what the
+       logs still hold from before the relaxant went in does not go on lowering their ventilation (22 Dec 2026) */
+    const still = P.apnoea || pr.sedated || P.passive;
+    const eff = clamp(1 - (still ? 0 : 0.5 * P.missFrac + 0.15 * P.tiMaxFrac + 0.3 * P.autoFrac) - 0.4 * P.fightFrac, 0.3, 1);
     /* a small floor only: with a larger one, CPAP alone looked like doubled ventilation in AECOPD and OHS */
     VA = Math.max(0.02, (P.vtAvg - pr.vd)) * Math.max(P.rr, (M.ftot || P.rr)) * eff;
     fio2 = measuredO2() / 100;

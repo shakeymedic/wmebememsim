@@ -213,7 +213,8 @@ test('a ventilating T1 drives SpO2, RR and ETCO2 while the clock is stopped; typ
   expect(await eng(() => window.__simEngine.state.vitals.etco2)).toBeGreaterThan(3);
   // The candidate turns the oxygen down to 21%: the patient desaturates
   await vent.evaluate(() => { window.__vent.V.set.o2 = 21; });
-  await expect.poll(() => eng(() => window.__simEngine.state.vitals.spO2), { timeout: 30000 }).toBeLessThan(85);
+  // (the oxygen already in the lungs washes out first, so this takes up to a minute)
+  await expect.poll(() => eng(() => window.__simEngine.state.vitals.spO2), { timeout: 75000 }).toBeLessThan(85);
 
   // The facilitator types an SpO2: it stays as typed until released
   await eng(() => window.__simEngine.dispatch({ type: 'MANUAL_VITAL_UPDATE', payload: { key: 'spO2', value: 97 } }));

@@ -20,7 +20,7 @@
         cpo: { name: 'Cardiogenic pulmonary oedema', paco2: 6.4, hco3: 22, floor: 4.8, rrBase: 34, vtBase: 0.35, C: 0.03, tau: 0.25, vd: 0.15, s0: 0.87, sPeep: 0.011, neuralTi: 0.7, effort: 12, hr: 124, bp: '182/104', fio2Pre: 0.6, R: 9 },
         ohs: { name: 'Obesity hypoventilation', paco2: 9.0, hco3: 32, floor: 6.5, rrBase: 26, vtBase: 0.30, C: 0.018, tau: 0.35, vd: 0.2, s0: 0.5, sPeep: 0.01, neuralTi: 1.0, effort: 8, hr: 104, bp: '156/92', fio2Pre: 0.28, needEpap: 8, R: 12 },
         ards: { name: 'ARDS', paco2: 6.5, hco3: 22, floor: 4.5, rrBase: 20, vtBase: 0.42, C: 0.025, tau: 0.3, vd: 0.18, s0: 0.95, sPeep: 0.03, neuralTi: 1.0, effort: 0, hr: 118, bp: '104/62', fio2Pre: 1.0, R: 12, sedated: true },
-        asthma: { name: 'Severe asthma', paco2: 8.0, hco3: 25, floor: 5.0, rrBase: 14, vtBase: 0.5, C: 0.05, tau: 1.3, vd: 0.18, s0: 0.75, sPeep: 0, neuralTi: 1.0, effort: 0, hr: 128, bp: '112/64', fio2Pre: 1.0, R: 26, sedated: true }
+        asthma: { name: 'Severe asthma', paco2: 8.0, hco3: 25, floor: 5.0, rrBase: 14, vtBase: 0.5, C: 0.05, tau: 2.25, vd: 0.18, s0: 0.75, sPeep: 0, neuralTi: 1.0, effort: 0, hr: 128, bp: '112/64', fio2Pre: 1.0, R: 45, sedated: true }
     };
     var ORDER = ['normal', 'copd', 'cpo', 'ohs', 'ards', 'asthma'];
 
@@ -107,7 +107,7 @@
     // the first-line treatment of each, so the facilitator does not have to press the event off as well.
     // Events with no single treatment (a disconnection, an embolus, the machine faults) are ended by hand.
     var ANAES_TREAT = { mh: ['Dantrolene'], aware: ['Propofol', 'Midazolam', 'Ketamine'], nmb: ['Roc'],
-        laryngo: ['Sux', 'Propofol', 'Roc'], cico: ['FONA'], anaph: ['AdrenalineIVSmall', 'AdrenalinePush'], brady: ['Atropine', 'Glycopyrronium'], endo: ['TubeWithdraw'] };
+        laryngo: ['Sux', 'Propofol', 'Roc'], cico: ['FONA'], anaph: ['AdrenalineIVSmall', 'AdrenalinePush'], brady: ['Atropine', 'Glycopyrronium'], endo: ['TubeWithdraw'], block: ['Suction', 'Bronchoscopy'] };
     // The facilitator's problem buttons, grouped as a DOPES check would find them.
     var PROBLEM_GROUPS = [
         ['Tube and circuit', ['tubeout', 'endo', 'block', 'kink', 'disc']],
@@ -118,7 +118,7 @@
     // What the candidate sees in this simulator once a problem is in (checked on an intubated
     // patient with normal lungs in (S)CMV+, 100% oxygen). Only where it has been checked.
     var PROBLEM_SIGNS = {
-        tubeout: 'ETCO2 goes to zero and SpO2 falls over a minute or two. Pressures and volumes look normal.',
+        tubeout: 'ETCO2 goes to zero at once. SpO2 holds while the oxygen in the lungs lasts (two to three minutes after 50% oxygen, about seven after 100%), then falls fast. Pressures and volumes look normal.',
         block: 'Pressure limitation, low tidal volumes, AutoPEEP and a falling BP.',
         kink: 'Exhalation obstructed and High PEEP alarms, high pressures.',
         ptx: 'Pressure limitation, low tidal volumes, SpO2 falls, HR up and BP down. Needle or finger decompression fixes it.',
@@ -129,17 +129,17 @@
         // The anaesthetic events. The sizes and times are the simulator's own, chosen to be seen in a
         // teaching session; they are not measurements.
         mh: 'End-tidal CO2 climbs over five minutes however hard they ventilate, heart rate rises by up to 50, temperature rises about 1 °C every four minutes and oxygen saturation drifts down. Say out loud: masseter spasm, rigidity. Press again once it is treated (agent off, dantrolene, cooling).',
-        aware: 'Heart rate up about 30 and blood pressure up about 35 within a minute. Say out loud: tears, sweating, moving. Press again once anaesthesia has been deepened.',
+        aware: 'The vaporiser is found turned down to a fifth of a MAC: the end-tidal agent falls, and heart rate (up about 30) and blood pressure (up about 35) climb over three minutes. Say out loud: tears, sweating, moving. Press again once anaesthesia has been deepened.',
         nmb: 'The patient starts to breathe: extra breaths, a notch in the CO2 trace, fighting the ventilator, a small rise in heart rate and blood pressure. Press again once more relaxant has been given.',
-        laryngo: 'Very high airway resistance: almost no tidal volume, high pressures, CO2 trace lost or tiny, oxygen saturation falls towards the low 70s over two to three minutes whatever the oxygen. Press again once it has broken (CPAP, deepening, suxamethonium).',
-        cico: 'Almost nothing goes in by face mask or supraglottic airway: no chest movement, no CO2 trace, oxygen saturation falls. A relaxant does not end it; front-of-neck access (FONA) does.',
+        laryngo: 'Very high airway resistance: almost no tidal volume, high pressures, CO2 trace lost or tiny, oxygen saturation holds while the oxygen in the lungs lasts (two to three minutes after 50% oxygen, longer after 100%), then falls fast. Press again once it has broken (CPAP, deepening, suxamethonium).',
+        cico: 'Almost nothing goes in by face mask or supraglottic airway: no chest movement, no CO2 trace, oxygen saturation falls fast once the oxygen in the lungs is used up. A relaxant does not end it; front-of-neck access (FONA) does.',
         anaph: 'Blood pressure falls by about 45 and heart rate rises by about 40 over a minute and a half, with bronchospasm (high pressures, smaller breaths). Press again once treated (adrenaline, fluid).',
         embol: 'End-tidal CO2 falls suddenly to under half, oxygen saturation falls, blood pressure down about 35, heart rate up about 25. Press again once treated.',
-        brady: 'Heart rate falls by about 45 within 15 seconds, blood pressure by about 25. Press again once the stimulus stops or atropine or glycopyrronium is given.',
+        brady: 'Heart rate falls by about 35 within 15 seconds, blood pressure by about 40, and the end-tidal CO2 dips with it. Press again once the stimulus stops or atropine or glycopyrronium is given.',
         soda: 'Inspired CO2 rises above zero (the CO2 trace no longer returns to the baseline) and end-tidal CO2 climbs. A fresh-gas flow above the minute volume hides it. Press again once the absorber is changed.',
         vapempty: 'No agent leaves the vaporiser whatever the setting: inspired and end-tidal agent fall and the low xMAC alarm follows. Press again once it is refilled.',
-        disc: 'Low pressure and low volume alarms, no CO2 trace, the bag empties. Press again once it is reconnected.',
-        mains: 'The machine alarms and runs on its battery. Press again to restore the mains.',
+        disc: 'Low pressure and low volume alarms, expired volume and minute volume zero, no CO2 trace, the bag empties. A paralysed patient desaturates after two to three minutes on 50% oxygen. Press again once it is reconnected.',
+        mains: 'The machine alarms and runs on its battery (about 45 minutes; use "Mains lost with the battery low" for a machine that stops within two). Press again to restore the mains.',
         o2fail: 'Oxygen supply alarm; the machine cannot deliver its oxygen. Press again to restore the supply.',
         circ: 'The bag slowly empties at low flows and the leak test fails. Press again once it is fixed.'
     };
@@ -201,8 +201,9 @@
         if (num('o') !== null) out.s0 = num('o') / 100;
         if (num('e') !== null) out.rrBase = num('e');
         var probs = probList(c.probs);
-        if (probs.indexOf('bronch') !== -1) setR(Math.min(60, out.R * 4));
-        if (probs.indexOf('block') !== -1) setR(Math.min(80, out.R + 35));
+        // (22 Dec 2026: severe enough to reach the pressure limit in volume control and to halve the breath in pressure control)
+        if (probs.indexOf('bronch') !== -1) setR(Math.min(80, Math.max(50, out.R * 6)));
+        if (probs.indexOf('block') !== -1) setR(Math.min(90, out.R + 50));
         if (probs.indexOf('ptx') !== -1) { setC(out.C * 0.4); out.s0 = Math.min(0.97, out.s0 + 0.25); out.ptxShunt = 0.3; }
         // A mucus plug collapses a lobe: fewer lung units to inflate (stiffer), secretions in the
         // airways (more resistance), and blood flowing past unventilated lung. That true shunt (plug)
@@ -218,8 +219,8 @@
         // The anaesthetic events that change the lungs: closed cords (laryngospasm) and the
         // bronchospasm of anaphylaxis raise the resistance; when the relaxant wears off the patient
         // breathes again.
-        if (probs.indexOf('laryngo') !== -1) setR(Math.min(90, out.R + 60));
-        if (probs.indexOf('cico') !== -1) setR(Math.min(95, out.R + 80));
+        if (probs.indexOf('laryngo') !== -1) setR(Math.min(700, out.R + 600));   // next to nothing passes the cords
+        if (probs.indexOf('cico') !== -1) setR(Math.min(2500, out.R + 2000));     // nothing useful passes at all
         // ...and the patient's own efforts against a closed airway move almost nothing
         if (probs.indexOf('laryngo') !== -1 || probs.indexOf('cico') !== -1) out.vtBase = Math.min(out.vtBase, 0.03);
         if (probs.indexOf('anaph') !== -1) setR(Math.min(60, out.R * 3));

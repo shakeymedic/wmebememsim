@@ -117,7 +117,7 @@
           vitals: { hr: 96, bpSys: 118, bpDia: 70, rr: 12, spO2: 93, etco2: 4.9, gcs: 3, temp: 36.6 },
           targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5, pplatMax: 30 },
           lung: { run: 1 },
-          recommended: ['TubeWithdraw', 'Suction', 'Bronchoscopy'],
+          recommended: ['Bagging', 'TubeWithdraw', 'Suction', 'Bronchoscopy'],
           problems: ['endo', 'tubeout', 'disc', 'o2fail', 'plug'], startProblems: ['endo'] },
         { id: 'an-paw', devices: ['a350', 'flow', 'c6'], name: 'High airway pressure (QRH 2-3)', group: 'Anaesthetic emergencies',
           description: '58-year-old under general anaesthesia for a hip replacement, intubated and ventilated in volume control. Part way through, the airway pressure alarm goes off. Confirm the high pressure, isolate the patient from the circuit, and work along the tube to the lungs. The facilitator gives one cause at a time: kinked circuit, blocked tube, endobronchial tube, bronchospasm, light anaesthesia (coughing), pneumothorax.',
@@ -125,7 +125,7 @@
           vitals: { hr: 84, bpSys: 124, bpDia: 72, rr: 12, spO2: 98, etco2: 4.8, gcs: 3, temp: 36.5 },
           targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5, pplatMax: 30, vc: true },
           lung: { run: 1 },
-          recommended: ['Suction', 'TubeWithdraw', 'Nebs', 'Propofol', 'Roc', 'Needle'],
+          recommended: ['Bagging', 'Suction', 'TubeWithdraw', 'Nebs', 'Propofol', 'Roc', 'Needle'],
           problems: ['kink', 'block', 'endo', 'bronch', 'cough', 'ptx'] },
         { id: 'an-bronch', devices: ['a350', 'flow', 'c6'], name: 'Bronchospasm after intubation (QRH 3-4)', group: 'Anaesthetic emergencies',
           description: '29-year-old with asthma, just intubated for an emergency laparoscopy. High inflation pressures, small tidal volumes, an upsloping capnograph and a rising CO2. Give 100% oxygen, stop stimulation, deepen anaesthesia, exclude tube problems, then treat (salbutamol first; magnesium, ketamine or adrenaline next). Lengthen expiration and watch for breath stacking. The facilitator removes the bronchospasm once it is treated.',
@@ -156,7 +156,7 @@
         { id: 'an-mh', devices: ['a350', 'flow', 'c6'], name: 'Malignant hyperthermia crisis (QRH 3-8)', group: 'Anaesthetic emergencies',
           description: '22-year-old having a knee arthroscopy under sevoflurane, intubated and ventilated. ETCO2 rising despite more ventilation, tachycardia, then a rising temperature. Call for help and the MH kit, turn off the vapour and keep the patient asleep with intravenous anaesthesia and a non-depolarising relaxant, maximum oxygen flow, hyperventilate (2-3 times the minute volume), give dantrolene (2-3 mg/kg, then 1 mg/kg every 5 minutes until the ETCO2 is below 6 kPa and the temperature below 38.5) and start active cooling. CO2 production starts at twice normal; dantrolene brings it back. The facilitator raises the temperature by hand.',
           profile: 'normal', breathing: false, airway: 'tube', age: 22, sex: 'Male',
-          vitals: { hr: 128, bpSys: 136, bpDia: 78, rr: 12, spO2: 96, etco2: 7.4, gcs: 3, temp: 38.4 },
+          vitals: { hr: 128, bpSys: 136, bpDia: 78, rr: 12, spO2: 96, etco2: 7.4, gcs: 3, temp: 37.6 },
           targets: { spo2: [94, 100], etco2: [4.5, 6.0] },
           lung: { m: 200, run: 1 }, stabilisers: ['Dantrolene'],
           recommended: ['Dantrolene', 'Cooling', 'CheckVBG', 'SodiumBicarb', 'InsulinDextrose', 'CalciumChloride'],
@@ -172,7 +172,7 @@
         { id: 'an-oeso', devices: ['a350', 'flow', 'c6'], name: 'No capnography trace after intubation (oesophageal tube)', group: 'Anaesthetic emergencies',
           description: '41-year-old having a rapid sequence induction for an emergency laparotomy. The tube is in and connected, but there is no CO2 trace and the SpO2 starts to fall. No trace, wrong place: assume the tube is in the oesophagus. Call for help, give 100% oxygen, take the tube out and oxygenate by face mask (Man/Spon with the bag) before trying again. The facilitator removes the problem when the tube is re-sited.',
           profile: 'normal', breathing: false, airway: 'tube', age: 41, sex: 'Male',
-          vitals: { hr: 104, bpSys: 132, bpDia: 78, rr: 12, spO2: 96, etco2: 4.8, gcs: 3, temp: 36.6 },
+          vitals: { hr: 104, bpSys: 132, bpDia: 78, rr: 12, spO2: 96, etco2: 0, gcs: 3, temp: 36.6 },
           targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5 },
           lung: { run: 1 },
           recommended: ['Bagging', 'RSI', 'Suction'],
@@ -257,6 +257,15 @@
           lung: { run: 1 },
           recommended: ['Sugammadex', 'Naloxone', 'Warming', 'CheckGlucose', 'CheckVBG', 'Flumazenil', 'Suction', 'Antiemetic'],
           problems: ['apnoea', 'cough', 'nmb'] },
+        // 22 Dec 2026 (Jake): something in the tube. Follows QRH 2-3 (increased airway pressure) and 2-2 (hypoxia).
+        { id: 'an-fb', devices: ['a350', 'flow'], name: 'Foreign body or plug blocking the tube (QRH 2-3, 2-2)', group: 'Anaesthetic emergencies',
+          description: '34-year-old, 70 kg, under general anaesthesia for a tonsillectomy, intubated and ventilated. A throat pack and a mouth gag are in. Part way through, the airway pressure climbs, the tidal volume falls, the capnogram slopes upwards like a shark fin and the SpO2 starts to drift down. Tell the surgeon and pause. 100% oxygen and a high fresh-gas flow. Confirm the high pressure by hand (fewer than three breaths; you can only feel up to the APL setting). Work from the machine to the patient: look along the whole circuit, check the capnogram, then pass a suction catheter down the tube. It will not pass: the tube is blocked (a blood clot, a plug of secretions, a fragment of tissue or swab, or the gag kinking the tube). Take the patient off the circuit and ventilate with a self-inflating bag straight on the tube connector to rule out the machine. Suction or bronchoscopy clears it; if not, change the tube. The handbook lists a foreign body among the causes of a high airway pressure. In a tonsillectomy, first ask the surgeon to release the gag and check the throat pack: a gag pressing on the tube is the commonest cause and no suction catheter cures it. Suction or bronchoscopy ends the blockage here; if nothing will pass, take the tube out and re-intubate.',
+          profile: 'normal', breathing: false, airway: 'tube', age: 34, sex: 'Male',
+          vitals: { hr: 96, bpSys: 128, bpDia: 78, rr: 12, spO2: 95, etco2: 5.6, gcs: 3, temp: 36.6 },
+          targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5, pplatMax: 30 },
+          lung: { run: 1 },
+          recommended: ['Suction', 'Bronchoscopy', 'Bagging', 'Bougie', 'RSI', 'Propofol', 'Roc', 'Nebs'],
+          problems: ['block', 'kink', 'bronch', 'endo', 'cough'], startProblems: ['block'] },
         // ---- the Anaesthetic Quick Sim: no story. The patient is already anaesthetised, intubated and on the
         // ventilator with sevoflurane running (lung.run: the machine starts the case itself), and stable. The
         // facilitator sets the patient before starting (buildScenario opts.patient) and then changes what they
@@ -268,7 +277,7 @@
           targets: { spo2: [94, 100] },
           lung: { run: 1 },
           recommended: ['Bagging', 'Propofol', 'Roc', 'Sux', 'Fentanyl', 'Midazolam', 'Ketamine', 'Sugammadex', 'Ephedrine', 'Metaraminol', 'Glycopyrronium', 'Atropine', 'AdrenalineIVSmall', 'Fluids',
-              'Dantrolene', 'Cooling', 'Nebs', 'MagSulph', 'Hydrocortisone', 'Chlorphenamine', 'TubeWithdraw', 'Suction', 'CPR', 'Defib', 'AdrenalineIV', 'Amiodarone', 'Needle', 'CheckVBG'],
+              'Dantrolene', 'Cooling', 'Nebs', 'MagSulph', 'Hydrocortisone', 'TubeWithdraw', 'Suction', 'CPR', 'Defib', 'AdrenalineIV', 'Amiodarone', 'Needle', 'CheckVBG'],
           problems: ['aware', 'nmb', 'laryngo', 'bronch', 'anaph', 'mh', 'embol', 'brady', 'disc', 'tubeout', 'endo', 'block', 'kink', 'circ', 'soda', 'vapempty', 'o2fail', 'mains'] },
         // ---- the anaesthetic machine itself, for novices: the check, induction, maintenance, emergence ----
         { id: 'an-check', devices: ['a350', 'flow'], name: 'Machine check, pre-oxygenation and induction', group: 'Anaesthetic machine skills',
@@ -290,7 +299,7 @@
           profile: 'normal', breathing: true, airway: 'tube', age: 47, sex: 'Female',
           vitals: { hr: 88, bpSys: 134, bpDia: 80, rr: 14, spO2: 99, etco2: 5.4, gcs: 3, temp: 36.4 },
           targets: { spo2: [94, 100], spont: true },
-          recommended: ['Sugammadex', 'Antiemetic', 'Suction'],
+          recommended: ['Antiemetic', 'Suction'],
           problems: ['cough', 'apnoea', 'leakM'] }
     ];
     function byId(id) { for (var i = 0; i < SCENARIOS.length; i++) if (SCENARIOS[i].id === id) return SCENARIOS[i]; return null; }

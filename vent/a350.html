@@ -897,8 +897,25 @@ function co2Now() {
   return v;
 }
 /* etCO2 in kPa while gas moves through the circuit and the gas module sees it (null when there is nothing to measure) */
+/* What the events do to the machine itself, once a tick (22 Dec 2026, after the anaesthetists' review).
+   Nothing comes back down a disconnected circuit, so the expired volume and minute volume read zero, and the
+   inspired volume is no more than the breath the machine sends. A machine that has stopped measures nothing.
+   Awareness has a cause the candidate can find: the vaporiser was left turned down (a fifth of a MAC), so the
+   end-tidal agent falls as the heart rate and blood pressure climb. */
+function eventTick() {
+  if (!V.power) return;
+  if (V.ambient) { ['ppeak', 'pplat', 'vte', 'vti', 'mv', 'ftot', 'pmean', 'autopeep'].forEach(k => { if (M[k] !== null && M[k] !== undefined) M[k] = 0; }); }
+  else if (P.disc && !V.standby) {
+    if (M.vte !== null) M.vte = 0;
+    if (M.mv !== null) M.mv = 0;
+    if (M.vti !== null) M.vti = Math.min(M.vti, Math.max(100, (V.set.vt || 500) * 1.2));
+  }
+  const aw = evOn('aware');
+  if (aw && !G.awareWas && !V.standby) { const low = Math.max(0.2, Math.round(MAC40[agentKey()] * 2) / 10); if (V.vap > low) { V.vap = low; renderAll(); } }
+  G.awareWas = aw;
+}
 function etco2kPa() {
-  if (!V.power || V.standby || V.selftest > 0 || LIVE.etco2 === null || G.ySealed || P.disc) return null;
+  if (!V.power || V.standby || V.ambient || V.selftest > 0 || LIVE.etco2 === null || G.ySealed || P.disc) return null;
   return LIVE.etco2;
 }
 /* xMAC: the agents and N2O added together as multiples of their age-corrected MAC ([IFU1] p. 103) */
@@ -1686,7 +1703,9 @@ function powerTick(dtReal) {
   if (P.mains) { P.batt = Math.min(100, P.batt + dtReal * 0.5); clear('mains'); clear('battmed'); clear('batthi'); clear('battdead'); return; }
   if (!V.power) return;
   raise('mains');
-  P.batt = Math.max(0, P.batt - dtReal * 0.8);
+  /* the battery lasts about 45 minutes (the simulator's own figure, 22 Dec 2026: the reviewers' point was that two
+     minutes was far too short; the real figure for either machine has not been looked up); "mains lost with the battery low" starts at 12% and is empty in about two minutes */
+  P.batt = Math.max(0, P.batt - dtReal * (evOn('battlow') ? 0.1 : 0.037));
   if (P.batt <= 0) { clear('batthi'); raise('battdead'); if (!V.ambient && !V.standby) { V.ambient = true; logEvent('Ventilator stopped: battery empty', 'hi'); } }
   else if (P.batt < 12) { clear('battmed'); raise('batthi'); }
   else if (P.batt < 30) raise('battmed');
@@ -3317,7 +3336,10 @@ function physNow() {
     peep = 0.05 * fl;
   } else {
     /* a patient fighting the ventilator breathes against it: less of each breath reaches the alveoli */
-    const eff = clamp(1 - 0.5 * P.missFrac - 0.15 * P.tiMaxFrac - 0.3 * P.autoFrac - 0.4 * P.fightFrac, 0.3, 1);
+    /* a patient making no effort (paralysed, apnoeic) cannot miss a trigger: only fighting counts, so what the
+       logs still hold from before the relaxant went in does not go on lowering their ventilation (22 Dec 2026) */
+    const still = P.apnoea || pr.sedated || P.passive;
+    const eff = clamp(1 - (still ? 0 : 0.5 * P.missFrac + 0.15 * P.tiMaxFrac + 0.3 * P.autoFrac) - 0.4 * P.fightFrac, 0.3, 1);
     /* a small floor only: with a larger one, CPAP alone looked like doubled ventilation in AECOPD and OHS */
     VA = Math.max(0.02, (P.vtAvg - pr.vd)) * Math.max(P.rr, (M.ftot || P.rr)) * eff;
     fio2 = measuredO2() / 100;
@@ -3340,6 +3362,17 @@ function settingsJSON(mk, c) {
 function limitsJSON() {
   const keys = Object.keys(ALIM).filter(k => typeof V.lim[k] === 'number');
   return JSON.stringify(keys.map(k => [k, ALIM[k].label + (k.endsWith('low') || k === 'plow' || k === 'flow' ? ' low' : k === 'apnoea' ? '' : ' high'), V.lim[k], String(valStr('lim', k, V.lim[k])), ALIM[k].unit || ''])).slice(0, 1500);
+}
+/* What reaches the patient, as the shared report gives it, with two corrections for a patient who cannot breathe
+   (paralysed or apnoeic): a disconnected circuit ventilates nothing at all, and a machine that has stopped still
+   has the patient on it, so it goes on reporting (no ventilation, room air) instead of dropping out. */
+function anaesPhys() {
+  const p = physNow(), still = P.apnoea || P.pr.sedated || P.passive;
+  if (V.power && V.ambient) { p.on = 1; p.conn = 0; p.fio2 = 0.21; p.peep = 0; if (still) p.r = 0; }
+  else if (P.disc && still) p.r = 0;
+  /* a breath well short of the dead space (a closed airway, a total leak) ventilates nothing */
+  else if (still && p.on && P.vtAvg < 0.12) p.r = 0;
+  return p;
 }
 function ventStateNow() {
   const state = !V.power ? 'off' : V.selftest > 0 ? 'selftest' : V.ambient ? 'ambient' : V.standby ? 'standby' : 'ventilating';
@@ -3382,7 +3415,7 @@ function ventStateNow() {
     alarms:topAlarms().map(a => a.p + ':' + a.t).join('|').slice(0, 600),
     win:String(win || '').slice(0, 16), locked:false, sex:V.sex, height:V.set.height, ibw:finiteOr(calcIBW()) || 0,
     tests:('system ' + (V.tests.sys || 'not done') + ', leak ' + (V.tests.leak || 'not done')).slice(0, 40),
-    embedded:EMBEDDED, model:'a350', phys:physNow(), sv:settingsJSON(mk, c), lv, ts:Date.now()
+    embedded:EMBEDDED, model:'a350', phys:anaesPhys(), sv:settingsJSON(mk, c), lv, ts:Date.now()
   };
 }
 let lastMirror = '', lastMirrorAt = 0;
@@ -3770,6 +3803,7 @@ let acc250 = 0, acc1000 = 0, lastT = performance.now();
 function advance(dt) {
   engineStep(dt);
   gasTick(dt);
+  eventTick();
   loopTick();
   bagTick();
   editTick(dt);

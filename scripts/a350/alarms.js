@@ -167,7 +167,9 @@ function powerTick(dtReal) {
   if (P.mains) { P.batt = Math.min(100, P.batt + dtReal * 0.5); clear('mains'); clear('battmed'); clear('batthi'); clear('battdead'); return; }
   if (!V.power) return;
   raise('mains');
-  P.batt = Math.max(0, P.batt - dtReal * 0.8);
+  /* the battery lasts about 45 minutes (the simulator's own figure, 22 Dec 2026: the reviewers' point was that two
+     minutes was far too short; the real figure for either machine has not been looked up); "mains lost with the battery low" starts at 12% and is empty in about two minutes */
+  P.batt = Math.max(0, P.batt - dtReal * (evOn('battlow') ? 0.1 : 0.037));
   if (P.batt <= 0) { clear('batthi'); raise('battdead'); if (!V.ambient && !V.standby) { V.ambient = true; logEvent('Ventilator stopped: battery empty', 'hi'); } }
   else if (P.batt < 12) { clear('battmed'); raise('batthi'); }
   else if (P.batt < 30) raise('battmed');

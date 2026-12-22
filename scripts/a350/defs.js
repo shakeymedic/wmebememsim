@@ -306,8 +306,25 @@ function co2Now() {
   return v;
 }
 /* etCO2 in kPa while gas moves through the circuit and the gas module sees it (null when there is nothing to measure) */
+/* What the events do to the machine itself, once a tick (22 Dec 2026, after the anaesthetists' review).
+   Nothing comes back down a disconnected circuit, so the expired volume and minute volume read zero, and the
+   inspired volume is no more than the breath the machine sends. A machine that has stopped measures nothing.
+   Awareness has a cause the candidate can find: the vaporiser was left turned down (a fifth of a MAC), so the
+   end-tidal agent falls as the heart rate and blood pressure climb. */
+function eventTick() {
+  if (!V.power) return;
+  if (V.ambient) { ['ppeak', 'pplat', 'vte', 'vti', 'mv', 'ftot', 'pmean', 'autopeep'].forEach(k => { if (M[k] !== null && M[k] !== undefined) M[k] = 0; }); }
+  else if (P.disc && !V.standby) {
+    if (M.vte !== null) M.vte = 0;
+    if (M.mv !== null) M.mv = 0;
+    if (M.vti !== null) M.vti = Math.min(M.vti, Math.max(100, (V.set.vt || 500) * 1.2));
+  }
+  const aw = evOn('aware');
+  if (aw && !G.awareWas && !V.standby) { const low = Math.max(0.2, Math.round(MAC40[agentKey()] * 2) / 10); if (V.vap > low) { V.vap = low; renderAll(); } }
+  G.awareWas = aw;
+}
 function etco2kPa() {
-  if (!V.power || V.standby || V.selftest > 0 || LIVE.etco2 === null || G.ySealed || P.disc) return null;
+  if (!V.power || V.standby || V.ambient || V.selftest > 0 || LIVE.etco2 === null || G.ySealed || P.disc) return null;
   return LIVE.etco2;
 }
 /* xMAC: the agents and N2O added together as multiples of their age-corrected MAC ([IFU1] p. 103) */
