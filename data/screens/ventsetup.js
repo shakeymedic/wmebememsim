@@ -61,8 +61,9 @@
         const optionClass = (on) => `text-left p-3 rounded border transition-colors ${on ? 'bg-sky-900/40 border-sky-400 text-white' : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'}`;
 
         return (
-            <div className="space-y-4 animate-fadeIn" data-testid="vent-setup">
-                <div className="bg-cyan-950/30 border border-cyan-700/50 rounded p-3 text-sm text-slate-300">
+            <div className="flex flex-col gap-4 animate-fadeIn" data-testid="vent-setup">
+                {/* The explanation sits below the choices (22 Dec 2026): on a phone it used to fill the first screen. */}
+                <div className="order-last bg-cyan-950/30 border border-cyan-700/50 rounded p-3 text-sm text-slate-300" data-testid="vent-setup-about">
                     <p className="font-bold text-cyan-300 mb-1 flex items-center gap-2"><Lucide icon="wind" className="w-4 h-4"/> {DEV_TEXT[device]}</p>
                     {device === 'a350' && <p className="text-xs text-slate-400 mb-1">A recreation of an anaesthetic machine: the machine check, the breathing system with the bag and APL valve, fresh gas and a sevoflurane vaporiser, and its ventilator (Man/Spon, volume, pressure and pressure support modes). Built from the manufacturer's published instructions for use and product information, but the screen layout, colours and some wording, alarm delays and the gas model are the simulator's approximations. For training only; it is not the manufacturer's software.</p>}
                     {device === 'flow' && <p className="text-xs text-slate-400 mb-1">A second anaesthetic machine, of the touch-screen type: the agent is set on the screen (an electronic vaporiser), a MAN/AUTO switch changes between the bag and the ventilator, the automatic mode is chosen from a list, and Start case and End case are keys beside the screen. It shares the gas, uptake and breathing model of the first machine. Everything on it works by touch.</p>}

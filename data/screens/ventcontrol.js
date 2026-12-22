@@ -53,7 +53,7 @@
             addLogEntry(on ? `Ventilator problem injected: ${p.label} (facilitator)` : `Ventilator problem fixed: ${p.label} (facilitator)`, on ? 'warning' : 'system');
         };
         return (
-            <div className="flex flex-col gap-2" data-testid="vent-patient">
+            <div className={'flex flex-col gap-2' + (VP.isAnaes(VP.modelOf(cfg.model)) ? ' order-first' : '')} data-testid="vent-patient">
                 <div className="flex items-center justify-between gap-2">
                     <span className="whitespace-nowrap text-slate-400 uppercase font-bold text-[10px]">On the ventilator</span>
                     <Seg label="Education or Assessment" value={cfg.assess === true}
@@ -70,9 +70,9 @@
                 ) : (
                     <div className="text-[10px] text-slate-500" data-testid="vent-simple">Simple mode is for the transport and ICU ventilators, not the anaesthetic machine.</div>
                 )}
-                <div data-testid="vent-problems">
+                <div data-testid="vent-problems" className={VP.isAnaes(VP.modelOf(cfg.model)) ? 'order-first' : ''}>
                     <div className="flex items-center justify-between">
-                        <span className="text-slate-400 uppercase font-bold text-[10px]">Problems (press again to fix)</span>
+                        <span className="text-slate-400 uppercase font-bold text-[10px]">{VP.isAnaes(VP.modelOf(cfg.model)) ? 'Events (press to start, press again to end)' : 'Problems (press again to fix)'}</span>
                         {probs.length > 0 && <button type="button" className="px-2 py-0.5 rounded bg-emerald-700 text-white text-[10px] font-bold"
                                 onClick={() => { setCfg({ probs: [] }); addLogEntry('Ventilator problems: all fixed (facilitator)', 'system'); }}>Fix all</button>}
                     </div>
@@ -84,7 +84,7 @@
                                     const on = probs.indexOf(p.id) !== -1;
                                     return (
                                         <button key={p.id} type="button" aria-pressed={on} onClick={() => toggleProb(p)} title={VP.PROBLEM_SIGNS[p.id] || undefined}
-                                                className={`text-left px-1.5 py-1 rounded border text-[10px] leading-tight ${on ? 'bg-red-800 border-red-400 text-white font-bold' : 'bg-slate-900 border-slate-600 text-slate-200'}`}>
+                                                className={`text-left px-2 py-2 min-h-[40px] rounded border text-[11px] leading-tight ${on ? 'bg-red-800 border-red-400 text-white font-bold' : 'bg-slate-900 border-slate-600 text-slate-200'}`}>
                                             {on ? 'Fix: ' : ''}{p.label}
                                         </button>
                                     );
