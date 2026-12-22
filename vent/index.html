@@ -280,7 +280,9 @@ body.t1fs .fs-exit:hover,body.t1fs .fs-exit:focus-visible{opacity:1}
 .scr-toast[hidden]{display:none}
 /* below-device controls (big targets, used on phones) */
 .under{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:10px 0 0}
-.under button{background:#1f2a37;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;font-size:.95rem;min-width:52px}
+.under button{background:#1f2a37;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;font-size:.95rem;min-width:52px;position:relative}
+/* a full-height touch around the bar's buttons, without making the bar taller (the machine keeps its size) */
+.under button:after,.vbar button:after{content:"";position:absolute;left:-3px;right:-3px;top:50%;height:44px;transform:translateY(-50%)}
 .under button.knobp{background:#237a35}
 .under .hint{font-size:.8rem;color:var(--muted);width:100%;text-align:center}
 .scr-off{position:absolute;inset:0;background:#000;z-index:20;display:flex;align-items:center;justify-content:center;color:#d9d9d9;font-size:30px;letter-spacing:2px;text-align:center;line-height:1.5}
@@ -298,7 +300,7 @@ body.t1fs .fs-exit:hover,body.t1fs .fs-exit:focus-visible{opacity:1}
 .vbar .tag{color:#cbd5e1}
 .vbar .tag.bad{color:#ff8a80;font-weight:700}
 .vbar .sp{flex:1}
-.vbar button{background:#24456f;color:#fff;border:1px solid #3d6aa3;border-radius:7px;padding:3px 10px;font-size:.8rem;font-weight:600}
+.vbar button{background:#24456f;color:#fff;border:1px solid #3d6aa3;border-radius:7px;padding:3px 10px;font-size:.8rem;font-weight:600;position:relative}
 .vbar button[aria-pressed="true"]{background:#ffd24a;color:#1b1300;border-color:#ffd24a}
 body.embedded .vbar .standalone-only{display:none}
 .t1-wrap{flex:1 1 auto;min-height:0;height:auto;border-radius:0;padding:4px 0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,#4a5058 0,#2a2e33 60%,#1b1e22 100%)}

@@ -83,7 +83,7 @@ HELP.rrhigh = '<ul><li>The patient is breathing faster than the limit.</li><li>C
 HELP.rrlow = '<ul><li>Fewer breaths than the limit.</li><li>Check the patient, the set rate and the trigger.</li></ul>';
 DEFAULT_LIM.phigh = 40;
 SAVE_KEYS.push('autoMode', 'agc', 'cat', 'ftab', 'mpage', 'slots', 'wshow');
-Object.assign(V, {autoMode:'PCV+', agc:false, cat:'adult', ftab:'wave', mpage:1, slots:['sev', 'des'], wshow:{vol:false, co2:true, agent:true, overlay:false}, timer:{on:false, t:0}});
+Object.assign(V, {autoMode:'PCV+', agc:false, cat:'adult', ftab:'wave', mpage:1, slots:['sev', 'iso'], wshow:{vol:false, co2:true, agent:true, overlay:false}, timer:{on:false, t:0}});
 TEST_NAME.sys = 'System checkout'; TEST_NAME.leak = 'Leakage test';
 /* The alarm texts and priorities, from the user's manual ([UM] 9.4 Alarm messages, pp. 196-200, and 13.19).
    High: O2 supply pressure: Low, Apnea (Pressure Support and SIMV), Apnea >60 s / >120 s (manual), Airway pressure:
@@ -331,7 +331,7 @@ function flowSync(dt) {
   if (!AUTO_MODES.includes(V.autoMode)) V.autoMode = 'PCV+';
   if (D) D.t0 = B.now;   /* the mode windows do not time out while they are open */
   if (V.gfx !== FL.gfx) { if (FL.gfx !== null) V.ftab = V.gfx === 'loops' ? 'loops' : 'wave'; FL.gfx = V.gfx; }   /* the facilitator's Curves / Loops */
-  if (!Array.isArray(V.slots) || V.slots.length !== 2) V.slots = ['sev', 'des'];
+  if (!Array.isArray(V.slots) || V.slots.length !== 2) V.slots = ['sev', 'iso'];   /* the two agents Worcester uses (Jake, 22 Dec 2026) */
   if (!V.slots.includes(agentKey())) V.slots[0] = agentKey();
   if (!V.wshow) V.wshow = {vol:false, co2:true, agent:true, overlay:false};
   if (V.wshow.agent === undefined) { V.wshow.agent = true; V.wshow.vol = false; }   /* a layout saved before the agent curve existed */
@@ -350,7 +350,7 @@ advance = function (dt) { advanceA(dt); flowSync(dt); };
 const deviceDefaultsA = deviceDefaults;
 deviceDefaults = function () {
   deviceDefaultsA();
-  Object.assign(V, {autoMode:'PCV+', agc:false, cat:'adult', ftab:'wave', mpage:1, slots:['sev', 'des'], wshow:{vol:false, co2:true, agent:true, overlay:false}, timer:{on:false, t:0}});
+  Object.assign(V, {autoMode:'PCV+', agc:false, cat:'adult', ftab:'wave', mpage:1, slots:['sev', 'iso'], wshow:{vol:false, co2:true, agent:true, overlay:false}, timer:{on:false, t:0}});
   Object.assign(FL, {pinsp:null, ti:null, vap:null, gfx:null}); RM.on = false; RM.hist = []; RM.done = null; ST.res = null; AG.pred = null;
   flowDerive(V.set);
 };

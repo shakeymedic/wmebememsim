@@ -15,8 +15,8 @@ const ICON = {
   batt:'<svg viewBox="0 0 26 14" width="22" height="12" aria-hidden="true"><rect x="1" y="1" width="21" height="12" fill="none" stroke="currentColor" stroke-width="2"/><rect x="23" y="4" width="3" height="6" fill="currentColor"/></svg>',
   bell:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 3l16 18" stroke="currentColor" stroke-width="2.4"/></svg>',
   watch:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="14" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 14V9M9.5 2.5h5M12 3v3" stroke="currentColor" stroke-width="2" fill="none"/></svg>',
-  wave:'<svg viewBox="0 0 34 20" width="32" height="18" aria-hidden="true"><path d="M1 12h6l2-9 3 15 2-6h6l3 3 3-3h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>',
-  hand:'<svg viewBox="0 0 30 22" width="28" height="20" aria-hidden="true"><ellipse cx="11" cy="12" rx="9" ry="7" fill="currentColor"/><path d="M19 9l9-5M20 12h9M19 15l8 4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  wave:'<svg viewBox="0 0 34 20" width="32" height="18" aria-hidden="true"><path d="M1 9h4V3h6v6h3l3 8 3-8h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M27 5l5 4-5 4z" fill="currentColor"/></svg>',
+  hand:'<svg viewBox="0 0 30 22" width="28" height="20" aria-hidden="true"><path d="M3 3l6 5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M8 7c5-3 13-3 18 1 3 3 1 7-3 7-2 0-3 1-4 3-2 3-7 3-9 0-3-3-4-8-2-11z" fill="currentColor"/><path d="M12 9c3 2 6 2 10 1" stroke="#0b0e33" stroke-width="1.4" fill="none"/></svg>',
   home:'<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3 12l9-8 9 8M6 10v10h4v-6h4v6h4V10" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
   lock:'<svg viewBox="0 0 16 20" width="12" height="15" aria-hidden="true"><rect x="1" y="8" width="14" height="11" rx="2" fill="currentColor"/><path d="M4 8V6a4 4 0 0 1 8 0v2" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>',
   up:'<svg viewBox="0 0 22 12" width="22" height="12" aria-hidden="true"><path d="M2 10l9-8 9 8" fill="none" stroke="currentColor" stroke-width="2"/></svg>'
@@ -56,7 +56,7 @@ const ICON = {
   $('#knob').dataset.tip = 'Rotary knob: turn it to move between the touch pads (a blue frame), press it to activate the pad (blue), turn to change the value and press again to confirm.';
   /* the hardware: the O2 flush above the vaporiser slots ([SG] p. 15), the APL valve with the MAN/AUTO switch, the bag */
   const vap = $('#hwVap');
-  vap.querySelector('.hw-h').innerHTML = 'Vaporizer slots<small id="vapName"></small>';
+  vap.querySelector('.hw-h').innerHTML = 'Vaporiser slots<small id="vapName"></small>';
   add(vap, 'div', 'fslots', 'fslots');
   vap.dataset.tip = 'Vaporizer slots: two electronic vaporizers. The one in use is chosen on the screen (the Gas settings tab) and its concentration is set with the agent pad. Touch a slot here to fit a different vaporizer in it (a simulator aid).';
   vap.addEventListener('click', e => { const b = e.target.closest('[data-slot]'); if (b && V.power && V.selftest <= 0) { FS.slot = Number(b.dataset.slot); fopen('vapfit'); } else if (b) toast('Switch the machine on first.'); });
@@ -113,7 +113,11 @@ const ICON = {
   }, true);
 })();
 /* what is chosen in a window before Accept */
-const FS = {slot:0, gas:null, end:null, sco:null};
+const FS = {slot:0, gas:null, end:null, sco:null, fbarUntil:0};
+/* the fresh gas bars: touching them, or a fresh gas pad, brings up their pale box with the scale; it goes again after a few seconds
+   (as Jake described the real screen, 22 Dec 2026; five seconds is the simulator's own) */
+function fbarPop() { FS.fbarUntil = Date.now() + 5000; const el = document.querySelector('#smp .fbar'); if (el) el.classList.add('pop'); setTimeout(() => { if (Date.now() >= FS.fbarUntil) document.querySelectorAll('#smp .fbar').forEach(x => x.classList.remove('pop')); }, 5100); }
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#smp .fbar, #screen [data-key="fgf"], #screen [data-key="o2"], #screen [data-key="carrier"]')) fbarPop(); });
 function flowAct(what, arg) {
   switch (what) {
     case 'open': fopen(arg); break;
@@ -283,7 +287,7 @@ renderModeName = function () {
     + `<button class="pt" data-kf data-fl="patient" data-tip="Patient: category, age, weight and height. Touch to open Patient settings." aria-label="Patient settings">${infant() ? ICON.inf : ICON.pat}<span>PBW: ${pbwOf({cat:V.cat, weight:V.set.weight, height:V.set.height, sex:V.sex})} kg</span><span class="pw ${P.mains ? '' : 'batt'}" title="${P.mains ? 'Mains power' : 'Battery'}">${P.mains ? ICON.plug : ICON.batt + ' ' + Math.round(P.batt) + '%'}</span></button>`
     + `<div class="nt">${esc(note)}</div>`;
   top.innerHTML = `<button class="fmodes" data-kf data-fl="selmode" data-tip="The ventilation mode. Touch it to open Select ventilation mode. White is the mode in use; grey is waiting for the MAN/AUTO switch." aria-label="Ventilation mode: ${esc(mName(V.mode))}. Touch to select the automatic mode">`
-    + `<span class="fam ${man ? 'off' : ''}" id="fmName">${esc(mName(auto).toUpperCase())} ${ICON.wave}</span>`
+    + `<span class="fam ${man ? 'off hid' : ''}" id="fmName">${esc(mName(auto).toUpperCase())} ${ICON.wave}</span>`
     + (V.agc ? `<span class="fag ${man || !scoPassed() ? 'off' : ''}">AGC</span>` : '')
     + `<span class="fmm ${man ? '' : 'off'}">MANUAL ${ICON.hand}</span></button>`
     + `<span class="fsw ${man ? 'man' : 'auto'}" aria-hidden="true"><i></i></span>`;
@@ -394,7 +398,7 @@ renderSMP = function (pri) {
   /* the bars */
   const fg = G.fg || freshGas(), n2o = V.set.carrier === 1, fO2 = sb ? 0 : fg.mixer * V.set.o2 / 100, fB = sb ? 0 : fg.mixer - fO2;
   const agc = agcOn();
-  h += `<div class="fbar${agc ? ' agc' : ''}" data-tip="The fresh gas: oxygen and ${n2o ? 'nitrous oxide' : 'air'} in litres a minute${agc ? ', and the agent being used in millilitres of liquid an hour' : ''}."><div class="fb-h"><span>O<sub>2</sub></span><span>${n2o ? 'N<sub>2</sub>O' : 'Air'}</span></div>`
+  h += `<div class="fbar${agc ? ' agc' : ''}${Date.now() < FS.fbarUntil ? ' pop' : ''}" data-tip="The fresh gas: oxygen and ${n2o ? 'nitrous oxide' : 'air'} in litres a minute${agc ? ', and the agent being used in millilitres of liquid an hour' : ''}."><div class="fb-h"><span>O<sub>2</sub></span><span>${n2o ? 'N<sub>2</sub>O' : 'Air'}</span></div>`
     + `<div class="fb-s">${[20, 10, 5, 1, 0.5, 0].map(v => `<i style="bottom:${flowY(v)}%">${v}</i>`).join('')}</div>`
     + `<div class="fb-c"><i class="o" style="height:${flowY(fO2)}%"></i><i class="b" style="height:${flowY(fB)}%"></i></div>`
     + `<div class="fb-v"><b>${fmt(fO2, 1)}</b> ${fmt(fB, 1)}<small>l/min</small></div></div>`;
@@ -435,8 +439,27 @@ renderHW = function () {
   sw.innerHTML = `<span class="${man ? 'on' : ''}">MAN</span><span class="${man ? '' : 'on'}">AUTO</span>`;
   $('#aplVal').textContent = V.apl > 0 ? V.apl : 'SP';
   $('#vapName').textContent = V.vap > 0 ? AGENTS[agentKey()].name + ' ' + fmt(V.vap, 1) + ' %' : 'agent OFF';
-  $('#fslots').innerHTML = (V.slots || ['sev', 'des']).map((a, i) => { const act = a === agentKey(); return `<button type="button" class="slot${act ? ' act' : ''}${act && V.vap > 0 ? ' run' : ''}" data-slot="${i}" style="--gc:${AGENTS[a].colour}" aria-label="Vaporizer slot ${i + 1}: ${AGENTS[a].name}${act ? ', in use' : ''}. Touch to fit a different vaporizer"><i></i><b>${AGENTS[a].name}</b><small>${act ? (V.vap > 0 ? 'delivering' : 'selected') : 'standby'}</small></button>`; }).join('');
-  $('#fk_start').classList.toggle('lit', on && V.standby); $('#fk_end').classList.toggle('lit', on && !V.standby);
+  /* each vaporiser drawn as a cassette in its slot: the agent's colour on the lid and filler cap, a sight glass with
+     the liquid level, a status lamp and the locking handle (the simulator's own drawing) */
+  $('#fslots').innerHTML = (V.slots || ['sev', 'iso']).map((a, i) => {
+    const act = a === agentKey(), run = act && V.vap > 0 && on && !V.standby;
+    const lvl = clamp((190 + (AG_KEYS.indexOf(a) * 37) % 90 - Math.min(150, Math.round(G.used[a] * 1000 / AGENTS[a].liq))) / 300, 0.03, 1) * (act && evOn('vapempty') ? 0.04 : 1);
+    return `<button type="button" class="slot${act ? ' act' : ''}${act && V.vap > 0 ? ' run' : ''}" data-slot="${i}" style="--gc:${AGENTS[a].colour}" aria-label="Vaporiser slot ${i + 1}: ${AGENTS[a].name}${act ? ', in use' : ''}. Touch to fit a different vaporiser">
+      <svg viewBox="0 0 112 176" aria-hidden="true"><defs><linearGradient id="vb${i}" x1="0" x2="1"><stop offset="0" stop-color="#c9ced3"/><stop offset=".18" stop-color="#f6f7f8"/><stop offset=".8" stop-color="#e3e6e9"/><stop offset="1" stop-color="#aeb4ba"/></linearGradient></defs>
+      <rect x="6" y="2" width="100" height="172" rx="5" fill="#3b4046"/><rect x="10" y="6" width="92" height="164" rx="3" fill="#23272b"/>
+      <rect x="14" y="30" width="84" height="136" rx="6" fill="url(#vb${i})" stroke="#8b9198"/>
+      <path d="M14 36a6 6 0 0 1 6-6h72a6 6 0 0 1 6 6v20H14z" fill="var(--gc)" stroke="rgba(0,0,0,.35)"/>
+      <rect x="40" y="10" width="32" height="22" rx="4" fill="var(--gc)" stroke="rgba(0,0,0,.45)"/><rect x="46" y="14" width="20" height="5" rx="2" fill="rgba(0,0,0,.25)"/>
+      <text x="56" y="49" text-anchor="middle" font-size="11.5" font-weight="700" fill="#151515">${AGENTS[a].name}</text>
+      <rect x="24" y="66" width="16" height="74" rx="7" fill="#f4f6f7" stroke="#6d747b"/><rect x="26.5" y="${(68 + 70 * (1 - lvl)).toFixed(1)}" width="11" height="${(70 * lvl).toFixed(1)}" rx="5" fill="var(--gc)" opacity=".8"/>
+      <g stroke="#6d747b" stroke-width="1"><path d="M43 70h5M43 86h3M43 103h5M43 120h3M43 137h5"/></g>
+      <text x="51" y="73" font-size="7" fill="#555">max</text><text x="51" y="140" font-size="7" fill="#555">min</text>
+      <circle cx="78" cy="76" r="6" fill="${run ? '#35d06a' : act ? '#f2c230' : '#7a8086'}" stroke="#3d4247"/>${run ? '<circle cx="78" cy="76" r="9" fill="none" stroke="#35d06a" opacity=".5"/>' : ''}
+      <rect x="64" y="96" width="28" height="40" rx="4" fill="#d3d7db" stroke="#7d848b"/><rect x="69" y="${act ? 118 : 101}" width="18" height="13" rx="3" fill="#5f666d"/>
+      <rect x="20" y="146" width="72" height="14" rx="2" fill="#fff" stroke="#9aa0a6"/><text x="56" y="156.5" text-anchor="middle" font-size="8.5" font-weight="700" fill="#333">${act ? (V.vap > 0 ? 'DELIVERING' : 'SELECTED') : 'STANDBY'}</text></svg>
+      <small class="sr">${act ? (V.vap > 0 ? 'delivering' : 'selected') : 'standby'}</small></button>`; }).join('');
+  /* the Start case half is lit green while a case is running (the photo of Worcester's machine, 21 Dec 2026) */
+  $('#fk_start').classList.toggle('lit', on && !V.standby); $('#fk_end').classList.remove('lit');
   $('#fk_audio').classList.toggle('lit', on && V.audioPause > 0); $('#fk_timer').classList.toggle('lit', on && V.timer && V.timer.on);
 };
 

@@ -2156,7 +2156,7 @@
                                             title="The device the candidate sees. Changing it swaps the ventilator on every screen; it starts switched off."
                                             onChange={e => { sim.dispatch({ type: 'SET_VENT_CONFIG', payload: { model: e.target.value } }); addLogEntry(`Ventilator changed to the ${VP.MODEL_SHORT[e.target.value]} (facilitator)`, 'system'); }}
                                             className="min-w-0 max-w-[16rem] bg-slate-900 border border-slate-600 rounded px-1 py-0.5 text-[11px] text-white">
-                                        {Object.keys(VP.MODELS).map(k => <option key={k} value={k}>{VP.MODELS[k]}</option>)}
+                                        {Object.keys(VP.MODELS).map(k => <option key={k} value={k}>{VP.MODELS[k]}{VP.MODEL_MAKE[k] ? ' (' + VP.MODEL_MAKE[k] + ' style)' : ''}</option>)}
                                     </select>
                                 </label>
                                 {window.VentControls && <window.VentControls.VentPatientPanel sim={sim} cfg={ventCfg} addLogEntry={addLogEntry} />}

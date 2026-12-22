@@ -172,6 +172,9 @@
     // A model key as stored, from anything (unknown means the transport ventilator, as before the ICU ventilator existed).
     function modelOf(m) { return Object.prototype.hasOwnProperty.call(MODELS, m) ? m : 't1'; }
     // The name on the device, for the controller's mirror.
+    // The real machine each anaesthetic machine is styled on: shown to the facilitator only, where the machine is
+    // chosen (Jake, 22 Dec 2026). The machine pages themselves carry no maker's name.
+    var MODEL_MAKE = { a350: 'Dr\u00e4ger Atlan A350', flow: 'Maquet Flow-i' };
     var MODEL_SHORT = { t1: 'transport ventilator', c6: 'ICU ventilator', a350: 'anaesthetic machine', flow: 'anaesthetic machine' };   // in running text: 'on the ...'
     function modesFor(m) { return m === 'c6' ? MODES_C6 : m === 'a350' ? MODES_A350 : m === 'flow' ? MODES_FLOW : MODES; }
 
@@ -226,5 +229,5 @@
 
     window.VENT_PROFILES = { profiles: P, order: ORDER, profileForScenario: profileForScenario, lungFor: lungFor,
         LUNG_ADJ: LUNG_ADJ, LUNG_ORDER: LUNG_ORDER, PROBLEMS: PROBLEMS, PROBLEM_GROUPS: PROBLEM_GROUPS, PROBLEM_SIGNS: PROBLEM_SIGNS, ANAES_EVENTS: ANAES_EVENTS, ANAES_LABEL: ANAES_LABEL, ANAES_TREAT: ANAES_TREAT, probList: probList, MODES: MODES, MODES_C6: MODES_C6, MODES_A350: MODES_A350, MODELS: MODELS,
-        MODEL_SHORT: MODEL_SHORT, modelOf: modelOf, modesFor: modesFor, MODES_FLOW: MODES_FLOW, isAnaes: isAnaes };
+        MODEL_SHORT: MODEL_SHORT, MODEL_MAKE: MODEL_MAKE, modelOf: modelOf, modesFor: modesFor, MODES_FLOW: MODES_FLOW, isAnaes: isAnaes };
 })();

@@ -2,7 +2,7 @@
    The arrangement follows the manufacturer's published pictures of the screen and the control panel (see
    scripts/flow/screen.js); every size and colour value here is the simulator's own. ===== */
 #guide{display:none}
-.t1.flow{--navy:#070b1c;--line:#3a4254;--dim:#aeb6c6;--pad:#ecebd8;--ye:#ecdc5c;--bl:#5ea6e6;--gr:#59c97a;--wh:#e7e9ee;--cx:.8}
+.t1.flow{--navy:#0b0e33;--line:#3a4254;--dim:#aeb6c6;--pad:#ecebd8;--ye:#ecdc5c;--bl:#5ea6e6;--gr:#59c97a;--wh:#e7e9ee;--cx:.8}
 /* the control panel: a white frame with the screen and, to its right, the membrane buttons and the rotary knob */
 .t1.flow .a-body{left:6px;top:8px;width:1212px;height:800px;border-radius:26px;background:linear-gradient(180deg,#fbfcfd 0,#eef1f4 60%,#dfe4e9 100%);box-shadow:0 12px 26px rgba(0,0,0,.35),inset 0 0 0 2px #c5ccd3}
 .t1.flow .t1-screenbox{left:26px;top:30px;width:1000px;height:750px;border-radius:3px;box-shadow:0 0 0 3px #15181d}
@@ -11,8 +11,8 @@
 .t1.flow .t1-name{left:30px;top:820px;font-size:20px}
 .t1.flow .klbl,.t1.flow #kLight,.t1.flow #kAudio{display:none}
 .t1.flow .k.pw{left:1088px !important;top:818px;width:64px;height:64px}
-.t1.flow .fkeys{position:absolute;left:1040px;top:30px;width:164px;height:750px;border-radius:10px;background:linear-gradient(180deg,#55585d,#44474b);box-shadow:inset 0 0 0 2px #2c2e31}
-.t1.flow .fk{position:absolute;width:68px;height:66px;border:2px solid #2f3134;border-radius:9px;background:linear-gradient(180deg,#686b70,#53565a);color:#f1f2f3;font:700 13px/1.1 "Arial Narrow",Arial,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:0;cursor:pointer;touch-action:manipulation}
+.t1.flow .fkeys{position:absolute;left:1040px;top:30px;width:164px;height:750px;border-radius:10px;background:linear-gradient(180deg,#4a4d52,#3d4044);box-shadow:inset 0 0 0 2px #2c2e31}
+.t1.flow .fk{position:absolute;width:68px;height:66px;border:2px solid #2b2d30;border-radius:9px;background:linear-gradient(180deg,#55585d,#44474b);color:#f1f2f3;font:700 13px/1.1 "Arial Narrow",Arial,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:0;cursor:pointer;touch-action:manipulation}
 .t1.flow .fk:active{transform:translateY(1px);border-color:#fff}
 .t1.flow .fk:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
 .t1.flow .fk-audio{left:12px;top:16px;background:linear-gradient(180deg,#f3dfa0,#e2c877);color:#3a2f09}
@@ -42,14 +42,10 @@
 .t1.flow .hw-o2 .hu{display:none}
 .t1.flow .hw-vap{left:0;top:128px;width:256px;height:238px;background:#eef1f4;border-color:#aab2b9}
 .t1.flow .fslots{display:flex;gap:10px;justify-content:center;margin-top:8px}
-.t1.flow .slot{position:relative;width:112px;height:176px;border:2px solid #9aa2a8;border-radius:10px;background:linear-gradient(180deg,#fdfdfd,#e3e7ea);cursor:pointer;padding:0;font-family:inherit;color:#2b3238}
-.t1.flow .slot i{position:absolute;left:50%;top:44px;width:16px;height:86px;margin-left:-8px;border-radius:8px;background:var(--gc);box-shadow:inset 0 0 0 2px rgba(0,0,0,.25)}
-.t1.flow .slot b{position:absolute;left:0;right:0;top:10px;font-size:14px;text-align:center}
-.t1.flow .slot b:before{content:"";display:block;margin:0 auto 3px;width:70px;height:8px;border-radius:4px;background:var(--gc)}
-.t1.flow .slot small{position:absolute;left:0;right:0;bottom:8px;font-size:13px;font-weight:700;text-align:center;color:#5c666f}
-.t1.flow .slot.act{border-color:#1e6fd9;box-shadow:0 0 0 2px #1e6fd9}
-.t1.flow .slot.act small{color:#0b4aa0}
-.t1.flow .slot.run i{box-shadow:0 0 12px 3px var(--gc),inset 0 0 0 2px rgba(0,0,0,.25)}
+.t1.flow .slot{position:relative;width:112px;height:176px;border:0;border-radius:6px;background:none;cursor:pointer;padding:0;font-family:inherit;color:#2b3238}
+.t1.flow .slot svg{display:block;width:112px;height:176px}
+.t1.flow .slot .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.t1.flow .slot.act{box-shadow:0 0 0 3px #1e6fd9;border-radius:6px}
 .t1.flow .hw-apl{left:0;top:376px;width:256px;height:164px}
 .t1.flow .hw-apl .hw-row{justify-content:center;gap:8px;padding:0}
 .t1.flow .hw-apl .hw-h{text-align:center;padding:0}
@@ -94,9 +90,12 @@
 .t1.flow .ftop .fmodes span{display:flex;align-items:center;gap:6px;font-size:23px;letter-spacing:.03em;white-space:nowrap;line-height:1;height:30px;flex:0 0 30px}
 .t1.flow .ftop .fmodes .off{color:#737b8c;background:none}
 .t1.flow .ftop .fmodes .fag{font-size:21px;padding-right:38px}
-.t1.flow .ftop .fsw{position:absolute;right:8px;top:30px;width:52px;height:52px;border-radius:50%;background:#e9ecef;box-shadow:inset 0 0 0 3px #9aa2a8}
-.t1.flow .ftop .fsw i{position:absolute;left:50%;top:50%;width:40px;height:18px;margin:-9px 0 0 -8px;border-radius:9px;background:#fff;box-shadow:0 0 0 2px #6c757d;transform-origin:8px 9px;transform:rotate(-140deg)}
-.t1.flow .ftop .fsw.man i{transform:rotate(40deg)}
+/* the MAN/AUTO switch symbol: a pale disc with a flat lever across it, up to the right in manual, down to the right in automatic */
+.t1.flow .ftop .fsw{position:absolute;right:22px;top:40px;width:44px;height:44px;border-radius:50%;background:#dfe6ea}
+.t1.flow .ftop .fsw i{position:absolute;left:50%;top:50%;width:44px;height:20px;margin:-10px 0 0 -12px;border-radius:2px;background:#dfe6ea;box-shadow:0 0 0 1.5px #5b6470;transform-origin:12px 10px;transform:rotate(32deg)}
+.t1.flow .ftop .fsw.man i{transform:rotate(-40deg)}
+.t1.flow .ftop .fmodes .hid{visibility:hidden}
+.t1.flow .ftop .fmodes span{color:#f3f2e2;font-weight:400}
 /* measured values */
 .t1.flow .mmps{left:8px;top:122px;width:344px;height:228px;background:none;border:1px solid var(--line);border-right:0;border-radius:6px 0 0 6px;display:block;padding:4px 8px;box-sizing:border-box}
 .t1.flow .mgrid{display:grid;grid-template-columns:1fr 1fr;column-gap:10px}
@@ -139,7 +138,12 @@
 .t1.flow .smp .gr.o2{color:#f3f1df}
 .t1.flow .smp .gr.o2 b.fi{font-size:52px}.t1.flow .smp .gr.o2 b.et{font-size:34px}
 .t1.flow .smp .gr:nth-of-type(n+5){height:40px}
-.t1.flow .fbar{position:absolute;right:26px;bottom:0;width:78px;height:170px;margin:0;background:#2a2c30;border-radius:5px 5px 0 0}
+.t1.flow .fbar{position:absolute;right:26px;bottom:0;width:78px;height:170px;margin:0;background:none;border-radius:5px 5px 0 0;cursor:pointer;transition:background .4s,box-shadow .4s}
+.t1.flow .fbar .fb-s{opacity:.55;transition:opacity .4s}
+.t1.flow .fbar.pop{background:#dfe3e8;box-shadow:0 0 0 1px #f4f6f8}
+.t1.flow .fbar.pop .fb-s{opacity:1}
+.t1.flow .fbar.pop .fb-h,.t1.flow .fbar.pop .fb-s i{color:#1a1d22}
+.t1.flow .fbar.pop .fb-v{background:#2a2c30;border-radius:0}
 .t1.flow .fbar.agc{right:48px;width:64px}
 .t1.flow .fbar.agb{right:0;width:46px;background:none}
 .t1.flow .fbar .fb-h{display:flex;justify-content:space-around;padding-left:18px;font-size:12px;color:#cfd3da;height:18px;line-height:18px}

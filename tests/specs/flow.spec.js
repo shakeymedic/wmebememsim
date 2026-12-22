@@ -135,16 +135,16 @@ test('a pad is touched, changed and touched again to confirm; left alone for 20 
   await expect(dev.locator('#fslots .slot.act')).toHaveClass(/run/);
   // the other vaporizer only with the agent OFF
   await fl(dev, 'gas').click();
-  await fl(dev, 'gvap:des').click();
+  await fl(dev, 'gvap:iso').click();
   await fl(dev, 'gok').click();
   expect(await W(dev, () => window.__vent.V.agent)).toBe('sev');
   await W(dev, () => { window.__vent.flowAct('close'); window.__vent.remoteCommand({ type: 'vap', key: '', val: 0 }); window.__vent.ff(0.2); });
   await fl(dev, 'gas').click();
-  await fl(dev, 'gvap:des').click();
+  await fl(dev, 'gvap:iso').click();
   await fl(dev, 'gok').click();
-  expect(await W(dev, () => window.__vent.V.agent)).toBe('des');
+  expect(await W(dev, () => window.__vent.V.agent)).toBe('iso');
   await setPad(dev, 'agent', 2);
-  expect(await W(dev, () => window.__vent.V.vap)).toBe(1);   // desflurane starts at 1.0%
+  expect(await W(dev, () => window.__vent.V.vap)).toBe(0.3);   // isoflurane starts at 0.3%
   expect(devErrors).toEqual([]);
 });
 
