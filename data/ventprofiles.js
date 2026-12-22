@@ -16,10 +16,10 @@
 (function () {
     var P = {
         normal: { name: 'Normal lungs', paco2: 5.3, hco3: 24, floor: 4.0, rrBase: 16, vtBase: 0.5, C: 0.05, tau: 0.4, vd: 0.15, s0: 0.05, sPeep: 0.002, neuralTi: 1.0, effort: 8, hr: 84, bp: '124/78', fio2Pre: 0.21, R: 8 },
-        copd: { name: 'AECOPD', paco2: 9.6, hco3: 30, floor: 6.5, rrBase: 30, vtBase: 0.32, C: 0.022, tau: 0.5, vd: 0.25, s0: 0.45, sPeep: 0.005, neuralTi: 0.8, effort: 9, hr: 112, bp: '148/86', fio2Pre: 0.28, ipeep: true, R: 18 },
+        copd: { name: 'AECOPD', paco2: 9.6, hco3: 30, floor: 6.5, rrBase: 30, vtBase: 0.32, C: 0.03, tau: 0.9, vd: 0.25, s0: 0.45, sPeep: 0.005, neuralTi: 0.8, effort: 9, hr: 112, bp: '148/86', fio2Pre: 0.28, ipeep: true, R: 22 },
         cpo: { name: 'Cardiogenic pulmonary oedema', paco2: 6.4, hco3: 22, floor: 4.8, rrBase: 34, vtBase: 0.35, C: 0.03, tau: 0.25, vd: 0.15, s0: 0.87, sPeep: 0.011, neuralTi: 0.7, effort: 12, hr: 124, bp: '182/104', fio2Pre: 0.6, R: 9 },
-        ohs: { name: 'Obesity hypoventilation', paco2: 9.0, hco3: 32, floor: 6.5, rrBase: 26, vtBase: 0.30, C: 0.018, tau: 0.35, vd: 0.2, s0: 0.5, sPeep: 0.01, neuralTi: 1.0, effort: 8, hr: 104, bp: '156/92', fio2Pre: 0.28, needEpap: 8, R: 12 },
-        ards: { name: 'ARDS', paco2: 6.5, hco3: 22, floor: 4.5, rrBase: 20, vtBase: 0.42, C: 0.025, tau: 0.3, vd: 0.18, s0: 0.95, sPeep: 0.03, neuralTi: 1.0, effort: 0, hr: 118, bp: '104/62', fio2Pre: 1.0, R: 12, sedated: true },
+        ohs: { name: 'Obesity hypoventilation', paco2: 9.0, hco3: 32, floor: 6.5, rrBase: 26, vtBase: 0.30, C: 0.025, tau: 0.35, vd: 0.2, s0: 0.5, sPeep: 0.01, neuralTi: 1.0, effort: 8, hr: 104, bp: '156/92', fio2Pre: 0.28, needEpap: 8, R: 12 },
+        ards: { name: 'ARDS', paco2: 6.5, hco3: 22, floor: 4.5, rrBase: 20, vtBase: 0.42, C: 0.03, tau: 0.3, vd: 0.18, s0: 0.95, sPeep: 0.03, neuralTi: 1.0, effort: 0, hr: 118, bp: '104/62', fio2Pre: 1.0, R: 12, sedated: true },
         asthma: { name: 'Severe asthma', paco2: 8.0, hco3: 25, floor: 5.0, rrBase: 14, vtBase: 0.5, C: 0.05, tau: 2.25, vd: 0.18, s0: 0.75, sPeep: 0, neuralTi: 1.0, effort: 0, hr: 128, bp: '112/64', fio2Pre: 1.0, R: 45, sedated: true }
     };
     var ORDER = ['normal', 'copd', 'cpo', 'ohs', 'ards', 'asthma'];
@@ -123,7 +123,7 @@
         kink: 'Exhalation obstructed and High PEEP alarms, high pressures.',
         ptx: 'Pressure limitation, low tidal volumes, SpO2 falls, HR up and BP down. Needle or finger decompression fixes it.',
         bronch: 'Higher pressures, lower tidal volumes and AutoPEEP.',
-        plug: 'Pressure limitation, low tidal volumes, SpO2 in the high 80s that oxygen barely helps and PEEP only partly. Bronchoscopy fixes it.',
+        plug: 'Airway pressures up by about a third or tidal volumes down, SpO2 in the high 80s that oxygen barely helps and PEEP only partly. Bronchoscopy fixes it.',
         endo: 'Higher pressures and smaller breaths on one lung, SpO2 falls and more oxygen helps only a little. Pulling the tube back fixes it.',
         trap: 'AutoPEEP builds, Pplat rises and BP falls. Worse at a high rate; a lower rate and longer expiration help.',
         // The anaesthetic events. The sizes and times are the simulator's own, chosen to be seen in a
@@ -208,7 +208,7 @@
         // A mucus plug collapses a lobe: fewer lung units to inflate (stiffer), secretions in the
         // airways (more resistance), and blood flowing past unventilated lung. That true shunt (plug)
         // is mixed in by engine-vent.js: more oxygen cannot reach it, and PEEP only partly reopens it.
-        if (probs.indexOf('plug') !== -1) { setC(out.C * 0.3); setR(Math.min(80, out.R + 20)); out.plug = PLUG_SHUNT; }
+        if (probs.indexOf('plug') !== -1) { setC(out.C * 0.6); setR(Math.min(80, out.R + 10)); out.plug = PLUG_SHUNT; }
         // Breath stacking: expiratory flow limitation, so the lungs take four times as long to empty.
         // Each breath starts before the last has gone out: intrinsic PEEP builds, worse at a high rate.
         if (probs.indexOf('trap') !== -1) out.trapX = 4;

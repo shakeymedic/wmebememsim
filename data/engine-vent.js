@@ -153,13 +153,14 @@
         // kept with the physiology so each comes on over its own time (ANAES_RAMP).
         var evPrev = (prev && prev.active && prev.ev) || {}, ev = {}, f = {};
         Object.keys(ANAES_RAMP).forEach(function (id) {
-            // on: one second nearer full effect; off: wears off twice as fast as it came on
-            var lvl = hasProb(cfg, id) ? Math.min(ANAES_RAMP[id], num(evPrev[id], 0) + 1) : Math.max(0, num(evPrev[id], 0) - 2);
+            // on: one second nearer full effect; off: wears off twice as fast as it came on, except malignant
+            // hyperthermia, which settles over about ten minutes of dantrolene and cooling (the simulator's own figure)
+            var lvl = hasProb(cfg, id) ? Math.min(ANAES_RAMP[id], num(evPrev[id], 0) + 1) : Math.max(0, num(evPrev[id], 0) - (id === 'mh' ? 0.5 : 2));
             if (lvl > 0) ev[id] = lvl;
             f[id] = lvl / ANAES_RAMP[id];
         });
         // the temperature of malignant hyperthermia keeps climbing while it is in, and cools once treated
-        var mhT = hasProb(cfg, 'mh') ? Math.min(960, num(evPrev.mhT, 0) + 1) : Math.max(0, num(evPrev.mhT, 0) - 2);
+        var mhT = hasProb(cfg, 'mh') ? Math.min(960, num(evPrev.mhT, 0) + 1) : Math.max(0, num(evPrev.mhT, 0) - 1);
         if (mhT > 0) ev.mhT = mhT;
         var p = prev && prev.active ? prev : {
             active: true,
@@ -226,7 +227,13 @@
         var fico2 = clamp(num(driver.mon && driver.mon.fico2, 0), 0, 5);
         target += fico2;
         var paco2;
-        if (anaes) {
+        // An intubated patient on an ICU or transport ventilator follows the same model once ventilation
+        // is below half the patient's usual (whole-simulator review, 22 Dec 2026): before, no ventilation
+        // at all settled at about 6 kPa within a minute. With ventilation at half or more, and for an awake
+        // patient on a mask (NIV, CPAP), the quicker curve stays: a deliberately compressed time course
+        // (settling in 3 to 5 minutes), so a change of settings shows within a teaching session.
+        var store = anaes || (Number(ph.inv) > 0 && (tubeOut || r < 0.5));
+        if (store) {
             // On the anaesthetic machines (22 Dec 2026, after the anaesthetists' review) the CO2 moves at a
             // believable speed. Where it is heading: the trainer's curve while ventilation is at least half the
             // patient's usual, and below that in inverse proportion to it (no ventilation, no limit). How fast it
@@ -238,7 +245,7 @@
             var rCO2 = tubeOut || r < 0.02 ? 0 : hasProb(cfg, 'nmb') ? Math.max(r, 0.72) : r;
             var made = (lung.vco2 || 1) * (1 + f.mh);
             var steady = rCO2 >= 0.5 ? target : Math.min(16, target * 0.5 / Math.max(rCO2, 0.01));
-            var climb = (0.6 / 60) * Math.max(0.25, made - Math.min(1, rCO2 / 0.7));
+            var climb = (0.6 / 60) * Math.max(anaes ? 0.25 : 0.5, made - Math.min(1, rCO2 / (anaes ? 0.7 : 1)));
             paco2 = clamp(p.paco2 + (steady > p.paco2 ? Math.min((steady - p.paco2) / 90, climb) : (steady - p.paco2) / 120), 2, 16);
         } else paco2 = p.paco2 + (target - p.paco2) / CO2_TAU;
         var conn = Number(ph.conn) > 0;

@@ -466,7 +466,7 @@
     const PK_EFFECT_FIELDS = Object.keys(EFFECT_TARGETS);
 
     const VITAL_LIMITS = {
-        hr: [0, 250], bpSys: [0, 300], bpDia: [0, 200], spO2: [0, 100], rr: [0, 60],
+        hr: [0, 250], bpSys: [0, 300], bpDia: [0, 200], spO2: [0, 100], rr: [0, 90],
         gcs: [3, 15], temp: [22, 43], bm: [0.5, 45], ph: [6.6, 7.9], etco2: [0, 15],
         // Survivable-and-recordable range for serum K+. Below 1.5 / above 9.5 is not a number a
         // simulator needs to display, and clamping keeps the RTDB payload finite.
