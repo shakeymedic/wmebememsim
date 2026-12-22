@@ -50,6 +50,10 @@
             g.items.push(s);
         });
         const sel = VS.byId(choice);
+        // A scenario with an intubated patient starts with the case under way on the anaesthetic machines; the
+        // facilitator can have the machine switched off instead, for the candidate to check and start.
+        const [cold, setCold] = useState(false);
+        const canCold = !!sel && (device === 'a350' || device === 'flow') && !!sel.lung && sel.lung.run === 1;
         const label = (id) => { const p = VP.PROBLEMS.find(x => x.id === id); return p ? p.label : id; };
         const optionClass = (on) => `text-left p-3 rounded border transition-colors ${on ? 'bg-sky-900/40 border-sky-400 text-white' : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'}`;
 
@@ -168,7 +172,22 @@
                         {sel.problems.length > 0 && <div><b className="text-white">Problems to inject:</b> {sel.problems.map(label).join(', ')}.</div>}
                     </div>
                 )}
-                <button type="button" onClick={() => onStart({ scenario: choice, mode, device })}
+                {canCold && (
+                    <div>
+                        <div className="text-[10px] text-slate-400 uppercase font-bold mb-1">The machine starts</div>
+                        <div className="grid grid-cols-2 gap-2" role="group" aria-label="How the machine starts">
+                            <button type="button" data-testid="an-start-running" onClick={() => setCold(false)} className={optionClass(!cold)} aria-pressed={!cold}>
+                                <div className="font-bold">Case already running</div>
+                                <div className="text-xs text-slate-400">Checked, ventilating, sevoflurane at about 1 MAC.</div>
+                            </button>
+                            <button type="button" data-testid="an-start-cold" onClick={() => setCold(true)} className={optionClass(cold)} aria-pressed={cold}>
+                                <div className="font-bold">Switched off</div>
+                                <div className="text-xs text-slate-400">The candidate checks the machine and starts the case.</div>
+                            </button>
+                        </div>
+                    </div>
+                )}
+                <button type="button" onClick={() => onStart({ scenario: choice, mode, device, cold: canCold && cold })}
                         className="w-full py-4 text-lg font-bold rounded bg-sky-600 hover:bg-sky-500 text-white shadow-lg shadow-sky-900/20">{device === 'a350' || device === 'flow' ? 'Start anaesthetic machine scenario' : device === 'c6' ? 'Start ICU ventilator scenario' : 'Start Ventilator Sim'}</button>
                 </React.Fragment>}
             </div>

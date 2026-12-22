@@ -19,6 +19,8 @@ async function startOnA350(page, context, scenario) {
   await expect(page.locator('[data-vent-device="a350"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('vent-setup')).toContainText('Anaesthetic machine');
   await page.locator(`[data-vent-scenario="${scenario}"]`).click();
+  // these tests begin with the machine switched off (the emergencies otherwise start with the case running)
+  if (await page.getByTestId('an-start-cold').count()) await page.getByTestId('an-start-cold').click();
   await page.getByRole('button', { name: 'Start anaesthetic machine scenario' }).click();
   await expect.poll(() => live(page, code, '/vent/model')).toBe('a350');
   const dev = await context.newPage();
