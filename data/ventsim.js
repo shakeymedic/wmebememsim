@@ -101,12 +101,14 @@
         // ICU ventilator). rhythm / deterioration / stabilisers / recommended / lung are optional:
         // the starting rhythm, the controller's autonomous deterioration (off until the facilitator
         // switches it to Auto), the interventions that turn it round, extra interventions to list
-        // first, and the starting lung adjustments (live.vent.lung, e.g. CO2 production).
+        // first, and the starting lung adjustments (live.vent.lung, e.g. CO2 production). Since 22 Dec 2026 all
+        // ten start with the case under way on the anaesthetic machines (lung.run: 1), as the later eight do.
         { id: 'an-arrest', devices: ['a350', 'flow', 'c6'], name: 'Cardiac arrest under anaesthesia (QRH 2-1)', group: 'Anaesthetic emergencies',
           description: '67-year-old having a laparotomy under general anaesthesia: intubated, paralysed, on the ventilator. Stable so far. The facilitator changes the rhythm (PEA after a sudden fall in ETCO2, or VF). Declare the arrest, start compressions, give 100% oxygen, turn the anaesthetic off, check the airway and capnography, and work through the causes.',
           profile: 'normal', breathing: false, airway: 'tube', age: 67, sex: 'Male',
           vitals: { hr: 78, bpSys: 112, bpDia: 64, rr: 12, spO2: 98, etco2: 4.6, gcs: 3, temp: 36.4 },
           targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5 },
+          lung: { run: 1 },
           recommended: ['CPR', 'Defib', 'AdrenalineIV', 'Amiodarone', 'Fluids', 'Atropine'],
           problems: ['tubeout', 'disc', 'ptx'] },
         { id: 'an-hypoxia', devices: ['a350', 'flow', 'c6'], name: 'Desaturation after intubation (QRH 2-2)', group: 'Anaesthetic emergencies',
@@ -114,6 +116,7 @@
           profile: 'normal', breathing: false, airway: 'tube', age: 34, sex: 'Female',
           vitals: { hr: 96, bpSys: 118, bpDia: 70, rr: 12, spO2: 93, etco2: 4.9, gcs: 3, temp: 36.6 },
           targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5, pplatMax: 30 },
+          lung: { run: 1 },
           recommended: ['TubeWithdraw', 'Suction', 'Bronchoscopy'],
           problems: ['endo', 'tubeout', 'disc', 'o2fail', 'plug'], startProblems: ['endo'] },
         { id: 'an-paw', devices: ['a350', 'flow', 'c6'], name: 'High airway pressure (QRH 2-3)', group: 'Anaesthetic emergencies',
@@ -121,6 +124,7 @@
           profile: 'normal', breathing: false, airway: 'tube', age: 58, sex: 'Female',
           vitals: { hr: 84, bpSys: 124, bpDia: 72, rr: 12, spO2: 98, etco2: 4.8, gcs: 3, temp: 36.5 },
           targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5, pplatMax: 30, vc: true },
+          lung: { run: 1 },
           recommended: ['Suction', 'TubeWithdraw', 'Nebs', 'Propofol', 'Roc', 'Needle'],
           problems: ['kink', 'block', 'endo', 'bronch', 'cough', 'ptx'] },
         { id: 'an-bronch', devices: ['a350', 'flow', 'c6'], name: 'Bronchospasm after intubation (QRH 3-4)', group: 'Anaesthetic emergencies',
@@ -128,6 +132,7 @@
           profile: 'normal', breathing: false, airway: 'tube', age: 29, sex: 'Female',
           vitals: { hr: 112, bpSys: 128, bpDia: 76, rr: 12, spO2: 92, etco2: 6.2, gcs: 3, temp: 36.7 },
           targets: { spo2: [92, 100], pplatMax: 30, autopeepMax: 5 },
+          lung: { run: 1 },
           recommended: ['Nebs', 'MagSulph', 'Ketamine', 'AdrenalineIVSmall', 'Hydrocortisone'],
           problems: ['bronch', 'trap', 'endo'], startProblems: ['bronch'] },
         { id: 'an-anaph', devices: ['a350', 'flow', 'c6'], name: 'Anaphylaxis at induction (QRH 3-1)', group: 'Anaesthetic emergencies',
@@ -135,6 +140,7 @@
           profile: 'normal', breathing: false, airway: 'tube', age: 45, sex: 'Male',
           vitals: { hr: 132, bpSys: 68, bpDia: 38, rr: 12, spO2: 91, etco2: 3.6, gcs: 3, temp: 36.6 },
           targets: { spo2: [92, 100], pplatMax: 30 },
+          lung: { run: 1 },
           deterioration: { active: true, rate: 0.15, type: 'shock' }, stabilisers: ['AdrenalineIVSmall', 'Noradrenaline'],
           recommended: ['AdrenalineIVSmall', 'Fluids', 'CPR', 'Nebs', 'Hydrocortisone', 'Chlorphenamine', 'Metaraminol', 'Glucagon'],
           problems: ['bronch'], startProblems: ['bronch'] },
@@ -143,6 +149,7 @@
           profile: 'normal', breathing: false, airway: 'tube', age: 78, sex: 'Female',
           vitals: { hr: 46, bpSys: 74, bpDia: 40, rr: 12, spO2: 97, etco2: 4.2, gcs: 3, temp: 36.2 },
           targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5 },
+          lung: { run: 1 },
           rhythm: 'Sinus Bradycardia', deterioration: { active: true, rate: 0.05, type: 'shock' }, stabilisers: ['Ephedrine', 'Metaraminol', 'Glycopyrronium', 'Atropine'],
           recommended: ['Glycopyrronium', 'Atropine', 'Ephedrine', 'Metaraminol', 'Fluids'],
           problems: [] },
@@ -151,7 +158,7 @@
           profile: 'normal', breathing: false, airway: 'tube', age: 22, sex: 'Male',
           vitals: { hr: 128, bpSys: 136, bpDia: 78, rr: 12, spO2: 96, etco2: 7.4, gcs: 3, temp: 38.4 },
           targets: { spo2: [94, 100], etco2: [4.5, 6.0] },
-          lung: { m: 200 }, stabilisers: ['Dantrolene'],
+          lung: { m: 200, run: 1 }, stabilisers: ['Dantrolene'],
           recommended: ['Dantrolene', 'Cooling', 'CheckVBG', 'SodiumBicarb', 'InsulinDextrose', 'CalciumChloride'],
           problems: [] },
         { id: 'an-equip', devices: ['a350', 'flow', 'c6'], name: 'Oxygen and power failure in theatre (QRH 4-1, 4-2)', group: 'Anaesthetic emergencies',
@@ -159,6 +166,7 @@
           profile: 'normal', breathing: false, airway: 'tube', age: 50, sex: 'Male',
           vitals: { hr: 76, bpSys: 122, bpDia: 70, rr: 12, spO2: 99, etco2: 4.7, gcs: 3, temp: 36.6 },
           targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5 },
+          lung: { run: 1 },
           recommended: ['Bagging', 'Propofol'],
           problems: ['o2fail', 'mains', 'battlow', 'disc'] },
         { id: 'an-oeso', devices: ['a350', 'flow', 'c6'], name: 'No capnography trace after intubation (oesophageal tube)', group: 'Anaesthetic emergencies',
@@ -166,6 +174,7 @@
           profile: 'normal', breathing: false, airway: 'tube', age: 41, sex: 'Male',
           vitals: { hr: 104, bpSys: 132, bpDia: 78, rr: 12, spO2: 96, etco2: 4.8, gcs: 3, temp: 36.6 },
           targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5 },
+          lung: { run: 1 },
           recommended: ['Bagging', 'RSI', 'Suction'],
           problems: ['tubeout', 'disc', 'o2fail'], startProblems: ['tubeout'] },
         { id: 'an-disc', devices: ['a350', 'flow', 'c6'], name: 'Leak or disconnection during the case', group: 'Anaesthetic emergencies',
@@ -173,6 +182,7 @@
           profile: 'normal', breathing: false, airway: 'tube', age: 62, sex: 'Male',
           vitals: { hr: 72, bpSys: 126, bpDia: 74, rr: 12, spO2: 99, etco2: 4.7, gcs: 3, temp: 36.4 },
           targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5 },
+          lung: { run: 1 },
           recommended: ['Bagging'],
           problems: ['disc', 'circ', 'leakL', 'kink'] },
         // ---- eight more (21 Dec 2026), on the anaesthetic machines only. Each was read against the handbook's
@@ -313,6 +323,10 @@
         }
         var startLung = Object.assign({}, sc.lung || {});
         if (sc.quick && ptWt !== null) startLung.wt = ptWt;
+        // A case that starts under way (lung.run) does so on the anaesthetic machines only. The facilitator can ask
+        // for the machine switched off instead (opts.cold), so the candidate checks and starts it: only where the
+        // patient is intubated (run = 1); a patient on the face mask (run = 2) always starts under way.
+        if (startLung.run && ((device !== 'a350' && device !== 'flow') || (opts.cold && startLung.run === 1))) delete startLung.run;
         var mode = opts.mode === 'assessment' ? 'assessment' : 'education';
         var intubated = sc.airway === 'tube';
         // The controller's intervention list starts with what this scenario is likely to need.

@@ -22,6 +22,16 @@ async function start(page, id, device) {
   await expect.poll(() => live(page, code, '/vent/lung/run')).toBe(NEW[id].run);
   return code;
 }
+async function start0(page, id, device, cold) {
+  const code = await openController(page);
+  await page.getByRole('button', { name: 'Anaesthetics / ICU', exact: true }).click();
+  await page.getByTestId('an-kind-scenario').click();
+  await page.locator(`[data-vent-device="${device}"]`).click();
+  await page.locator(`[data-vent-scenario="${id}"]`).click();
+  if (cold) await page.getByTestId('an-start-cold').click();
+  await page.getByRole('button', { name: 'Start anaesthetic machine scenario' }).click();
+  return code;
+}
 async function machine(context, code, device) {
   const dev = await context.newPage();
   const errors = trackErrors(dev);
@@ -115,4 +125,35 @@ test('laryngospasm ends with rocuronium; the scenario feedback does not say the 
   await expect.poll(async () => (await live(page, code, '/vent/probs')) || '').toBe('');
   const fb = await page.evaluate(() => JSON.stringify(window.VentSim.assess(window.__simEngine.state)));
   expect(fb).not.toMatch(/never started/);
+});
+
+test('the older emergencies start with the case running too, or switched off if the facilitator asks; never on the ICU ventilator', async ({ page }) => {
+  let code = await start0(page, 'an-mh', 'flow', false);
+  await expect.poll(() => live(page, code, '/vent/lung')).toEqual({ m: 200, run: 1 });
+  const r = await page.evaluate(() => {
+    const VS = window.VentSim, ids = ['an-arrest', 'an-hypoxia', 'an-paw', 'an-bronch', 'an-anaph', 'an-hypo', 'an-mh', 'an-equip', 'an-oeso', 'an-disc'];
+    return ids.map(id => [VS.buildScenario({ scenario: id, device: 'a350' }).ventSim.lung.run, VS.buildScenario({ scenario: id, device: 'a350', cold: true }).ventSim.lung.run,
+      VS.buildScenario({ scenario: id, device: 'c6' }).ventSim.lung.run]);
+  });
+  for (const x of r) expect(x).toEqual([1, undefined, undefined]);
+  // a patient on the face mask always starts under way
+  expect(await page.evaluate(() => window.VentSim.buildScenario({ scenario: 'an-cico', device: 'flow', cold: true }).ventSim.lung.run)).toBe(2);
+});
+
+test('Switched off: the machine waits for the candidate, and the choice is not offered for a face-mask scenario', async ({ page, context }) => {
+  const code = await start0(page, 'an-arrest', 'flow', true);
+  await expect.poll(() => live(page, code, '/vent/model')).toBe('flow');
+  expect(await live(page, code, '/vent/lung/run')).toBeFalsy();
+  const dev = await context.newPage();
+  await dev.goto(`/vent/index.html?session=${code}`);
+  await expect.poll(() => dev.evaluate(() => !!window.__vent && window.__vent.V.power === false && window.__vent.V.pre === false), { timeout: 20000 }).toBe(true);
+  const page2 = await context.newPage();
+  await openController(page2);
+  await page2.getByRole('button', { name: 'Anaesthetics / ICU', exact: true }).click();
+  await page2.getByTestId('an-kind-scenario').click();
+  await page2.locator('[data-vent-device="flow"]').click();
+  await page2.locator('[data-vent-scenario="an-cico"]').click();
+  await expect(page2.getByTestId('an-start-cold')).toHaveCount(0);
+  await page2.locator('[data-vent-scenario="an-paw"]').click();
+  await expect(page2.getByTestId('an-start-running')).toHaveAttribute('aria-pressed', 'true');
 });

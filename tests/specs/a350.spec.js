@@ -19,6 +19,8 @@ async function startOnA350(page, context, scenario) {
   await expect(page.locator('[data-vent-device="a350"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('vent-setup')).toContainText('Anaesthetic machine');
   await page.locator(`[data-vent-scenario="${scenario}"]`).click();
+  // these tests begin with the machine switched off (the emergencies otherwise start with the case running)
+  if (await page.getByTestId('an-start-cold').count()) await page.getByTestId('an-start-cold').click();
   await page.getByRole('button', { name: 'Start anaesthetic machine scenario' }).click();
   await expect.poll(() => live(page, code, '/vent/model')).toBe('a350');
   const dev = await context.newPage();
@@ -137,7 +139,7 @@ test('settings: touch, turn and press the knob to confirm; an unconfirmed change
   await dev.locator('#kCW').click();
   await dev.locator('#knob').click();
   await expect.poll(() => dev.evaluate(() => window.__vent.V.set.rate)).toBe(13);
-  expect(await logHas(page, /Setting changed: RR 13/)).toBe(true);
+  await expect.poll(() => logHas(page, /Setting changed: RR 13/)).toBe(true);   // the log line reaches the controller a moment after the machine changes
   // PEEP 3 -> 5, not confirmed: back to 3 after 15 s
   await dev.locator('[data-scope="ctrl"][data-key="peep"]').click();
   await dev.locator('#kCW').click(); await dev.locator('#kCW').click();
@@ -151,7 +153,7 @@ test('settings: touch, turn and press the knob to confirm; an unconfirmed change
   expect((await state(dev)).mode).toBe('SCMV');
   await dev.locator('#knob').click();
   await expect.poll(() => state(dev).then(s => s.mode)).toBe('PCV+');
-  expect(await logHas(page, /Mode changed VC-CMV → PC-CMV/)).toBe(true);
+  await expect.poll(() => logHas(page, /Mode changed VC-CMV → PC-CMV/)).toBe(true);   // the log line reaches the controller a moment after the machine changes
   await dev.waitForTimeout(8000);
   // Pinsp is the total pressure on the A350 (15), not above PEEP
   const s = await state(dev);
