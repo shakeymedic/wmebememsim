@@ -639,9 +639,9 @@
             <div className="h-full flex flex-col bg-slate-900 p-4 overflow-hidden max-lg:h-auto max-lg:overflow-visible max-md:p-3" data-testid="debrief-screen">
                 {/* Below lg the two columns stack, so the page scrolls as one instead of splitting the
                     screen's height between them; on phones the header stacks and its buttons go two a row. */}
-                <div className="flex justify-between items-center gap-3 mb-4 border-b border-slate-700 pb-4 max-md:flex-col max-md:items-stretch">
+                <div className="flex justify-between items-center gap-3 mb-4 border-b border-slate-700 pb-4 max-xl:flex-col max-xl:items-stretch">
                     <div className="min-w-0">
-                        <h1 className="text-2xl max-md:text-xl font-bold text-white flex items-center gap-2"><Lucide icon="check-circle" className="text-emerald-500"/> Simulation Complete</h1>
+                        <h1 className="text-2xl max-md:text-xl font-bold text-white flex items-center gap-2 whitespace-nowrap"><Lucide icon="check-circle" className="text-emerald-500"/> Simulation Complete</h1>
                         <p className="text-slate-400">
                             {scenario.title || 'Simulation'}
                             {isQuickSim && <span className="ml-2 text-[10px] uppercase tracking-wider font-bold text-sky-400 border border-sky-700 bg-sky-950/40 rounded px-1.5 py-0.5">Quick Sim &middot; no scenario</span>}
