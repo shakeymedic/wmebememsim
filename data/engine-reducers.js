@@ -417,7 +417,7 @@
                     // underlying disease towards 98 as well counted oxygen twice and took every
                     // hypoxic patient (pneumonia, PJP, AUTO deterioration running) to 100% within a
                     // minute. No recovery at all in a pulseless rhythm: there is no circulation.
-                    const oxygenSource = activeInt.has('Oxygen') || activeInt.has('Preoxygenation') || activeInt.has('ApnoeicOxygenation') || isBagging;
+                    const oxygenSource = activeInt.has('Oxygen') || activeInt.has('HFNO') || activeInt.has('Venturi') || activeInt.has('NasalO2') || activeInt.has('Preoxygenation') || activeInt.has('ApnoeicOxygenation') || isBagging;
                     if (!inArrest && oxygenSource && hypoxiaDeficit > 0 && base.spO2 < 98) {
                         const step = Math.min(0.35, hypoxiaDeficit, 98 - base.spO2);
                         base.spO2 += step;

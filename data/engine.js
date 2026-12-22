@@ -833,6 +833,9 @@
             }
             const pScale = paediatricFieldScale(scenario);
             if (pScale) entryOpts.fieldScale = pScale;
+            // A scenario can say that a drug acts differently in this patient (lorazepam wakes a
+            // catatonic patient).
+            if (scenario.effectOverride && scenario.effectOverride[key]) entryOpts.effect = { ...scenario.effectOverride[key] };
             // A heart-rate drug works differently in different rhythms: atropine barely moves a
             // broad escape rhythm, isoprenaline does (RHYTHMS.drugHrResponse).
             const hrResponse = RG.drugHrResponse(key, cur.rhythm);
@@ -1024,7 +1027,7 @@
             // existing hypoxia model desaturate the paralysed patient. Nothing here is random.
             let rsiDesaturates = false;
             if (key === 'RSI') {
-                const preoxKeys = ['Preoxygenation', 'ApnoeicOxygenation', 'Oxygen', 'Bagging', 'NIV', 'CPAP'];
+                const preoxKeys = ['Preoxygenation', 'ApnoeicOxygenation', 'Oxygen', 'HFNO', 'Bagging', 'NIV', 'CPAP'];
                 const preoxed = preoxKeys.some(k => cur.activeInterventions.has(k));
                 if (preoxed) {
                     addLogEntry('Apnoeic period begins — pre-oxygenated, so saturations are protected for now.', 'info');
@@ -1578,7 +1581,7 @@
             // patient; room air when no oxygen is on; otherwise not entered).
             const vd = window.VENT_ENGINE && window.VENT_ENGINE.driverFor ? window.VENT_ENGINE.driverFor(cur) : null;
             const ventO2 = vd ? (Number(vd.phys && vd.phys.fio2) || (Number(vd.o2) > 0 ? Number(vd.o2) / 100 : null)) : null;
-            const OXYGEN = ['Oxygen', 'Preoxygenation', 'ApnoeicOxygenation', 'Bagging', 'NIV', 'CPAP', 'RSI', 'i-gel'];
+            const OXYGEN = ['Oxygen', 'HFNO', 'Venturi', 'NasalO2', 'Preoxygenation', 'ApnoeicOxygenation', 'Bagging', 'NIV', 'CPAP', 'RSI', 'i-gel'];
             const onOxygen = OXYGEN.some(k => cur.activeInterventions && cur.activeInterventions.has && cur.activeInterventions.has(k));
             const sid = String((cur.scenario && (cur.scenario.id || cur.scenario.title || cur.scenario.patientName)) || 'SIM');
             let h = 0; for (let i = 0; i < sid.length; i++) h = (h * 31 + sid.charCodeAt(i)) % 9000;
