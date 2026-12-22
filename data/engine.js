@@ -251,7 +251,9 @@
                 if (RG.isPulseless(newRhythm)) {
                     // A shockable/pulseless rhythm showing a pre-arrest BP and SpO2 is clinically
                     // contradictory; the numeric panel must agree with the trace.
-                    if (rhythmVitals.hr > 0 || rhythmVitals.bpSys > 0) {
+                    // Also when the caller has already zeroed the obs (refibrillation, R-on-T, a queued
+                    // rhythm): a trend still running would otherwise ramp BP and SpO2 back up in VF.
+                    if (rhythmVitals.hr > 0 || rhythmVitals.bpSys > 0 || !RG.isPulseless(cur.rhythm)) {
                         dispatchVitals({ type: 'STOP_TREND', currentState: cur });
                         rhythmVitals = { ...rhythmVitals, hr: 0, bpSys: 0, bpDia: 0, spO2: 0, rr: 0, gcs: 3, pupils: 'Dilated', etco2: 1.5 };
                         releaseManual = ['hr', 'bpSys', 'bpDia', 'spO2', 'rr', 'gcs', 'pupils', 'etco2'];
@@ -834,7 +836,10 @@
                 const cum = action.cumulative || null;
                 const capDoses = cum ? Math.max(1, Math.round(Number(cum.max) / Number(cum.perDose))) : drugEntry.maxDoses;
                 const effectiveCap = Math.min(drugEntry.maxDoses, capDoses);
-                if (givenBefore + 1 >= effectiveCap) {
+                // A scenario can lift the ceiling for a drug (atropine in organophosphate poisoning is
+                // titrated to dry secretions, far past the 3 mg used for bradycardia).
+                const uncapped = Array.isArray(cur.scenario && cur.scenario.noDoseCap) && cur.scenario.noDoseCap.indexOf(key) !== -1;
+                if (!uncapped && givenBefore + 1 >= effectiveCap) {
                     const totalText = cum ? ` (cumulative ${((givenBefore + 1) * Number(cum.perDose)).toLocaleString('en-GB')} ${cum.unit} of a ${Number(cum.max).toLocaleString('en-GB')} ${cum.unit} maximum)` : '';
                     // Reaching the maximum is correct practice and is only noted; going PAST it is the
                     // deviation that is flagged (and reaches the debrief).
@@ -937,7 +942,10 @@
                 const ventilated = isVentilated(cur.activeInterventions);
                 addLogEntry(`${action.label}: paralysis in ~${pz.onset}s, lasting ~${Math.round(pz.duration / 60)} min.${ventilated ? '' : ' Patient is NOT being ventilated — expect apnoea and desaturation.'}`, ventilated ? 'info' : 'warning', !ventilated);
             }
-            if (action.effect.reverseParalysis) {
+            // Sugammadex binds rocuronium (and vecuronium); it does nothing to suxamethonium.
+            const suxOnly = action.effect.reverseParalysis && (cur.activeDrugs || []).some(d => d.paralytic && !d.reversed) && !(cur.activeDrugs || []).some(d => d.paralytic && !d.reversed && d.key !== 'Sux');
+            if (suxOnly) addLogEntry(`${action.label}: NO EFFECT on suxamethonium. It reverses rocuronium only; the block wears off on its own. Keep ventilating.`, 'warning', true, { action: key, label: action.label, missing: ['a rocuronium block to reverse'] });
+            if (action.effect.reverseParalysis && !suxOnly) {
                 // REVERSAL IS NOT INSTANT. Sugammadex restores a train-of-four ratio > 0.9 in
                 // roughly 1.5-3 min (longer for a deep block), and the whole teaching point is that
                 // you keep ventilating while you wait. Previously the blockade vanished on the

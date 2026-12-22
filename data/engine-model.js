@@ -515,7 +515,7 @@
         if (action.drive) {
             [action.drive, action.drive.secondary].forEach(dr => {
                 if (dr && dr.vital && Number.isFinite(Number(dr.ratePerHour))) {
-                    drives.push({ vital: dr.vital, ratePerHour: Number(dr.ratePerHour), target: Number.isFinite(Number(dr.target)) ? Number(dr.target) : null });
+                    drives.push({ vital: dr.vital, ratePerHour: Number(dr.ratePerHour), target: Number.isFinite(Number(dr.target)) ? Number(dr.target) : null, fastAbove: Number.isFinite(Number(dr.fastAbove)) ? Number(dr.fastAbove) : null, fastRatePerHour: Number.isFinite(Number(dr.fastRatePerHour)) ? Number(dr.fastRatePerHour) : null });
                 }
             });
         }
@@ -602,7 +602,9 @@
             d.drives.forEach(dr => {
                 const cur = base[dr.vital];
                 if (typeof cur !== 'number' || !Number.isFinite(cur)) return;
-                const perSecond = (dr.ratePerHour / 3600) * ramp * (Number(d.dose) || 1);
+                // Rapid cooling of dangerous hyperthermia: a faster rate while above the threshold.
+                const perHour = (dr.fastAbove !== null && dr.fastAbove !== undefined && dr.fastRatePerHour && cur > dr.fastAbove) ? dr.fastRatePerHour : dr.ratePerHour;
+                const perSecond = (perHour / 3600) * ramp * (Number(d.dose) || 1);
                 if (!perSecond) return;
                 let next = cur + perSecond;
                 if (dr.target !== null && dr.target !== undefined) {
@@ -1133,11 +1135,14 @@
     const deteriorationTreatmentFactor = (type, cs) => {
         const anaphylaxis = !!(cs && cs.scenario && isAnaphylaxisScenario(cs.scenario));
         const list = (DETERIORATION_TREATMENTS[type] || []).filter(k => !(anaphylaxis && NOT_ANAPHYLAXIS_TREATMENT.indexOf(k) !== -1));
+        // Kit that was already on when the scenario started is not the team's treatment.
+        const kit = (cs && cs.scenario && Array.isArray(cs.scenario.setupKit)) ? cs.scenario.setupKit : [];
+        const given = (k) => kit.indexOf(k) === -1 && isExpectationMet(k, cs);
         let n = 0;
-        list.forEach(k => { if (isExpectationMet(k, cs)) n++; });
+        list.forEach(k => { if (given(k)) n++; });
         const stabilisers = (cs && cs.scenario && cs.scenario.stabilisers) || [];
         // A declared stabiliser is the definitive treatment: decline reverses.
-        if (stabilisers.length && stabilisers.some(k => isExpectationMet(k, cs))) return -0.6;
+        if (stabilisers.length && stabilisers.some(given)) return -0.6;
         return Math.max(-0.6, 1 - 0.45 * n);
     };
 
@@ -1268,7 +1273,10 @@
                 break;
             case 'resp':
                 add('spO2', -0.45);
-                if (base.rr < 38) { add('rr', 0.9); } else { add('rr', -1.2); add('spO2', -1.0); }  // tiring
+                // A patient who is under-breathing (opioid, sedative) slows further; they do not
+                // become tachypnoeic.
+                if (base.rr < 10) { add('rr', -0.25); add('etco2', 0.01); }
+                else if (base.rr < 38) { add('rr', 0.9); } else { add('rr', -1.2); add('spO2', -1.0); }  // tiring
                 add('etco2', 0.01);
                 if (base.spO2 < 80) { add('hr', 0.6); add('gcs', -0.02); }
                 break;

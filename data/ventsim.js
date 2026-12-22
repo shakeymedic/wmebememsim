@@ -523,9 +523,13 @@
         if (from !== null && tg.spo2) {
             var sp = hist.filter(function (h) { return h.time >= from + 60 && Number.isFinite(Number(h.spo2)) && h.spo2 > 0; });
             if (sp.length) {
-                var inR = sp.filter(function (h) { return h.spo2 >= tg.spo2[0] && h.spo2 <= tg.spo2[1]; }).length;
+                // Only a controlled-oxygen target (88-92%) has an upper limit that is scored: with
+                // healthy lungs any added oxygen reads 99-100%, and giving 100% oxygen while
+                // troubleshooting is correct.
+                var open = tg.spo2[1] >= 96;
+                var inR = sp.filter(function (h) { return h.spo2 >= tg.spo2[0] && (open || h.spo2 <= tg.spo2[1]); }).length;
                 var pct = Math.round(inR / sp.length * 100);
-                var line = 'SpO2 in the target ' + tg.spo2[0] + '-' + tg.spo2[1] + '% for ' + pct + '% of the time after the first minute';
+                var line = (open ? 'SpO2 at or above ' + tg.spo2[0] + '%' : 'SpO2 in the target ' + tg.spo2[0] + '-' + tg.spo2[1] + '%') + ' for ' + pct + '% of the time after the first minute';
                 if (pct >= 70) good.push(line); else improve.push(line);
             }
         }

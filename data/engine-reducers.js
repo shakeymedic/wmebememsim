@@ -48,7 +48,10 @@
             if (!(prev && prev.active)) return { ventPhys: prev || null, changed: false, driving: false };
             // Stopped: take the HR/BP nudges off again (not in an arrest, which set new obs).
             const inArrest = cs ? RG.inArrest(cs.rhythm || 'Sinus Rhythm') : false;
-            if (!inArrest) VE.NUDGED.forEach(k => {
+            // In an arrest only the temperature nudge comes off (HR and BP were rewritten by the
+            // arrest); a value the facilitator typed is never moved.
+            VE.NUDGED.forEach(k => {
+                if ((inArrest && k !== 'temp') || hold[k]) return;
                 const a = (prev.applied && prev.applied[k]) || 0;
                 if (a && Number.isFinite(base[k])) base[k] = clampVital(k, base[k] - a);
             });
@@ -59,9 +62,16 @@
         VE.DRIVEN.forEach(k => { if (!hold[k]) base[k] = clampVital(k, res.targets[k] - (offs[k] || 0)); });
         const applied = { ...(res.ventPhys.applied || {}) };
         VE.NUDGED.forEach(k => {
-            if (hold[k] || !Number.isFinite(base[k])) return;
-            base[k] = clampVital(k, base[k] + (res.offsets[k] - (applied[k] || 0)));
-            applied[k] = res.offsets[k];
+            // A typed value becomes the new baseline: nothing of the nudge is left to take off later.
+            if (hold[k]) { applied[k] = 0; return; }
+            if (!Number.isFinite(base[k])) return;
+            // Record what was really applied (a clamp can swallow part of it), so the baseline comes
+            // back exactly. A beating heart is never shown as HR 0.
+            const before = base[k];
+            let next = clampVital(k, before + (res.offsets[k] - (applied[k] || 0)));
+            if (k === 'hr' && before > 0) next = Math.max(next, Math.min(before, 25));
+            base[k] = next;
+            applied[k] = (applied[k] || 0) + (next - before);
         });
         return { ventPhys: { ...res.ventPhys, applied }, changed: true, driving: true };
     };
@@ -452,7 +462,8 @@
                     if (isBagging) targetEtco2 += 1.0;
                     if (cprActive && isBagging) targetEtco2 += 0.5; // synergy
                     const delta = targetEtco2 - base.etco2;
-                    if (Math.abs(delta) > 0.02) {
+                    // A typed ETCO2 (the facilitator signalling ROSC) is left alone.
+                    if (!hold0.etco2 && Math.abs(delta) > 0.02) {
                         base.etco2 = base.etco2 + delta * 0.15;
                         vitalsChanged = true;
                     }
@@ -1027,7 +1038,7 @@
             case 'REVERSE_PARALYSIS_DRUGS': {
                 let changed = false;
                 const next = (state.activeDrugs || []).map(d => {
-                    if (d.paralytic && !d.reversed) { changed = true; return { ...d, reversed: true, paralysisEnd: Math.max(1, state.time - d.startTime) }; }
+                    if (d.paralytic && !d.reversed && d.key !== 'Sux') { changed = true; return { ...d, reversed: true, paralysisEnd: Math.max(1, state.time - d.startTime) }; }
                     return d;
                 });
                 if (!changed) return state;

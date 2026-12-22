@@ -89,7 +89,7 @@ test('the debrief counts the anaesthetic events, and does not mark the candidate
   const improve = fb.improve.join(' | ');
   expect(improve).not.toMatch(/were not both passed/);
   expect(improve).not.toMatch(/alarm limits were never adjusted/);
-  expect(fb.good.concat(fb.improve).join(' | ')).toMatch(/SpO2 in the target/);
+  expect(fb.good.concat(fb.improve).join(' | ')).toMatch(/SpO2 (in the target|at or above)/);
 });
 
 test('after a finger has turned the knob, the next tap presses it', async ({ page }) => {
