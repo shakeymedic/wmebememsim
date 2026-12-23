@@ -303,6 +303,76 @@
     };
 
     // =============================================================================================
+    // TEAM SKILLS AND DEBRIEF GUIDE
+    // The simulator's own wording. It is NOT the TEAM, ANTS or NOTSS forms or the PEARLS script, which
+    // are copyright and need their authors' permission to reproduce. Ratings stay on this device.
+    // =============================================================================================
+    const TEAM_ELEMENTS = [
+        { k: 'lead', name: 'Leadership and roles', hint: 'A clear leader; jobs given out; the leader steps back to see the whole picture.' },
+        { k: 'comm', name: 'Communication', hint: 'Closed-loop requests; names used; speaking up was heard; summaries shared.' },
+        { k: 'aware', name: 'Situation awareness', hint: 'Noticed changes in the patient and the room; thought ahead about what could come next.' },
+        { k: 'decide', name: 'Decision making', hint: 'Options weighed; plan said out loud; plan changed when the patient changed.' },
+        { k: 'task', name: 'Task management', hint: 'Priorities in the right order; help called early; kit and people used well.' }
+    ];
+    const RATINGS = [[4, 'Good'], [3, 'Acceptable'], [2, 'Needs work'], [1, 'Poor'], [0, 'Not seen']];
+    const teamKey = (runId) => `emsim.team.${runId || 'current'}`;
+    const getTeam = (runId) => { const v = lsGet(teamKey(runId), {}); return (v && typeof v === 'object') ? v : {}; };
+    const ratingName = (n) => (RATINGS.find(r => r[0] === n) || [null, ''])[1];
+
+    const DEBRIEF_STEPS = [
+        ['Feelings first', 'How was that? Let everyone say a word or two before anything else.'],
+        ['What happened', 'Ask one person to sum up the case and the main events, so everyone starts from the same story.'],
+        ['Explore', 'Pick two or three moments. Say what you saw, why it mattered, and ask what they were thinking. Use the log, the CPR numbers and the team ratings.'],
+        ['Take home', 'Each person names one thing they will keep doing and one they will change. Mention any system issues being passed on.']
+    ];
+
+    const TeamSkills = ({ runId }) => {
+        const [data, setData] = useState(() => getTeam(runId));
+        const [open, setOpen] = useState(false);
+        useEffect(() => { setData(getTeam(runId)); }, [runId]);
+        const save = (next) => { setData(next); lsSet(teamKey(runId), next); };
+        const rated = TEAM_ELEMENTS.filter(e => data[e.k] !== undefined).length;
+        return (
+            <div className="mb-4 bg-slate-900 border border-violet-800/70 rounded p-3" data-testid="debrief-team">
+                <div className="flex items-center justify-between gap-2 flex-wrap mb-1">
+                    <h4 className="text-xs font-bold text-violet-300 uppercase flex items-center gap-1"><window.Lucide icon="user" className="w-3 h-3"/> Team skills{rated ? ` (${rated}/${TEAM_ELEMENTS.length} rated)` : ''}</h4>
+                    <button type="button" onClick={() => setOpen(o => !o)} data-testid="debrief-guide-toggle" className="min-h-[36px] px-3 text-xs rounded border border-violet-600 text-violet-200">{open ? 'Hide debrief guide' : 'Debrief guide'}</button>
+                </div>
+                {open && (
+                    <ol className="mb-3 space-y-1 bg-slate-800/60 rounded p-2" data-testid="debrief-guide">
+                        {DEBRIEF_STEPS.map(([h, t], i) => <li key={h} className="text-sm text-slate-200"><b className="text-violet-200">{i + 1}. {h}.</b> {t}</li>)}
+                    </ol>
+                )}
+                <p className="text-[10px] text-slate-400 mb-2">Rate the team, not one person. Saved on this device and added to the report. A teaching prompt, not a validated score.</p>
+                <div className="space-y-2">
+                    {TEAM_ELEMENTS.map(e => (
+                        <div key={e.k} data-testid={`team-${e.k}`}>
+                            <div className="text-sm text-slate-100 font-semibold">{e.name}</div>
+                            <div className="text-[11px] text-slate-400 mb-1">{e.hint}</div>
+                            <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={e.name}>
+                                {RATINGS.map(([n, label]) => {
+                                    const on = data[e.k] === n;
+                                    return <button key={n} type="button" role="radio" aria-checked={on} data-testid={`team-${e.k}-${n}`}
+                                        onClick={() => { const next = { ...data }; if (on) delete next[e.k]; else next[e.k] = n; save(next); }}
+                                        className={`min-h-[36px] px-2 text-xs rounded border ${on ? 'bg-violet-600 border-violet-400 text-white' : 'border-slate-600 text-slate-300'}`}>{label}</button>;
+                                })}
+                            </div>
+                        </div>
+                    ))}
+                    <textarea value={data.note || ''} onChange={ev => save({ ...data, note: ev.target.value.slice(0, 2000) })} placeholder="What went well, what to try next time" data-testid="team-note"
+                        className="w-full bg-slate-800 border border-slate-600 rounded p-2 text-sm text-white" rows={2} aria-label="Team skills notes" />
+                </div>
+            </div>
+        );
+    };
+    const teamReportHtml = (runId) => {
+        const d = getTeam(runId);
+        const rows = TEAM_ELEMENTS.filter(e => d[e.k] !== undefined);
+        if (!rows.length && !d.note) return '';
+        return `<div class="card"><h3 style="margin-top:0;color:#7c3aed;">Team skills</h3><p class="muted" style="margin-top:0;">The facilitator's rating of the team (a teaching prompt, not a validated score).</p>${rows.length ? `<table class="compact"><thead><tr><th>Area</th><th>Rating</th></tr></thead><tbody>${rows.map(e => `<tr><td>${esc(e.name)}</td><td>${esc(ratingName(d[e.k]))}</td></tr>`).join('')}</tbody></table>` : ''}${d.note ? `<div style="white-space:pre-wrap;margin-top:8px;">${esc(d.note)}</div>` : ''}</div>`;
+    };
+
+    // =============================================================================================
     // RUN SHEET
     // =============================================================================================
     const OBS = [['hr', 'HR'], ['bpSys', 'BP'], ['spO2', 'SpO2'], ['rr', 'RR'], ['temp', 'Temp'], ['gcs', 'GCS'], ['bm', 'Glucose'], ['etco2', 'ETCO2']];
@@ -534,6 +604,7 @@
     window.RunAids = {
         cuesFor, addMine, removeMine, parseClock, clock,
         ToolbarTools, issuesFrom, issuesText, DebriefIssues, issuesReportHtml,
+        TEAM_ELEMENTS, getTeam, TeamSkills, teamReportHtml,
         runSheetHtml, printRunSheet, RunSheetButton, exampleOf,
         getPlan, setPlan, addToPlan, planRows, planHtml, printPlan, SessionPlanPanel,
         runNetworkCheck, verdictOf, NetworkCheck

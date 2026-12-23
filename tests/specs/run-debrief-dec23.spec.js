@@ -101,6 +101,15 @@ test('system issues: noted from the toolbar, listed in the debrief and the print
   // Escaped in the report
   const esc = await E(page, () => window.RunAids.issuesReportHtml([{ type: 'issue', msg: 'System issue (Other): <img src=x>', simTime: '00:10' }]));
   expect(esc).toContain('&lt;img');
+  // Team skills on the same debrief: rate one area, open the guide, and it reaches the report.
+  const team = page.getByTestId('debrief-team');
+  await expect(team).toBeVisible();
+  await page.getByTestId('team-lead-4').click();
+  await expect(page.getByTestId('team-lead-4')).toHaveAttribute('aria-checked', 'true');
+  await page.getByTestId('debrief-guide-toggle').click();
+  await expect(page.getByTestId('debrief-guide')).toContainText('Feelings first');
+  const teamHtml = await E(page, () => window.RunAids.teamReportHtml(window.__simEngine.state.runId));
+  expect(teamHtml).toContain('Leadership and roles</td><td>Good');
   expect(errors).toEqual([]);
 });
 
@@ -177,4 +186,17 @@ test('network check: reports a good link, and says what to do when the database 
   const slow = await E(page, () => window.RunAids.verdictOf({ online: true, device: false, connected: true, ms: 900 }));
   expect(slow.tone).toBe('amber');
   expect(errors).toEqual([]);
+});
+
+test('team skills: ratings and the debrief guide appear in the debrief and the report', async ({ page }) => {
+    await page.goto('/');
+    await page.waitForFunction(() => window.RunAids && window.RunAids.TeamSkills);
+    const html = await page.evaluate(() => {
+        localStorage.setItem('emsim.team.r1', JSON.stringify({ lead: 4, comm: 2, note: 'Good <b>closed</b> loop' }));
+        return window.RunAids.teamReportHtml('r1') + '|' + window.RunAids.teamReportHtml('none');
+    });
+    expect(html).toContain('Leadership and roles</td><td>Good');
+    expect(html).toContain('Communication</td><td>Needs work');
+    expect(html).toContain('Good &lt;b&gt;closed&lt;/b&gt; loop');
+    expect(html.endsWith('|')).toBe(true);
 });
