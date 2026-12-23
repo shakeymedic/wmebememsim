@@ -54,6 +54,27 @@ test('every scenario with stages is valid, and the four packs have them', async 
   same.forEach(x => expect(x, x.id).toEqual({ id: x.id, better: true, worse: true }));
 });
 
+test('every figure a stage sets is one the scenario itself gives (no invented obs)', async ({ page }) => {
+  await openController(page);
+  await page.waitForFunction(() => Array.isArray(window.ALL_SCENARIOS) && !!window.SimStages);
+  const bad = await E(page, () => {
+    const out = [];
+    window.ALL_SCENARIOS.filter(s => Array.isArray(s.stages) && s.stagesFigures !== 'proposed').forEach(s => {
+      const { stages, ...rest } = s;
+      const own = JSON.stringify(rest) + ' ' + (typeof s.ageGenerator === 'function' ? '' : '');
+      stages.forEach(st => Object.keys(st.vitals || {}).forEach(k => {
+        const v = String(st.vitals[k]);
+        if (!new RegExp('(^|[^0-9.])' + v.replace('.', '\\.') + '([^0-9]|$)').test(own)) out.push(`${s.id} ${st.id} ${k} ${v}`);
+      }));
+    });
+    return out;
+  });
+  expect(bad).toEqual([]);
+  expect(await E(page, () => window.ALL_SCENARIOS.filter(s => Array.isArray(s.stages)).length)).toBeGreaterThanOrEqual(47);
+  // the ten with the simulator's own figures are marked, and only those
+  expect(await E(page, () => window.ALL_SCENARIOS.filter(s => s.stagesFigures === 'proposed').map(s => s.id).sort())).toEqual(['AM004', 'AM006', 'AM025', 'AM026', 'AM030', 'AM031', 'AM039', 'AT009', 'AT027', 'PA036']);
+});
+
 test('PA038: apnoea at 3 minutes, back to the arrival obs after bag-mask, better once CPAP is on', async ({ page }) => {
   const errors = trackErrors(page);
   await openController(page);
@@ -158,6 +179,28 @@ test('PA039: apnoea only after prostaglandin and 8 minutes; better once ventilat
   await expect(page.getByTestId('stage-current')).toHaveText('Apnoea from prostaglandin');
   await give(page, 'Bagging');
   await expect(page.getByTestId('stage-current')).toHaveText('Ventilated, prostaglandin running');
+});
+
+test('AM025: the stage follows the simulator\'s own adenosine conversion, never forces it', async ({ page }) => {
+  test.setTimeout(120000);
+  await openController(page);
+  await page.getByRole('button', { name: 'Scenario library', exact: true }).click();
+  await page.getByRole('button', { name: 'Adult Medical', exact: true }).click();
+  await page.locator('div.justify-between', { hasText: 'SVT (Adult)' }).first().getByRole('button', { name: 'Load' }).click();
+  await page.getByRole('button', { name: 'Start Scenario' }).click();
+  await openRightColumn(page);
+  await pressStart(page);
+  await expect(page.getByTestId('stage-proposed')).toContainText("simulator's own teaching figures");
+  // adenosine that fails: still SVT, still the first stage
+  await E(page, () => { Math.random = () => 0.99; window.__simEngine.applyIntervention('IV Access'); window.__simEngine.applyIntervention('Adenosine'); });
+  // the simulator decides about 12 s (real seconds while running) after the push
+  await page.waitForTimeout(15000);
+  expect(await E(page, () => window.__simEngine.state.rhythm)).toBe('SVT');
+  await expect(page.getByTestId('stage-current')).toHaveText('SVT, stable');
+  // adenosine that works: the monitor shows sinus rhythm and the stage follows
+  await E(page, () => { Math.random = () => 0.01; window.__simEngine.applyIntervention('Adenosine'); });
+  await expect.poll(() => E(page, () => window.__simEngine.state.rhythm), { timeout: 20000 }).toBe('Sinus Rhythm');
+  await expect(page.getByTestId('stage-current')).toHaveText('Sinus rhythm');
 });
 
 test('the run sheet lists the stages, and scenarios without stages show no panel', async ({ page }) => {

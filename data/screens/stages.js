@@ -20,10 +20,15 @@
 // run), given (any of, at any time in the run), givenHere (any of, since entering this stage),
 // givenAll (all of), givenFor (seconds since the first of them was given, counted from no earlier
 // than entering this stage, so a drug given before the stage still takes that long), active
-// (any of these continuous treatments is on now), activeAll (all of them on now), obs ({ spO2: { below: 85 } }), inArrest (true/false). A trigger with none is a manual-only path.
+// (any of these continuous treatments is on now), activeAll (all of them on now), obs ({ spO2: { below: 85 } }), inArrest (true/false),
+// rhythmIs (the monitor shows any of these rhythms: use it to follow the simulator's own drug and
+// shock conversion rather than forcing a rhythm). A trigger with none is a manual-only path.
 // Triggers are checked in order and the first that holds wins.
 // Stage entry: rhythm (a pulseless rhythm starts an arrest), vitals (trended over `over` seconds,
 // default 60; not during an arrest), says (the patient's voice), stable (AUTO deterioration off).
+//
+// stagesFigures: 'proposed' marks a scenario whose stage obs and timings were written for the
+// simulator (no source gives them); the panel and the run sheet say so.
 //
 // The run's stage state is kept on this device (localStorage, per run), not in the scenario, so it
 // never races the engine's own scenario updates and never reaches the patient's screens.
@@ -51,9 +56,10 @@
     const contextOf = (state, st, now) => ({
         now, enteredAt: Number(st.enteredAt) || 0, inStage: now - (Number(st.enteredAt) || 0), events: st.events || [],
         active: activeList(state.activeInterventions),
+        rhythm: RG() && RG().canonical ? RG().canonical(state.rhythm) : state.rhythm,
         vitals: state.vitals || {}, inArrest: !!(RG() && RG().inArrest && RG().inArrest(state.rhythm))
     });
-    const hasCondition = (t) => ['after', 'runAfter', 'given', 'givenHere', 'givenAll', 'givenFor', 'active', 'activeAll', 'obs', 'inArrest'].some(k => t[k] !== undefined);
+    const hasCondition = (t) => ['after', 'runAfter', 'given', 'givenHere', 'givenAll', 'givenFor', 'active', 'activeAll', 'obs', 'inArrest', 'rhythmIs'].some(k => t[k] !== undefined);
     const timesOf = (c, keys, here) => c.events.filter(e => keys.indexOf(e.k) !== -1 && (!here || e.at >= c.enteredAt)).map(e => e.at);
     const met = (t, c) => {
         if (!t || !hasCondition(t)) return false;
@@ -79,6 +85,7 @@
             if (!ok) return false;
         }
         if (t.inArrest !== undefined && !!t.inArrest !== c.inArrest) return false;
+        if (t.rhythmIs !== undefined && !list(t.rhythmIs).some(r => (RG() && RG().canonical ? RG().canonical(r) : r) === c.rhythm)) return false;
         return true;
     };
 
@@ -96,6 +103,7 @@
         if (t.runAfter !== undefined) bits.push(`from ${clock(t.runAfter)} into the run${c && c.now < t.runAfter ? ` (${clock(t.runAfter - c.now)} left)` : ''}`);
         if (t.obs !== undefined) Object.keys(t.obs).forEach(k => { const r = t.obs[k] || {}; bits.push(`${OBS_NAMES[k] || k}${r.below !== undefined ? ' below ' + r.below : ''}${r.above !== undefined ? ' above ' + r.above : ''}`); });
         if (t.inArrest !== undefined) bits.push(t.inArrest ? 'in cardiac arrest' : 'not in cardiac arrest');
+        if (t.rhythmIs !== undefined) bits.push(`monitor shows ${list(t.rhythmIs).join(' or ')}`);
         return bits.join(', ');
     };
 
@@ -109,6 +117,7 @@
             if (!s.name) out.push(`stage ${s.id} has no name`);
             if (s.vitals && typeof s.vitals !== 'object') out.push(`stage ${s.id}: vitals must be an object`);
             if (s.rhythm && RG() && RG().isKnown && !RG().isKnown(s.rhythm)) out.push(`stage ${s.id}: unknown rhythm ${s.rhythm}`);
+            list(s.next).forEach((t, i) => list(t.rhythmIs).forEach(r => { if (RG() && RG().isKnown && !RG().isKnown(r)) out.push(`stage ${s.id} trigger ${i + 1}: unknown rhythm ${r}`); }));
             list(s.next).forEach((t, i) => {
                 if (!ids.has(t.to)) out.push(`stage ${s.id} trigger ${i + 1}: no stage ${t.to}`);
                 list(t.given).concat(list(t.givenAll), list(t.givenHere), list(t.active), list(t.activeAll)).forEach(k => { if (!I[k]) out.push(`stage ${s.id} trigger ${i + 1}: no intervention ${k}`); });
@@ -201,6 +210,7 @@
                         className={`ml-auto min-h-[32px] px-2 rounded border font-bold ${hold ? 'bg-amber-700 border-amber-400 text-white' : 'border-slate-600 text-slate-300'}`}>{hold ? 'Held' : 'Auto-move'}</button>
                 </div>
                 {shown.note && <p className="text-slate-300 mt-1" data-testid="stage-note">{shown.note}</p>}
+                {scenario.stagesFigures === 'proposed' && <p className="text-amber-300/90 mt-1 text-[11px]" data-testid="stage-proposed">Stage obs and timings are the simulator's own teaching figures, not taken from a guideline.</p>}
                 {list(shown.next).length > 0 && (
                     <ul className="mt-1 space-y-1">
                         {list(shown.next).map((t, i) => {
