@@ -494,7 +494,7 @@ body.simple-zoom .t1-scaler{overflow:hidden}
 .t1.flow .t1-knob{left:24px;top:590px;width:116px;height:116px;background:radial-gradient(circle at 50% 50%,#bfe4fb 0 44%,#8fcdf3 45% 62%,#e9f6fe 63% 100%);box-shadow:0 5px 10px rgba(0,0,0,.5),inset 0 0 0 3px #6fb9e6}
 .t1.flow .t1-knob .ring{left:24px;top:24px;width:68px;height:68px;background:radial-gradient(circle at 40% 35%,#eaf7ff,#9fd3f2 75%);box-shadow:0 0 0 3px #6fb9e6,inset 0 2px 3px rgba(255,255,255,.6)}
 .t1.flow .t1-knob .rot:after{background:#2b6f9c}
-/* the machine beside it: O2 flush above the vaporizer slots, the APL valve with the MAN/AUTO switch, the bag */
+/* the machine beside it: O2 flush above the vaporizer slots, the APL valve with the Bag / Vent switch, the bag */
 .t1.flow .hw{left:1232px;top:14px;width:256px;height:872px}
 .t1.flow .hw-sup,.t1.flow #o2sw,.t1.flow .hw-vap .vdial,.t1.flow .hw-vap .vsel,.t1.flow .hw-vap .hw-row{display:none}
 .t1.flow .hw-o2{left:0;top:0;width:256px;height:118px;padding:6px 0}
@@ -556,7 +556,7 @@ body.simple-zoom .t1-scaler{overflow:hidden}
 .t1.flow .ftop .fmodes span{display:flex;align-items:center;gap:6px;font-size:23px;letter-spacing:.03em;white-space:nowrap;line-height:1;height:30px;flex:0 0 30px}
 .t1.flow .ftop .fmodes .off{color:#737b8c;background:none}
 .t1.flow .ftop .fmodes .fag{font-size:21px;padding-right:38px}
-/* the MAN/AUTO switch symbol: a pale disc with a flat lever across it, up to the right in manual, down to the right in automatic */
+/* the Bag / Vent switch symbol: a pale disc with a flat lever across it, up to the right in manual, down to the right in automatic */
 .t1.flow .ftop .fsw{position:absolute;right:22px;top:40px;width:44px;height:44px;border-radius:50%;background:#dfe6ea}
 .t1.flow .ftop .fsw i{position:absolute;left:50%;top:50%;width:44px;height:20px;margin:-10px 0 0 -12px;border-radius:2px;background:#dfe6ea;box-shadow:0 0 0 1.5px #5b6470;transform-origin:12px 10px;transform:rotate(32deg)}
 .t1.flow .ftop .fsw.man i{transform:rotate(-40deg)}
@@ -883,10 +883,11 @@ body.simple-zoom .t1-scaler{overflow:hidden}
 .t1.aisys.portrait .k.pw{top:1238px}
 .t1.aisys .manauto.auto span.on{background:#128f8c}
 /* ---- the screen ---- */
-.t1.aisys .scr-msg{left:204px;top:2px;width:560px;height:34px;background:#000;flex-direction:row;gap:4px;padding:0}
-.t1.aisys .af{font-size:14px;border-radius:2px}
+.t1.aisys .scr-msg{left:204px;top:2px;width:590px;height:36px;background:#000;flex-direction:row;gap:4px;padding:0}
+.t1.aisys .af{flex:0 0 112px;width:112px;font-size:11.5px;line-height:1.15;font-weight:400;white-space:normal;text-align:center;justify-content:center;border-radius:1px;padding:0 3px;box-sizing:border-box}
+.t1.aisys .af.note{background:#6f8cf0;color:#fff}
 .t1.aisys .af.hi{background:#d8261c;color:#fff}.t1.aisys .af.med{background:#f4e64a;color:#000}.t1.aisys .af.low{background:#39a7e6;color:#000}
-.t1.aisys .af.more{position:static;width:40px;height:auto}
+.t1.aisys .af.more{position:static;flex:0 0 34px;width:34px;height:auto}
 .t1.aisys .fmid{left:560px;top:40px;width:340px;height:0;z-index:3}
 .t1.aisys .fmid .fbn{left:auto;right:4px;top:2px}
 .t1.aisys .gclk{position:absolute;left:800px;top:8px;width:96px;text-align:right;color:#fff;font:700 17px/22px "Arial Narrow",Arial,sans-serif;letter-spacing:.04em}
@@ -896,12 +897,12 @@ body.simple-zoom .t1-scaler{overflow:hidden}
 .t1.aisys .gfx canvas.gcv{position:absolute;left:0;top:0;width:640px;height:612px;display:block !important}
 /* the right-hand keys */
 .t1.aisys .gkeys{position:absolute;left:904px;top:0;width:120px;height:655px;display:flex;flex-direction:column;gap:1px;padding:1px 2px 0;box-sizing:border-box;background:#111}
-.t1.aisys .gk{flex:1 1 0;min-height:0;border:1px solid #2a3150;border-radius:4px;background:linear-gradient(180deg,#7882a6,#525c80);color:#fff;font:700 13px/1.15 "Arial Narrow",Arial,sans-serif;text-align:center;padding:0;cursor:pointer;touch-action:manipulation}
+.t1.aisys .gk{flex:1 1 0;min-height:0;border:1px solid #1d2f86;border-radius:4px;background:linear-gradient(180deg,#5873e2,#3049b8);color:#fff;font:700 13px/1.15 "Arial Narrow",Arial,sans-serif;text-align:center;padding:0;cursor:pointer;touch-action:manipulation}
 .t1.aisys .gk b{font-size:13px;font-variant-numeric:tabular-nums}
-.t1.aisys .gk:active,.t1.aisys .gk.on{background:linear-gradient(180deg,#e9ecf7,#b9c0dc);color:#10142a}
-.t1.aisys .gk-audio{background:linear-gradient(180deg,#f7ec5a,#e3d028);color:#1c1a00}
+.t1.aisys .gk:active,.t1.aisys .gk.on{background:linear-gradient(180deg,#dfe7ff,#a9bcf2);color:#10142a}
+.t1.aisys .gk-audio{background:linear-gradient(180deg,#eef05a,#d5da2c);color:#1c1a00}
 .t1.aisys .gk-audio.on{background:linear-gradient(180deg,#fff9b0,#f2e560);color:#1c1a00}
-.t1.aisys .gk-case{background:linear-gradient(180deg,#35c9c4,#149b97);color:#002b2a}
+.t1.aisys .gk-case{background:linear-gradient(180deg,#3cc8f2,#149fd6);color:#001d2b}
 .t1.aisys .gk:focus-visible{outline:3px solid #f59e0b;outline-offset:-3px}
 /* the left: total flow tube, agent bar, the flows in figures */
 .t1.aisys .smp{left:0;top:196px;width:200px;height:456px;background:#000;border:0;padding:0;display:block;color:#fff}
@@ -926,7 +927,7 @@ body.simple-zoom .t1-scaler{overflow:hidden}
 /* the numbers */
 .t1.aisys .mmps{left:204px;top:40px;width:696px;height:612px;display:block;background:none;border:0;padding:0;pointer-events:none;z-index:2}
 .t1.aisys .gb{position:absolute;box-sizing:border-box;border-left:1px solid var(--line);border-bottom:1px solid var(--line);color:#fff;font-family:"Arial Narrow","Roboto Condensed",Arial,sans-serif;pointer-events:auto}
-.t1.aisys .gb .gt{position:absolute;left:0;right:0;top:0;height:18px;padding:0 6px;background:#1c2136;font-size:12px;line-height:18px;font-weight:700;color:#dfe3f2}
+.t1.aisys .gb .gt{position:absolute;left:0;right:0;top:0;height:18px;padding:0 6px;background:#101a4a;font-size:12px;line-height:18px;font-weight:700;color:#dfe3f2}
 .t1.aisys .gb .gt small{font-weight:400;color:#aab0c8}
 .t1.aisys .gb .gt i{float:right;font-style:normal;font-weight:400;font-size:11px;color:#aab0c8}
 .t1.aisys .gb span{position:absolute;font-size:12px;color:var(--dim)}
@@ -956,11 +957,11 @@ body.simple-zoom .t1-scaler{overflow:hidden}
 .t1.aisys .gb .gl2{position:absolute;right:6px;bottom:6px;font-style:normal;font-size:11px;color:#aab0c8}
 /* the quick keys */
 .t1.aisys .tbar{top:656px;height:112px;background:#000}
-.t1.aisys .tb-fg{left:0;top:0;width:406px;height:112px;flex-wrap:wrap;gap:3px;align-content:flex-start;background:#2b3050;padding:0 3px;box-sizing:border-box}
-.t1.aisys .tb-ctls{left:410px;top:0;width:614px;height:112px;flex-wrap:wrap;gap:3px;align-content:flex-start;background:#2b3050;padding:0 3px;box-sizing:border-box}
+.t1.aisys .tb-fg{left:0;top:0;width:406px;height:112px;flex-wrap:wrap;gap:3px;align-content:flex-start;background:#16235f;padding:0 3px;box-sizing:border-box}
+.t1.aisys .tb-ctls{left:410px;top:0;width:614px;height:112px;flex-wrap:wrap;gap:3px;align-content:flex-start;background:#16235f;padding:0 3px;box-sizing:border-box}
 .t1.aisys .gttl{flex:0 0 100%;height:20px;line-height:20px;font:400 12px/20px "Arial Narrow",Arial,sans-serif;color:#e6e9f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:4px;box-sizing:border-box}
 .t1.aisys .gttl b{font-weight:700;color:#fff}
-.t1.aisys .tctl.fp,.t1.aisys .gq{position:relative;flex:0 0 97px;width:97px;height:86px;border:0;border-radius:5px;background:linear-gradient(180deg,#c9cde3,#9da2c2);color:#14172b;box-shadow:inset 0 0 0 1px #6d7396;padding:0;overflow:hidden;font-family:"Arial Narrow","Roboto Condensed",Arial,sans-serif;cursor:pointer;touch-action:manipulation}
+.t1.aisys .tctl.fp,.t1.aisys .gq{position:relative;flex:0 0 97px;width:97px;height:86px;border:0;border-radius:5px;background:linear-gradient(180deg,#607ae3,#3d56c2);color:#fff;box-shadow:inset 0 0 0 1px #1d2f86;padding:0;overflow:hidden;font-family:"Arial Narrow","Roboto Condensed",Arial,sans-serif;cursor:pointer;touch-action:manipulation}
 .t1.aisys .tb-ctls .tctl.fp,.t1.aisys .tb-ctls .gq{flex-basis:98px;width:98px}
 .t1.aisys .gq{font-size:16px;font-weight:700;line-height:1.15}
 .t1.aisys .gq.mode .lb{position:absolute;left:0;right:0;top:4px;font-size:12px;font-weight:400;text-align:center}
@@ -968,21 +969,40 @@ body.simple-zoom .t1-scaler{overflow:hidden}
 .t1.aisys .tctl.fp .lb{top:4px;font-size:12px;font-weight:400}
 .t1.aisys .tctl.fp .v{top:20px;font-size:34px;line-height:40px}
 .t1.aisys .tctl.fp .v.sm{font-size:24px}
-.t1.aisys .tctl.fp .u{bottom:5px;font-size:11px;color:#2b2f48}
-.t1.aisys .tctl.fp .mn,.t1.aisys .tctl.fp .mx,.t1.aisys .tctl.fp .bar,.t1.aisys .tctl.fp .flag.hatch{display:none}
+.t1.aisys .tctl.fp .u{bottom:5px;font-size:11px;color:#dfe5ff}
+.t1.aisys .tbar .tctl.fp .mn,.t1.aisys .tbar .tctl.fp .mx,.t1.aisys .tbar .tctl.fp .bar,.t1.aisys .tctl.fp .flag.hatch{display:none}
 .t1.aisys .tctl.fp .flag.ag{width:12px;height:100%;clip-path:none;left:auto;right:0;background:var(--agc)}
-.t1.aisys .tctl.fp.sel{background:linear-gradient(180deg,#fff,#e9ecf7);box-shadow:inset 0 0 0 3px #f1d21f}
+.t1.aisys .tctl.fp.sel{background:linear-gradient(180deg,#fff,#e9ecf7);color:#10142a;box-shadow:inset 0 0 0 3px #f1d21f}
+.t1.aisys .tctl.fp.sel .u{color:#2b2f48}
 .t1.aisys .tctl.fp.dim{opacity:.6}
 .t1.aisys .fadj{left:204px;bottom:116px;width:696px}
 .t1.aisys .frm{left:210px;bottom:118px;width:424px;flex-wrap:wrap}
 .t1.aisys .sbpage{left:0;top:40px;width:900px;height:612px;background:#000}
 .t1.aisys .sbpage .wb{background:#2b3050}
-.t1.aisys .win.fwin{left:232px}
-.t1.aisys .win.fwin.small{left:300px}
-.t1.aisys .win.fwin.dialog{left:380px}
-.t1.aisys .win.fwin.wide{left:0;width:902px}
+/* menus: a pale blue panel over the left of the screen with a darker title strip and blue buttons (the photograph of
+   the System Status menu); what is inside each is the second machine's */
+.t1.aisys .win.fwin,.t1.aisys .win.fwin.small{left:0;top:40px;width:640px;height:612px;background:#a9bcf2;color:#0d1436;box-shadow:0 0 0 1px #dfe7ff}
+.t1.aisys .win.fwin.wide{left:0;top:40px;width:902px;height:612px}
+.t1.aisys .win.fwin.dialog{left:120px;top:170px;width:400px;height:330px}
+.t1.aisys .win.fwin .wtitle{height:24px;line-height:24px;background:#3f58c4;color:#fff;text-align:left;padding-left:8px;font-size:15px;letter-spacing:0}
+.t1.aisys .win.fwin .wbody{top:30px}
+.t1.aisys .fwin .wb{background:linear-gradient(180deg,#6f8cf0,#4a66d6);border:1px solid #1d2f86;color:#fff}
+.t1.aisys .fwin .wb.acc,.t1.aisys .fwin .wb.nar.acc,.t1.aisys .menw .wb.acc,.t1.aisys .holdw .wb.acc{background:linear-gradient(180deg,#dfe7ff,#c3d1fb);color:#0d1436;box-shadow:inset 0 0 0 2px #f1d21f}
+.t1.aisys .fwin .wnote,.t1.aisys .fwin .pmini,.t1.aisys .fwin .smn{color:#1b2452}
+.t1.aisys .fbox{border-color:#6b82d6}
+.t1.aisys .frad,.t1.aisys .fchk{background:#c3d1fb;border-color:#6b82d6;color:#0d1436}
+.t1.aisys .selm .fbox.auto{background:#8ea5ea;border-color:#6b82d6}
+.t1.aisys .selm .fbox.auto .frad{background:#c3d1fb;color:#0d1436;border-color:#6b82d6}
+.t1.aisys .fwin .tctl.fp{flex:0 0 128px;width:128px}
+.t1.aisys .fwin .sinfo{border-color:#6b82d6}
+/* the ventilator's quick keys show their values in brackets while it is off (the photograph, in Standby) */
+.t1.aisys .tb-ctls.voff .tctl.fp .v{font-size:24px}
+.t1.aisys .tb-ctls.voff .tctl.fp .v:before,.t1.aisys .tb-ctls.voff .gq.mode .v:before{content:"[ "}
+.t1.aisys .tb-ctls.voff .tctl.fp .v:after,.t1.aisys .tb-ctls.voff .gq.mode .v:after{content:" ]"}
+.t1.aisys .tb-ctls.voff .tctl.fp.sel .v:before,.t1.aisys .tb-ctls.voff .tctl.fp.sel .v:after{content:""}
 .t1.aisys .scr-toast{left:150px}
 .t1.aisys.portrait .t1-name{color:#c9d1d9}.t1.aisys.portrait .t1-name small{color:#9aa5b1}
+.t1.aisys .tctl.fp.dim{opacity:1}
 </style>
 </head>
 <body>
@@ -4546,8 +4566,8 @@ Object.assign(ALIM.etco2high, {label:'EtCO2'}); Object.assign(ALIM.etco2low, {la
 /* the automatic modes ([SG] p. 9: Pressure Control, Volume Control, Pressure Regulated Volume Control, Pressure
    Support, SIMV (PC) + Pressure Support, SIMV (VC) + Pressure Support) */
 const AUTO_MODES = ['PCV+', 'SCMV', 'APVcmv', 'SPONT', 'PSIMV+', 'SIMV'];
-const MODE_LONG = {'PCV+':'Pressure Control (PC)', SCMV:'Volume Control (VC)', APVcmv:'Pressure Regulated Volume Control (PRVC)', SPONT:'Pressure Support (PS)',
-  'PSIMV+':'SIMV (PC) + Pressure Support (PS)', SIMV:'SIMV (VC) + Pressure Support (PS)', MAN:'Manual'};
+const MODE_LONG = {'PCV+':'PCV: Pressure Control', SCMV:'VCV: Volume Control', APVcmv:'PCV-VG: Pressure Control Volume Guarantee', SPONT:'PSVPro: Pressure Support with Backup',
+  'PSIMV+':'SIMV PCV: Synchronized Pressure Control', SIMV:'SIMV VCV: Synchronized Volume Control', MAN:'Bag'};
 const MODE_TIP_F = {
   SCMV:'Every breath delivers the set tidal volume with a constant flow. The pressure depends on the lungs; the upper pressure limit cuts a breath short.',
   'PCV+':'Every breath adds the set pressure on top of PEEP for the inspiratory time. The volume depends on the lungs.',
@@ -4891,18 +4911,18 @@ function holdTick(dt) {
   beep(1, 0.1, 880); renderAll();
 }
 
-/* ---------- the MAN/AUTO switch, Start case and End case ([SG] pp. 8-11) ---------- */
+/* ---------- the Bag / Vent switch, Start Case and End Case ([SG] pp. 8-11) ---------- */
 function setManAuto(man) {
   const target = man ? 'MAN' : (AUTO_MODES.includes(V.autoMode) ? V.autoMode : 'PCV+');
   if (target === V.mode) return;
   E = null; D = null;
-  logEvent('MAN/AUTO switch: ' + (man ? 'MAN' : 'AUTO'), 'info');
+  logEvent('Bag / Vent switch: ' + (man ? 'Bag' : 'Vent'), 'info');
   if (!V.power || V.standby) { const prev = V.mode; V.mode = target; modeEntered(prev); renderAll(); return; }
   createDraft(target); applyDraft();
 }
 function startCase() {
   if (!V.power || V.selftest > 0) return;
-  if (!V.standby) { scrToast('A case is already running. End case goes to Standby.'); return; }
+  if (!V.standby) { scrToast('A case is already running. End Case goes to Standby.'); return; }
   if (V.testRun) { scrToast('The System checkout is running.'); return; }
   win = null; startVentilation();
   if (V.agc && !scoPassed()) V.agc = false;
@@ -4912,8 +4932,8 @@ function endCase(keep) {
   if (!keep) {
     V.set = {...DEFAULT_SET, age:V.set.age, height:V.set.height, weight:V.set.weight}; V.lim = {...DEFAULT_LIM}; V.vap = 0; V.agc = false; flowDerive(V.set);
     G.trend = []; RM.hist = []; RM.done = null; ST.res = null; V.timer = {on:false, t:0};
-    logEvent('End case: start-up settings retrieved', 'info');
-  } else logEvent('End case: settings kept', 'info');
+    logEvent('End Case: start-up settings retrieved', 'info');
+  } else logEvent('End Case: settings kept', 'info');
   goStandby();
 }
 /* a window with a message and OK */
@@ -4930,7 +4950,7 @@ openWin = function (id) { fopen({start:'patient', alarms:'profile', tests:'sco',
 const closeWinA = closeWin;
 closeWin = function () { if (win === 'setmode' || win === 'selmode') D = null; SC.pd = null; SC.agc = null; SC.rm = null; MSG = null; closeWinA(); };
 
-/* the membrane buttons beside the screen ([SG] p. 5 and [UM] p. 24): Audio pause, Alarm profile, Start case, End
+/* the membrane buttons beside the screen ([SG] p. 5 and [UM] p. 24): Audio pause, Alarm profile, Start Case, End
    case, Save screen, Trends, Start/Stop timer, Reset timer, Home, Screen layout, Menu */
 function flowKey(id) {
   if (!V.power || V.selftest > 0) return;
@@ -5075,8 +5095,8 @@ const ICON = {
   const col = add(t1, 'div', 'fkeys', 'fkeys');
   const keys = [['audio', ICON.bell, 'Audio pause: mutes the alarm sounds for two minutes. The alarm messages stay on the screen.', 'Audio pause'],
     ['profile', 'Alarm<br>profile', 'Alarm profile: the alarms of the present ventilation mode with their upper and lower limits.'],
-    ['start', 'Start<br>case', 'Start case: starts a new patient case with the preset gas and ventilation settings, in manual or automatic ventilation as the MAN/AUTO switch is set.'],
-    ['end', 'End<br>case', 'End case: the ways of finishing a case and going to Standby.'],
+    ['start', 'Start<br>case', 'Start Case: starts a new patient case with the preset gas and ventilation settings, in manual or automatic ventilation as the Bag / Vent switch is set.'],
+    ['end', 'End<br>case', 'End Case: the ways of finishing a case and going to Standby.'],
     ['save', 'Save<br>screen', 'Save screen: keeps a picture of the screen (on the machine, on a USB memory).'],
     ['trends', 'Trends', 'Trends: how the measured values have changed over the case.'],
     ['timer', 'Start<br>Stop', 'Start / Stop timer: the timer is shown at the top of the screen.', 'Start or stop the timer'],
@@ -5091,7 +5111,7 @@ const ICON = {
   });
   col.appendChild($('#knob'));
   $('#knob').dataset.tip = 'Rotary knob: turn it to move between the touch pads (a blue frame), press it to activate the pad (blue), turn to change the value and press again to confirm.';
-  /* the hardware: the O2 flush above the vaporiser slots ([SG] p. 15), the APL valve with the MAN/AUTO switch, the bag */
+  /* the hardware: the O2 flush above the vaporiser slots ([SG] p. 15), the APL valve with the Bag / Vent switch, the bag */
   const vap = $('#hwVap');
   vap.querySelector('.hw-h').innerHTML = 'Vaporiser slots<small id="vapName"></small>';
   add(vap, 'div', 'fslots', 'fslots');
@@ -5099,7 +5119,7 @@ const ICON = {
   vap.addEventListener('click', e => { const b = e.target.closest('[data-slot]'); if (b && V.power && V.selftest <= 0) { FS.slot = Number(b.dataset.slot); fopen('vapfit'); } else if (b) toast('Switch the machine on first.'); });
   const sw = add($('.hw-apl'), 'button', 'manauto', 'manauto');
   sw.type = 'button';
-  sw.dataset.tip = 'MAN/AUTO switch: MAN is manual ventilation with the bag and the APL valve; AUTO is the automatic ventilation mode chosen on the screen.';
+  sw.dataset.tip = 'Bag / Vent switch: MAN is manual ventilation with the bag and the APL valve; AUTO is the automatic ventilation mode chosen on the screen.';
   sw.addEventListener('click', () => setManAuto(V.mode !== 'MAN'));
   $('.hw-apl').dataset.tip = 'APL valve: sets the pressure limit for manual ventilation, from SP (open, for spontaneous breathing) to 80 cmH2O. The value is shown at the bottom left of the screen.';
   $('.hw-apl .hw-h').innerHTML = 'APL valve';
@@ -5116,7 +5136,7 @@ const ICON = {
   $('.hw-o2 .hw-h').textContent = 'Auxiliary O2';
   $('#kFlush').innerHTML = 'O<sub>2</sub><small>flush</small>';
   $('#kFlush').dataset.tip = 'O2 flush: hold it to send pure oxygen straight into the breathing system, past the vaporizer. It is above the vaporizer slots on the front of the machine.';
-  $('#kPower').dataset.tip = 'On / Off: press to switch the machine on. In Standby, hold it for 3 seconds to switch off. To finish a case use End case beside the screen.';
+  $('#kPower').dataset.tip = 'On / Off: press to switch the machine on. In Standby, hold it for 3 seconds to switch off. To finish a case use End Case beside the screen.';
   /* hold − or + beside an active pad to keep changing it, so a tablet needs no knob */
   let rep = null;
   const stop = () => { if (rep) { clearTimeout(rep.a); clearInterval(rep.b); rep = null; } };
@@ -5161,7 +5181,7 @@ function flowAct(what, arg) {
     case 'close': closeWin(); break;
     case 'selmode': D = null; fopen('selmode'); break;
     case 'pick':
-      if (arg === 'MAN') { scrToast('Manual ventilation is chosen with the MAN/AUTO switch beside the APL valve.'); break; }
+      if (arg === 'MAN') { scrToast('Manual ventilation is chosen with the Bag / Vent switch beside the APL valve.'); break; }
       D = {mode:arg, set:{...V.set}, t0:B.now}; flowDerive(D.set); fopen('setmode'); break;
     case 'vset': D = {mode:V.mode === 'MAN' ? V.autoMode : V.mode, set:{...V.set}, t0:B.now}; fopen('setmode'); break;
     case 'accept': acceptMode(); break;
@@ -5323,7 +5343,7 @@ renderModeName = function () {
   el.innerHTML = `<div class="dt">${two(d.getDate())}-${two(d.getMonth() + 1)}&nbsp;&nbsp;${two(d.getHours())}:${two(d.getMinutes())}</div>`
     + `<button class="pt" data-kf data-fl="patient" data-tip="Patient: category, age, weight and height. Touch to open Patient settings." aria-label="Patient settings">${infant() ? ICON.inf : ICON.pat}<span>PBW: ${pbwOf({cat:V.cat, weight:V.set.weight, height:V.set.height, sex:V.sex})} kg</span><span class="pw ${P.mains ? '' : 'batt'}" title="${P.mains ? 'Mains power' : 'Battery'}">${P.mains ? ICON.plug : ICON.batt + ' ' + Math.round(P.batt) + '%'}</span></button>`
     + `<div class="nt">${esc(note)}</div>`;
-  top.innerHTML = `<button class="fmodes" data-kf data-fl="selmode" data-tip="The ventilation mode. Touch it to open Select ventilation mode. White is the mode in use; grey is waiting for the MAN/AUTO switch." aria-label="Ventilation mode: ${esc(mName(V.mode))}. Touch to select the automatic mode">`
+  top.innerHTML = `<button class="fmodes" data-kf data-fl="selmode" data-tip="The ventilation mode. Touch it to open Select ventilation mode. White is the mode in use; grey is waiting for the Bag / Vent switch." aria-label="Ventilation mode: ${esc(mName(V.mode))}. Touch to select the automatic mode">`
     + `<span class="fam ${man ? 'off hid' : ''}" id="fmName">${esc(mName(auto).toUpperCase())} ${ICON.wave}</span>`
     + (V.agc ? `<span class="fag ${man || !scoPassed() ? 'off' : ''}">AGC</span>` : '')
     + `<span class="fmm ${man ? '' : 'off'}">MANUAL ${ICON.hand}</span></button>`
@@ -5472,7 +5492,7 @@ renderHW = function () {
   renderHWA();
   const sw = $('#manauto'), man = V.mode === 'MAN', on = V.power && V.selftest <= 0;
   sw.className = 'manauto ' + (man ? 'man' : 'auto');
-  sw.setAttribute('aria-label', 'MAN/AUTO switch, now at ' + (man ? 'MAN' : 'AUTO'));
+  sw.setAttribute('aria-label', 'Bag / Vent switch, now at ' + (man ? 'MAN' : 'AUTO'));
   sw.innerHTML = `<span class="${man ? 'on' : ''}">MAN</span><span class="${man ? '' : 'on'}">AUTO</span>`;
   $('#aplVal').textContent = V.apl > 0 ? V.apl : 'SP';
   $('#vapName').textContent = V.vap > 0 ? AGENTS[agentKey()].name + ' ' + fmt(V.vap, 1) + ' %' : 'agent OFF';
@@ -5495,7 +5515,7 @@ renderHW = function () {
       <rect x="64" y="96" width="28" height="40" rx="4" fill="#d3d7db" stroke="#7d848b"/><rect x="69" y="${act ? 118 : 101}" width="18" height="13" rx="3" fill="#5f666d"/>
       <rect x="20" y="146" width="72" height="14" rx="2" fill="#fff" stroke="#9aa0a6"/><text x="56" y="156.5" text-anchor="middle" font-size="8.5" font-weight="700" fill="#333">${act ? (V.vap > 0 ? 'DELIVERING' : 'SELECTED') : 'STANDBY'}</text></svg>
       <small class="sr">${act ? (V.vap > 0 ? 'delivering' : 'selected') : 'standby'}</small></button>`; }).join('');
-  /* the Start case half is lit green while a case is running (the photo of Worcester's machine, 21 Dec 2026) */
+  /* the Start Case half is lit green while a case is running (the photo of Worcester's machine, 21 Dec 2026) */
   $('#fk_start').classList.toggle('lit', on && !V.standby); $('#fk_end').classList.remove('lit');
   $('#fk_audio').classList.toggle('lit', on && V.audioPause > 0); $('#fk_timer').classList.toggle('lit', on && V.timer && V.timer.on);
 };
@@ -5512,9 +5532,9 @@ renderWindow = function () {
   const s = V.set;
   if (win === 'selmode') {
     const cur = V.mode === 'MAN' ? V.autoMode : V.mode;
-    h = `<div class="wtitle">Select ventilation mode</div><div class="wbody selm">
-      <div class="fbox man"><div class="fbh">${ICON.hand} MAN</div>${radio(V.mode === 'MAN', 'pick:MAN', 'Manual')}</div>
-      <div class="fbox auto"><div class="fbh">${ICON.wave} AUTO</div>${AUTO_MODES.map(m => radio(m === cur, 'pick:' + m, esc(MODE_LONG[m]), `data-tip="${esc(MODE_TIP_F[m])}"`)).join('')}</div></div>`
+    h = `<div class="wtitle">Ventilation Mode</div><div class="wbody selm">
+      <div class="fbox man"><div class="fbh">Bag</div>${radio(V.mode === 'MAN', 'pick:MAN', 'Bag')}</div>
+      <div class="fbox auto"><div class="fbh">Vent</div>${AUTO_MODES.map(m => radio(m === cur, 'pick:' + m, esc(MODE_LONG[m]), `data-tip="${esc(MODE_TIP_F[m])}"`)).join('')}</div></div>`
       + wfoot(wbtn('Close', 'close'));
   } else if (win === 'setmode' && D) {
     const f = F_MODE[D.mode], T = 60 / D.set.rate, isV = D.mode === 'SCMV' || D.mode === 'SIMV';
@@ -5524,7 +5544,7 @@ renderWindow = function () {
       <div class="smn">${esc(mName(D.mode).toUpperCase())}</div>
       <div class="sinfo">${info.map(r => `<div><span>${r[0]}</span><b>${esc(r[1])}</b></div>`).join('')}</div>
       <div class="sgs">${f.groups.map(([g, keys]) => `<div class="sg"><div class="sgrp">${g}</div><div class="spads">${keys.map(k => ctlHTML(k, 'draft', D.set[k], D.mode)).join('')}</div></div>`).join('')}</div>
-      <p class="wnote">${V.mode === 'MAN' ? 'The MAN/AUTO switch is at MAN: Accept presets this mode for when the switch goes to AUTO.' : V.standby ? 'Accept presets this mode for the case.' : D.mode === V.mode ? 'Accept applies these settings.' : 'Accept starts this mode with these settings.'}</p></div>`
+      <p class="wnote">${V.mode === 'MAN' ? 'The Bag / Vent switch is at Bag: Accept presets this mode for when the switch goes to Vent.' : V.standby ? 'Accept presets this mode for the case.' : D.mode === V.mode ? 'Accept applies these settings.' : 'Accept starts this mode with these settings.'}</p></div>`
       + wfoot(wbtn('Accept', 'accept', 'acc'), wbtn('Cancel', 'cancel', 'foc'));
   } else if (win === 'gas' && FS.gas) {
     const g = FS.gas, ch = g.agc !== !!V.agc || g.agent !== agentKey();
@@ -5596,7 +5616,7 @@ renderWindow = function () {
       <p class="wnote">${ok ? '' : esc((V.testMsg || '').replace(/^[✔✖] /, ''))}</p></div>` + wfoot(wbtn('Close', 'close', 'foc'));
   } else if (win === 'endcase') {
     const e = FS.end || (FS.end = {keep:true, del:true});
-    h = `<div class="wtitle">End case</div><div class="wbody endw"><div class="smn">Go to Standby</div>
+    h = `<div class="wtitle">End Case</div><div class="wbody endw"><div class="smn">Go to Standby</div>
       <fieldset class="fbox"><legend>Settings</legend>${radio(!e.keep, 'end:keep=0', 'Retrieve settings from start-up configuration')}${radio(e.keep, 'end:keep=1', 'Keep current settings')}</fieldset>
       <fieldset class="fbox"><legend>Patient trends and clinical logs</legend>${radio(!e.del, 'end:del=0', 'Save to USB memory')}${radio(e.del, 'end:del=1', 'Delete')}</fieldset>
       <p class="wnote">Ventilation and the fresh gas stop in Standby. Saving to a USB memory is not simulated.</p></div>`
@@ -6014,10 +6034,11 @@ renderRcol = function () {
     + `<button class="gq" data-kf data-fl="gas" data-tip="Gas Setup: the balance gas and which vaporiser is in use.">Gas<br>Setup</button>`;
   const ti = 60 / Math.max(1, s.rate) * (s.fie / (1 + s.fie));
   $('#rcol').innerHTML = `<div class="gttl"><b>Ventilator ${run ? 'On' : 'Off'}:</b> ${man && !V.standby ? 'Bag' : esc(G_LONG[mode] || '')}${run && mode !== 'SPONT' && Number.isFinite(ti) ? ', Tinsp=' + ti.toFixed(1) + 's' : ''}</div>`
-    + `<button class="gq mode" data-kf data-fl="selmode" data-tip="Mode: the ventilation mode. Touch to choose another." aria-label="Ventilation mode ${esc(mName(mode))}"><span class="lb">Mode</span><span class="v">${esc(mName(mode)).replace(' ', '<br>')}</span></button>`
+    + `<button class="gq mode" data-kf data-fl="selmode" data-tip="Mode: the ventilation mode. Touch to choose another." aria-label="Ventilation mode ${esc(mName(mode))}"><span class="lb">Mode</span><span class="v">${esc(mName(mode))}</span></button>`
     + (G_QUICK[mode] || []).map(k => ctlHTML(k, 'ctrl', s[k], mode, {lock:RM.on && (k === 'peep' || k === 'pcab'), dim:man})).join('')
     + `<button class="gq" data-kf data-fl="vset" data-tip="More Settings: all the settings of the ${man ? 'preset' : 'present'} ventilation mode.">More<br>Settings</button>`;
   $('#tabs').innerHTML = '';
+  $('#rcol').classList.toggle('voff', !run);
   const adj = $('#fadj'), show = !!E;
   adj.hidden = !show;
   if (show) {
@@ -6071,6 +6092,19 @@ renderSMP = function () {
 };
 
 /* ---------- the top of the screen and the hardware ---------- */
+/* alarm messages: boxes along the top, the most urgent at the left (red is high, yellow medium, blue low), and a
+   blue reminder while the checkout has not been done (the photograph of the machine in Standby). Four boxes is
+   the simulator's limit. */
+renderAlarmBar = function () {
+  const bar = $('#msgbar');
+  if (!V.power || V.selftest > 0) { bar.innerHTML = ''; bar.hidden = true; return; }
+  const list = topAlarms(), note = V.standby && !scoPassed();
+  bar.hidden = !list.length && !note;
+  bar.dataset.tip = 'Alarm messages, the most urgent at the left: red is high priority, yellow medium, blue low. Touch to see what each means and what to check.';
+  bar.setAttribute('data-fl', 'log'); bar.removeAttribute('data-open');
+  bar.innerHTML = list.slice(0, 4).map(a => `<span class="af ${a.p}">${esc(a.t)}</span>`).join('') + (list.length > 4 ? `<span class="af more">+${list.length - 4}</span>` : '') + (note ? '<span class="af note">Please Do Checkout</span>' : '');
+  $('#lamp').className = 't1-lamp' + (list.length ? ' ' + list[0].p : '');
+};
 const renderHWF = renderHW;
 renderHW = function () {
   renderHWF();

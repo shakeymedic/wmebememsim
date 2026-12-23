@@ -41,6 +41,15 @@ sub("const MODE_NAME = {MAN:'Manual', APVcmv:'PRVC', APVsimv:'SIMV (PRVC) + PS',
     "const MODE_NAME = {MAN:'Bag', APVcmv:'PCV-VG', APVsimv:'SIMV PCV-VG', SCMV:'VCV', SIMV:'SIMV VCV', 'PCV+':'PCV', 'PSIMV+':'SIMV PCV', SPONT:'PSVPro'};");
 sub("const labelFor = (key, mode) => key === 'rate' && ['SIMV', 'PSIMV+', 'APVsimv'].includes(mode) ? 'SIMV rate' : key === 'agent' ? AGENTS[agentKey()].name : key === 'tet' ? 'Target Et' + AGENTS[agentKey()].short.toUpperCase() : CTRL[key].label;",
     "const labelFor = (key, mode) => key === 'agent' ? AGENTS[agentKey()].short : key === 'tet' ? 'Target Et' + AGENTS[agentKey()].short.toUpperCase() : CTRL[key].label;");
+/* the windows this machine shares with the second one, in this machine's words */
+sub("const MODE_LONG = {'PCV+':'Pressure Control (PC)', SCMV:'Volume Control (VC)', APVcmv:'Pressure Regulated Volume Control (PRVC)', SPONT:'Pressure Support (PS)',\n  'PSIMV+':'SIMV (PC) + Pressure Support (PS)', SIMV:'SIMV (VC) + Pressure Support (PS)', MAN:'Manual'};",
+    "const MODE_LONG = {'PCV+':'PCV: Pressure Control', SCMV:'VCV: Volume Control', APVcmv:'PCV-VG: Pressure Control Volume Guarantee', SPONT:'PSVPro: Pressure Support with Backup',\n  'PSIMV+':'SIMV PCV: Synchronized Pressure Control', SIMV:'SIMV VCV: Synchronized Volume Control', MAN:'Bag'};");
+sub("${ICON.hand} MAN</div>${radio(V.mode === 'MAN', 'pick:MAN', 'Manual')}", "Bag</div>${radio(V.mode === 'MAN', 'pick:MAN', 'Bag')}");
+sub("${ICON.wave} AUTO</div>", "Vent</div>");
+sub("logEvent('MAN/AUTO switch: ' + (man ? 'MAN' : 'AUTO'), 'info');", "logEvent('Bag / Vent switch: ' + (man ? 'Bag' : 'Vent'), 'info');");
+sub("'The MAN/AUTO switch is at MAN: Accept presets this mode for when the switch goes to AUTO.'", "'The Bag / Vent switch is at Bag: Accept presets this mode for when the switch goes to Vent.'");
+sub("<div class=\"wtitle\">Select ventilation mode</div>", "<div class=\"wtitle\">Ventilation Mode</div>");
+html = html.split('MAN/AUTO switch').join('Bag / Vent switch').split('Start case').join('Start Case').split('End case').join('End Case');
 sub('</style>', read('style.css') + '</style>');
 sub('/* ---------- start-up ---------- */', read('screen.js') + '\n/* ---------- start-up ---------- */');
 

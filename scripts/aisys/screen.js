@@ -129,10 +129,11 @@ renderRcol = function () {
     + `<button class="gq" data-kf data-fl="gas" data-tip="Gas Setup: the balance gas and which vaporiser is in use.">Gas<br>Setup</button>`;
   const ti = 60 / Math.max(1, s.rate) * (s.fie / (1 + s.fie));
   $('#rcol').innerHTML = `<div class="gttl"><b>Ventilator ${run ? 'On' : 'Off'}:</b> ${man && !V.standby ? 'Bag' : esc(G_LONG[mode] || '')}${run && mode !== 'SPONT' && Number.isFinite(ti) ? ', Tinsp=' + ti.toFixed(1) + 's' : ''}</div>`
-    + `<button class="gq mode" data-kf data-fl="selmode" data-tip="Mode: the ventilation mode. Touch to choose another." aria-label="Ventilation mode ${esc(mName(mode))}"><span class="lb">Mode</span><span class="v">${esc(mName(mode)).replace(' ', '<br>')}</span></button>`
+    + `<button class="gq mode" data-kf data-fl="selmode" data-tip="Mode: the ventilation mode. Touch to choose another." aria-label="Ventilation mode ${esc(mName(mode))}"><span class="lb">Mode</span><span class="v">${esc(mName(mode))}</span></button>`
     + (G_QUICK[mode] || []).map(k => ctlHTML(k, 'ctrl', s[k], mode, {lock:RM.on && (k === 'peep' || k === 'pcab'), dim:man})).join('')
     + `<button class="gq" data-kf data-fl="vset" data-tip="More Settings: all the settings of the ${man ? 'preset' : 'present'} ventilation mode.">More<br>Settings</button>`;
   $('#tabs').innerHTML = '';
+  $('#rcol').classList.toggle('voff', !run);
   const adj = $('#fadj'), show = !!E;
   adj.hidden = !show;
   if (show) {
@@ -186,6 +187,19 @@ renderSMP = function () {
 };
 
 /* ---------- the top of the screen and the hardware ---------- */
+/* alarm messages: boxes along the top, the most urgent at the left (red is high, yellow medium, blue low), and a
+   blue reminder while the checkout has not been done (the photograph of the machine in Standby). Four boxes is
+   the simulator's limit. */
+renderAlarmBar = function () {
+  const bar = $('#msgbar');
+  if (!V.power || V.selftest > 0) { bar.innerHTML = ''; bar.hidden = true; return; }
+  const list = topAlarms(), note = V.standby && !scoPassed();
+  bar.hidden = !list.length && !note;
+  bar.dataset.tip = 'Alarm messages, the most urgent at the left: red is high priority, yellow medium, blue low. Touch to see what each means and what to check.';
+  bar.setAttribute('data-fl', 'log'); bar.removeAttribute('data-open');
+  bar.innerHTML = list.slice(0, 4).map(a => `<span class="af ${a.p}">${esc(a.t)}</span>`).join('') + (list.length > 4 ? `<span class="af more">+${list.length - 4}</span>` : '') + (note ? '<span class="af note">Please Do Checkout</span>' : '');
+  $('#lamp').className = 't1-lamp' + (list.length ? ' ' + list[0].p : '');
+};
 const renderHWF = renderHW;
 renderHW = function () {
   renderHWF();
