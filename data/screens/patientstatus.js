@@ -763,11 +763,11 @@
                         {VP && showVent && ventInPlay && (
                             <div className="flex-none flex flex-col gap-1 w-full sm:w-auto sm:min-w-[11rem]" data-testid="status-vent">
                                 <span className="text-[9px] uppercase font-bold text-slate-400">Ventilator</span>
-                                <div className="flex gap-1" role="group" aria-label="Choose the ventilator">
+                                <div className="flex flex-wrap gap-1" role="group" aria-label="Choose the ventilator">
                                     {Object.keys(VP.MODELS).map(m => (
                                         <button key={m} type="button" aria-pressed={model === m} title={VP.MODELS[m]} onClick={() => setModel(m)}
                                                 className={`px-2 py-1 rounded border text-[10px] font-bold ${model === m ? 'bg-cyan-700 border-cyan-400 text-white' : 'bg-slate-900 border-slate-600 text-slate-300 hover:border-cyan-500'}`}>
-                                            {{ t1: 'Transport', c6: 'ICU', a350: 'Anaesthetic', flow: 'Anaesthetic 2' }[m] || m}
+                                            {{ t1: 'Transport', oxylog: 'Transport 2', c6: 'ICU', a350: 'Anaesthetic', flow: 'Anaesthetic 2' }[m] || m}
                                         </button>
                                     ))}
                                 </div>

@@ -744,7 +744,7 @@
                         ? <window.DefibSimSetup onStart={(opts) => onDefibSim ? onDefibSim(opts) : alert('Defib Sim is unavailable in this build.')} />
                         : <div className="text-sm text-slate-400">Defib Sim is unavailable in this build.</div>)}
                     {mode === 'vent' && (window.VentSimSetup && window.VentSim
-                        ? <window.VentSimSetup onStart={(opts) => onVentSim ? onVentSim(opts) : alert('Ventilator Sim is unavailable in this build.')} />
+                        ? <window.VentSimSetup devices={['t1', 'oxylog']} onStart={(opts) => onVentSim ? onVentSim(opts) : alert('Ventilator Sim is unavailable in this build.')} />
                         : <div className="text-sm text-slate-400">Ventilator Sim is unavailable in this build.</div>)}
                     {mode === 'icu' && (window.VentSimSetup && window.VentSim
                         ? <window.VentSimSetup key="icu" devices={['a350', 'flow', 'c6']} onStart={(opts) => onVentSim ? onVentSim(opts) : alert('The anaesthetic machine and ICU ventilator are unavailable in this build.')} />

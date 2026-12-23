@@ -166,7 +166,10 @@
     // screen, a MAN/AUTO switch and a list of automatic modes. Same engine modes, its own names.
     var MODES_FLOW = [['MAN', 'Manual'], ['SCMV', 'Volume Control'], ['PCV+', 'Pressure Control'], ['APVcmv', 'PRVC'], ['SPONT', 'Pressure Support'],
         ['SIMV', 'SIMV (VC) + PS'], ['PSIMV+', 'SIMV (PC) + PS']];
-    var MODELS = { t1: 'Transport ventilator', c6: 'ICU ventilator', a350: 'Anaesthetic machine', flow: 'Anaesthetic machine 2 (touch screen)' };
+    // The second transport ventilator (vent/oxylog.html, scripts/oxylog/): a key for each mode, four control knobs
+    // and a small screen. NIV is its spontaneous mode with the NIV setting on.
+    var MODES_OXYLOG = [['SCMV', 'VC-CMV / VC-AC'], ['SIMV', 'VC-SIMV'], ['PSIMV+', 'PC-BIPAP'], ['SPONT', 'SpnCPAP'], ['NIV', 'SpnCPAP with NIV on']];
+    var MODELS = { t1: 'Transport ventilator', oxylog: 'Transport ventilator 2 (knobs and keys)', c6: 'ICU ventilator', a350: 'Anaesthetic machine', flow: 'Anaesthetic machine 2 (touch screen)' };
     // Both anaesthetic machines share the gas model, the bag and the facilitator's machine panel.
     function isAnaes(m) { return m === 'a350' || m === 'flow'; }
     // A model key as stored, from anything (unknown means the transport ventilator, as before the ICU ventilator existed).
@@ -174,9 +177,9 @@
     // The name on the device, for the controller's mirror.
     // The real machine each anaesthetic machine is styled on: shown to the facilitator only, where the machine is
     // chosen (Jake, 22 Dec 2026). The machine pages themselves carry no maker's name.
-    var MODEL_MAKE = { a350: 'Dr\u00e4ger Atlan A350', flow: 'Maquet Flow-i' };
-    var MODEL_SHORT = { t1: 'transport ventilator', c6: 'ICU ventilator', a350: 'anaesthetic machine', flow: 'anaesthetic machine' };   // in running text: 'on the ...'
-    function modesFor(m) { return m === 'c6' ? MODES_C6 : m === 'a350' ? MODES_A350 : m === 'flow' ? MODES_FLOW : MODES; }
+    var MODEL_MAKE = { a350: 'Dr\u00e4ger Atlan A350', flow: 'Maquet Flow-i', oxylog: 'Dr\u00e4ger Oxylog 3000 plus' };
+    var MODEL_SHORT = { t1: 'transport ventilator', oxylog: 'transport ventilator', c6: 'ICU ventilator', a350: 'anaesthetic machine', flow: 'anaesthetic machine' };   // in running text: 'on the ...'
+    function modesFor(m) { return m === 'oxylog' ? MODES_OXYLOG : m === 'c6' ? MODES_C6 : m === 'a350' ? MODES_A350 : m === 'flow' ? MODES_FLOW : MODES; }
 
     // The lung the breath engine uses: the profile, with breathing effort switched off when the
     // facilitator says the patient is not breathing for themselves (sedated and paralysed), the
@@ -229,6 +232,6 @@
     }
 
     window.VENT_PROFILES = { profiles: P, order: ORDER, profileForScenario: profileForScenario, lungFor: lungFor,
-        LUNG_ADJ: LUNG_ADJ, LUNG_ORDER: LUNG_ORDER, PROBLEMS: PROBLEMS, PROBLEM_GROUPS: PROBLEM_GROUPS, PROBLEM_SIGNS: PROBLEM_SIGNS, ANAES_EVENTS: ANAES_EVENTS, ANAES_LABEL: ANAES_LABEL, ANAES_TREAT: ANAES_TREAT, probList: probList, MODES: MODES, MODES_C6: MODES_C6, MODES_A350: MODES_A350, MODELS: MODELS,
+        LUNG_ADJ: LUNG_ADJ, LUNG_ORDER: LUNG_ORDER, PROBLEMS: PROBLEMS, PROBLEM_GROUPS: PROBLEM_GROUPS, PROBLEM_SIGNS: PROBLEM_SIGNS, ANAES_EVENTS: ANAES_EVENTS, ANAES_LABEL: ANAES_LABEL, ANAES_TREAT: ANAES_TREAT, probList: probList, MODES: MODES, MODES_C6: MODES_C6, MODES_OXYLOG: MODES_OXYLOG, MODES_A350: MODES_A350, MODELS: MODELS,
         MODEL_SHORT: MODEL_SHORT, MODEL_MAKE: MODEL_MAKE, modelOf: modelOf, modesFor: modesFor, MODES_FLOW: MODES_FLOW, isAnaes: isAnaes };
 })();
