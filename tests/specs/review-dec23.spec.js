@@ -131,3 +131,35 @@ test('third machine: the lock is for the screen only, the backup rate cannot be 
   const names = await page.evaluate(() => window.VENT_PROFILES.modesFor('aisys').map(r => r[0]));
   expect(names).toContain('APVsimv');
 });
+
+test('depth of anaesthesia moves the patient: deep lowers the pressure, light raises pulse and pressure, with limits', () => {
+  const w = engine();
+  const go = (mac, secs, extra = {}, cur = {}) => {
+    let prev = extra.prev || null, res = null;
+    const vent = Object.assign({ profile: 'normal', breathing: false, probs: [], model: 'a350' }, extra.vent || {});
+    for (let t = 0; t < secs; t++) {
+      res = w.VENT_ENGINE.step(prev, { phys: { on: 1, conn: 1, fio2: 0.5, peep: 5, r: extra.r === undefined ? 1 : extra.r, rr: 12, inv: 1, mac } }, Object.assign({ vent, vitals: { gcs: 3 }, rhythm: 'Sinus Rhythm' }, cur), { spO2: 98, etco2: 5, bpSys: 120 });
+      prev = res.ventPhys;
+    }
+    return res;
+  };
+  // about one MAC: nothing
+  expect(go(1.0, 200).offsets).toMatchObject({ hr: 0, bpSys: 0, bpDia: 0 });
+  // deep: comes on over two minutes, to about -32 systolic at 2.1 MAC, never beyond -40
+  const d30 = go(2.1, 30).offsets.bpSys, d200 = go(2.1, 200).offsets.bpSys;
+  expect(d30).toBeLessThan(0); expect(d30).toBeGreaterThan(-12);
+  expect(d200).toBeCloseTo(-32, 0);
+  expect(go(4, 400).offsets.bpSys).toBe(-40);
+  expect(go(2.1, 200).offsets.hr).toBeLessThan(0);
+  // light after anaesthesia was established: pulse and pressure rise
+  const est = go(1.0, 60).ventPhys;
+  const light = go(0.1, 200, { prev: est }).offsets;
+  expect(light.hr).toBeGreaterThan(8); expect(light.bpSys).toBeGreaterThan(10); expect(light.bpSys).toBeLessThanOrEqual(20);
+  // not before anaesthesia was ever established, not with an intravenous hypnotic running, not in a patient breathing
+  // for themselves, not on an ICU ventilator, and not when no gas reaches the lungs
+  expect(go(0.1, 200).offsets.bpSys).toBe(0);
+  expect(go(0.1, 200, { prev: est }, { activeDrugs: [{ key: 'Propofol' }] }).offsets.bpSys).toBe(0);
+  expect(go(0.1, 200, { prev: est, vent: { breathing: true } }).offsets.bpSys).toBe(0);
+  expect(go(2.1, 200, { vent: { model: 'c6' } }).offsets.bpSys).toBe(0);
+  expect(go(0.1, 200, { prev: est, r: 0 }).offsets.hr).toBeLessThanOrEqual(15);
+});

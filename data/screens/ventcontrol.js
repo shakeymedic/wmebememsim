@@ -70,7 +70,8 @@
                 ) : (
                     <div className="text-[10px] text-slate-500" data-testid="vent-simple">Simple mode is for the first transport ventilator and the ICU ventilator, not the anaesthetic machine or the second transport ventilator.</div>
                 )}
-                <div data-testid="vent-problems" className={VP.isAnaes(VP.modelOf(cfg.model)) ? 'order-first' : ''}>
+                {/* an anaesthetic machine has one list of events, in the machine panel (23 Dec 2026 review) */}
+                {!VP.isAnaes(VP.modelOf(cfg.model)) && <div data-testid="vent-problems">
                     <div className="flex items-center justify-between">
                         <span className="text-slate-400 uppercase font-bold text-[10px]">{VP.isAnaes(VP.modelOf(cfg.model)) ? 'Events (press to start, press again to end)' : 'Problems (press again to fix)'}</span>
                         {probs.length > 0 && <button type="button" className="px-3 min-h-[2.75rem] rounded bg-emerald-700 text-white text-xs font-bold touch-manipulation"
@@ -107,7 +108,7 @@
                         <button type="button" className="mt-1 w-full px-2 min-h-[2.75rem] rounded bg-emerald-700 text-white text-xs font-bold touch-manipulation"
                                 onClick={() => sim.applyIntervention('TubeWithdraw')}>Tube pulled back: fix the endobronchial tube</button>
                     )}
-                </div>
+                </div>}
                 <details>
                     <summary className="cursor-pointer text-slate-300 font-bold">Lungs{VP.LUNG_ORDER.filter(k => adj[k] !== undefined).length ? ' (adjusted)' : ''}</summary>
                     <div className="flex flex-col gap-1 mt-1">
@@ -242,11 +243,24 @@
     // One press puts an anaesthetic event in; a second press takes it out (treated). They are the
     // session's ventilator problems (live.vent.probs), so the machine, the room monitor and the log
     // all follow. What each does is in data/ventprofiles.js (PROBLEM_SIGNS) and data/engine-vent.js.
+    const EVENT_SINCE = {};
     const MachineEvents = ({ sim, cfg, addLogEntry }) => {
         const probs = VP.probList(cfg && cfg.probs);
         const label = (id) => VP.ANAES_LABEL[id] || (VP.PROBLEMS.find(x => x.id === id) || {}).label || id;
-        const all = VP.ANAES_EVENTS.reduce((a, g) => a.concat(g[1]), []);
+        // One list: the anaesthetic events, then the lung and patient problems of the ventilator list that have no
+        // anaesthetic name of their own (they used to sit in a second list under different names).
+        const named = VP.ANAES_EVENTS.reduce((a, g) => a.concat(g[1]), []);
+        const more = ['ptx', 'plug', 'trap', 'cough', 'apnoea', 'det'].filter(id => named.indexOf(id) === -1 && VP.PROBLEMS.some(x => x.id === id));
+        const groups = VP.ANAES_EVENTS.concat(more.length ? [['Lungs and patient', more]] : []);
+        const all = named.concat(more);
         const active = probs.filter(id => all.indexOf(id) !== -1);
+        // How long each event has been running, by this screen's clock (an event already in when the screen opened
+        // counts from then).
+        Object.keys(EVENT_SINCE).forEach(id => { if (active.indexOf(id) === -1) delete EVENT_SINCE[id]; });
+        active.forEach(id => { if (!EVENT_SINCE[id]) EVENT_SINCE[id] = Date.now(); });
+        const [, setTick] = useState(0);
+        React.useEffect(() => { if (!active.length) return undefined; const t = setInterval(() => setTick(n => n + 1), 1000); return () => clearInterval(t); }, [active.length]);
+        const ran = (id) => { const sec = Math.max(0, Math.floor((Date.now() - (EVENT_SINCE[id] || Date.now())) / 1000)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
         const setProbs = (list) => sim.dispatch({ type: 'SET_VENT_CONFIG', payload: { probs: list } });
         const toggle = (id) => {
             const on = probs.indexOf(id) === -1;
@@ -255,7 +269,7 @@
         };
         return (
             <Group title="Events (one press)" testid="mc-events" hint={active.length ? `${active.length} running: press again to end` : 'Press again to end one'}>
-                {VP.ANAES_EVENTS.map(([group, ids]) => (
+                {groups.map(([group, ids]) => (
                     <div key={group} className="flex flex-col gap-1">
                         <div className="text-[10px] uppercase text-slate-400 font-bold">{group}</div>
                         <div className="grid grid-cols-2 gap-1">
@@ -264,7 +278,7 @@
                                 return (
                                     <button key={id} type="button" aria-pressed={on} data-event={id} onClick={() => toggle(id)}
                                             className={`min-h-[2.75rem] px-2 py-1 rounded-lg border text-xs font-bold leading-tight text-left touch-manipulation ${on ? 'bg-red-700 border-red-300 text-white' : 'bg-slate-900 border-slate-600 text-slate-200'}`}>
-                                        {on ? 'End: ' : ''}{label(id)}
+                                        {on ? 'End: ' : ''}{label(id)}{on && <span data-elapsed={id} className="block text-[10px] font-normal text-red-100">running {ran(id)}</span>}
                                     </button>
                                 );
                             })}
@@ -282,7 +296,7 @@
             </Group>
         );
     };
-    const MachinePanel = ({ sim, m, cfg, addLogEntry }) => {
+    const MachinePanel = ({ sim, m, cfg, addLogEntry, first }) => {
         const [large, setLarge] = useState(false);
         const [sure, setSure] = useState(false);
         React.useEffect(() => {
@@ -292,6 +306,9 @@
             return () => window.removeEventListener('keydown', esc);
         }, [large]);
         React.useEffect(() => { if (!sure) return undefined; const t = setTimeout(() => setSure(false), 4000); return () => clearTimeout(t); }, [sure]);
+        // Switching off a machine that is ventilating a patient takes a second press within four seconds.
+        const [offSure, setOffSure] = useState(false);
+        React.useEffect(() => { if (!offSure) return undefined; const t = setTimeout(() => setOffSure(false), 4000); return () => clearTimeout(t); }, [offSure]);
         const send = (type, key, val) => sim.sendVentCommand(m.id, type, key, val);
         const mon = m.mon || {};
         const num = (k, d) => (Number.isFinite(Number(mon[k])) ? Number(mon[k]) : d);
@@ -316,15 +333,22 @@
         const lost = quiet > 15 && (
             <div role="status" data-testid="mc-lost" className="rounded-lg bg-amber-500 text-black font-bold text-sm px-3 py-2">Machine not responding for {quiet} s: check its tablet and its connection. Buttons pressed now may not reach it.</div>
         );
+        // The machine is its own device and does not stop when the simulation is paused: say so, so that nobody
+        // expects its curves and alarms to freeze (23 Dec 2026 review).
+        const st = sim.state || {};
+        const paused = st.isRunning === false && Number(st.time) > 0 && !st.isFinished && on && (
+            <div role="status" data-testid="mc-paused" className="rounded-lg bg-slate-700 text-slate-100 text-xs px-3 py-2 mb-2">Simulation paused: the patient's numbers hold still, but the machine keeps running, so its curves and alarms carry on. Put it in Standby if you want it quiet.</div>
+        );
         const body = (
             <div className="columns-1 md:columns-2 xl:columns-3 gap-3">
-                {cfg && <MachineEvents sim={sim} cfg={cfg} addLogEntry={addLogEntry} />}
+                {cfg && first !== false && <MachineEvents sim={sim} cfg={cfg} addLogEntry={addLogEntry} />}
                 <Group title="Machine" testid="mc-machine" hint={`${({ off: 'Off', selftest: 'Starting', standby: 'Standby', ventilating: 'In use', ambient: 'Standby' })[m.state] || m.state}${on && m.label ? ' \u00b7 ' + m.label : ''}`}>
                     <div className="grid grid-cols-2 gap-1">
                         {running
                             ? <button type="button" className={`${big} bg-amber-500 text-black`} onClick={() => send('standby')}>Standby</button>
                             : <button type="button" className={`${big} bg-emerald-600 text-white`} disabled={!ready} onClick={() => send('start')}>Start therapy</button>}
-                        <button type="button" className={`${big} bg-slate-700 text-white`} onClick={() => send('power', null, on ? 0 : 1)}>{on ? 'Switch off' : 'Switch on'}</button>
+                        <button type="button" data-testid="mc-power" className={`${big} ${offSure ? 'bg-red-600' : 'bg-slate-700'} text-white`}
+                                onClick={() => { if (running && !offSure) { setOffSure(true); return; } setOffSure(false); send('power', null, on ? 0 : 1); }}>{offSure ? 'Press again to switch off' : on ? 'Switch off' : 'Switch on'}</button>
                         <button type="button" className={`${big} bg-slate-700 text-white`} disabled={!on} onClick={() => send('silence')}>Silence alarms 2 min</button>
                         <button type="button" className={`${big} ${num('ack', 0) === 1 ? 'bg-sky-600' : 'bg-slate-700'} text-white`} disabled={!on} onClick={() => send('alarmreset')}>Alarm reset</button>
                     </div>
@@ -421,7 +445,7 @@
                     <span className="text-cyan-300 font-bold text-xs">Control this machine</span>
                     <button type="button" className="min-h-[2.75rem] px-3 rounded-lg bg-cyan-700 text-white text-xs font-bold touch-manipulation" onClick={() => setLarge(true)}>Large controls</button>
                 </div>
-                {lost}
+                {lost}{paused}
                 {!large && body}
                 {large && ReactDOM.createPortal((
                     <div role="dialog" aria-modal="true" aria-label="Anaesthetic machine controls" data-testid="mc-large" className="fixed inset-0 z-[80] bg-slate-950 text-slate-100 flex flex-col">
@@ -429,15 +453,15 @@
                             <span className="font-bold text-cyan-300 text-sm">Anaesthetic machine{' \u00b7 '}{m.embedded ? 'on the room monitor' : 'tablet'}</span>
                             <button type="button" className="min-h-[2.75rem] px-4 rounded-lg bg-slate-700 text-white text-sm font-bold touch-manipulation" onClick={() => setLarge(false)}>Close</button>
                         </div>
-                        <div className="flex-1 overflow-y-auto overscroll-contain p-3">{lost}{body}</div>
+                        <div className="flex-1 overflow-y-auto overscroll-contain p-3">{lost}{paused}{body}</div>
                     </div>
                 ), document.body)}
             </div>
         );
     };
-    const VentRemotePanel = ({ sim, m, cfg, addLogEntry }) => {
+    const VentRemotePanel = ({ sim, m, cfg, addLogEntry, first }) => {
         if (!VP || !sim.sendVentCommand) return null;
-        if (VP.isAnaes(VP.modelOf(m.model))) return <MachinePanel sim={sim} m={m} cfg={cfg} addLogEntry={addLogEntry} />;
+        if (VP.isAnaes(VP.modelOf(m.model))) return <MachinePanel sim={sim} m={m} cfg={cfg} addLogEntry={addLogEntry} first={first} />;
         const send = (type, key, val) => sim.sendVentCommand(m.id, type, key, val);
         const on = m.state !== 'off';
         const ready = m.state === 'standby' || m.state === 'ambient';

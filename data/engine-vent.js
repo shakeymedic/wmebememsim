@@ -279,18 +279,34 @@
         // An awake patient fighting the ventilator is distressed: HR and BP rise with the share of
         // breaths they fight (the simulator's illustrative values, up to +20/min and +15/+8 mmHg).
         var fight = clamp(num(ph.fight, 0), 0, 1);
+        // Depth of anaesthesia (23 Dec 2026 review): an anaesthetic machine reports the end-tidal agent as a multiple
+        // of MAC (phys.mac). Deep, above 1.3 MAC: the pressure falls and the heart slows a little, fully at 2.3 MAC.
+        // Light, below 0.4 MAC after anaesthesia was established, in a ventilated patient who is not breathing for
+        // themselves and has no intravenous hypnotic or opioid running: the pulse and pressure rise. Not while the
+        // awareness or malignant hyperthermia events are in (they have their own signs), and not when no gas is
+        // reaching the lungs. Each comes on over about two minutes. All the sizes are the simulator's own.
+        var macNow = Number(ph.mac), depPrev = (prev && prev.active && num(prev.dep, 0)) || 0, depSeen = !!(prev && prev.active && prev.depSeen);
+        var depTarget = 0;
+        if (anaes && isFinite(macNow) && Number(ph.conn) > 0 && r >= 0.05) {
+            if (macNow >= 0.5) depSeen = true;
+            var ivOn = ((cur && cur.activeDrugs) || []).some(function (d) { return d && IV_DEPTH.indexOf(d.key) !== -1; });
+            if (macNow > 1.3) depTarget = clamp(macNow - 1.3, 0, 1);
+            else if (macNow < 0.4 && depSeen && cfg.breathing === false && !ivOn && !f.aware && !f.mh && !hasProb(cfg, 'mh')) depTarget = -clamp((0.4 - macNow) / 0.4, 0, 1);
+        }
+        var dep = depPrev + clamp(depTarget - depPrev, -1 / 120, 1 / 120);
+        var deep = Math.max(0, dep), light = Math.max(0, -dep);
         var offsets = {
             // A tension pneumothorax also obstructs venous return (until it is decompressed or fixed).
             // profound hypoxia (below 65%) turns the tachycardia into a bradycardia
             hr: (spo2 < 88 ? (88 - spo2) * 1.5 : 0) - (spo2 < 65 ? (65 - spo2) * 9 : 0) + (paco2 > 9 ? 6 : 0) + (ptx ? 45 : 0) + 20 * fight
-                + 50 * f.mh + 30 * f.aware + 10 * f.nmb + 40 * f.anaph + 25 * f.embol - 35 * f.brady + (shut ? 15 : 0),
-            bpSys: -4 * trap - (ptx ? 35 : 0) + 15 * fight + 35 * f.aware + 10 * f.nmb - 45 * f.anaph - 35 * f.embol - 42 * f.brady + (shut ? 15 : 0),
-            bpDia: -2.5 * trap - (ptx ? 20 : 0) + 8 * fight + 20 * f.aware + 5 * f.nmb - 25 * f.anaph - 20 * f.embol - 24 * f.brady + (shut ? 8 : 0),
+                + 50 * f.mh + 30 * f.aware + 10 * f.nmb + 40 * f.anaph + 25 * f.embol - 35 * f.brady + (shut ? 15 : 0) - 8 * deep + 15 * light,
+            bpSys: -4 * trap - (ptx ? 35 : 0) + 15 * fight + 35 * f.aware + 10 * f.nmb - 45 * f.anaph - 35 * f.embol - 42 * f.brady + (shut ? 15 : 0) - 40 * deep + 20 * light,
+            bpDia: -2.5 * trap - (ptx ? 20 : 0) + 8 * fight + 20 * f.aware + 5 * f.nmb - 25 * f.anaph - 20 * f.embol - 24 * f.brady + (shut ? 8 : 0) - 22 * deep + 12 * light,
             // Malignant hyperthermia: a late sign. Nothing for three minutes, then about 1 degree every four minutes.
             temp: Math.max(0, mhT - 180) / 240
         };
         return {
-            ventPhys: { active: true, spo2: spo2, paco2: paco2, fa: fa, applied: p.applied, ev: ev },
+            ventPhys: { active: true, spo2: spo2, paco2: paco2, fa: fa, applied: p.applied, ev: ev, dep: dep, depSeen: depSeen },
             targets: { spO2: spo2, rr: rr, etco2: etco2 },
             offsets: offsets
         };
@@ -300,6 +316,8 @@
     var DRIVEN = ['spO2', 'rr', 'etco2'];
     var NUDGED = ['hr', 'bpSys', 'bpDia', 'temp'];
     // Seconds for each anaesthetic event to come on fully (the simulator's own choices).
+    // Intravenous drugs that keep a patient asleep or settled while the vapour is low (for the depth rule in step()).
+    var IV_DEPTH = ['Propofol', 'Midazolam', 'Ketamine', 'Fentanyl', 'Alfentanil', 'Morphine', 'Thiopentone', 'Etomidate'];
     var ANAES_RAMP = { mh: 300, aware: 180, nmb: 60, anaph: 90, embol: 30, brady: 15 };
 
     window.VENT_ENGINE = {

@@ -41,6 +41,7 @@ const ALARMS = {
    "Alarm - Cause - Remedy" table, not the manufacturer's own text */
 const HELP = {
   phigh:'<ul><li>The airway pressure reached the Paw high limit, so the breath was cut short.</li><li>Check the patient (coughing, light anaesthesia, bronchospasm), the tube and the hoses (kinked or blocked), the settings and the alarm limit.</li><li>If in doubt, hand-ventilate in Man/Spon to feel the lungs.</li></ul>',
+  highpeep:'<ul><li>The pressure at the end of breathing out is staying well above the set PEEP.</li><li>Look for a kinked or blocked expiratory limb or filter, and for breaths stacking (not enough time to breathe out).</li></ul>',
   pcont:'<ul><li>The pressure in the breathing system has stayed high between breaths.</li><li>In Man/Spon: is the APL valve closed with the bag overfilling? Open it (Spont) or lower the fresh-gas flow.</li><li>Check the settings, the breathing circuit and the tube, and whether the patient is breathing against the machine.</li></ul>',
   plow:'<ul><li>The set pressure is not being reached: gas is escaping or not enough is coming in.</li><li>Check the fresh-gas settings and the bag, then look for a leak or a disconnection along the circuit and at the tube.</li></ul>',
   plimit:'<ul><li>The volume breath was limited at Pmax, so less than the set VT went in.</li><li>Check the settings and Pmax, the patient\'s compliance (stiff lungs, bronchospasm, a blocked or endobronchial tube) and whether they are breathing against the machine.</li></ul>',
@@ -92,7 +93,7 @@ let APNEA2_AFTER = () => 30;
 function topAlarms() {
   return [...active.keys()].map(id => ({id, ...ALARMS[id]})).sort((a, b) => PRI_ORDER[b.p] - PRI_ORDER[a.p]);
 }
-const PATIENT_ALARMS = ['phigh', 'pcont', 'plow', 'plimit', 'apnea', 'apnea2', 'apvent', 'mvlow', 'mvhigh', 'o2low', 'o2high', 'etco2high', 'etco2low', 'fglow', 'nofg', 'inco2', 'xmachigh', 'xmachigh2', 'xmaclow', 'xmaclow2', 'agent2'];
+const PATIENT_ALARMS = ['phigh', 'highpeep', 'pcont', 'plow', 'plimit', 'apnea', 'apnea2', 'apvent', 'mvlow', 'mvhigh', 'o2low', 'o2high', 'etco2high', 'etco2low', 'fglow', 'nofg', 'inco2', 'xmachigh', 'xmachigh2', 'xmaclow', 'xmaclow2', 'agent2'];
 /* The xMAC alarms. From the IFU: the monitoring starts by itself once agent is being given, the inspiratory xMAC is
    above the expiratory and the expiratory reaches about 0.3; its lower limit follows the xMAC up to at most 1.0;
    "xMAC low" is ! and becomes !! after 60 s; ALARM RESET acknowledges it and switches the monitoring off until the
@@ -162,6 +163,13 @@ function evalAlarms() {
   const mandatory = m !== 'MAN' && m !== 'SPONT';
   G.plowT = mandatory && M.ppeak !== null && M.ppeak < (V.set.peep || 0) + 4 ? G.plowT + dt : 0;
   if (G.plowT > 10) raise('plow'); else if (G.plowT === 0) clear('plow');
+  /* the pressure at the end of expiration stays well above the set PEEP (a kinked or blocked expiratory limb, breaths
+     stacking): after 10 s. The rule and its 4 cmH2O margin are the simulator's own; the machines with a PEEP limit of
+     their own (the second and third) use that instead. */
+  if (!ALARMS.peephigh) {
+    G.hpeepT = mandatory && M.peep !== null && M.peep > (V.set.peep || 0) + 4 ? (G.hpeepT || 0) + dt : 0;
+    if (G.hpeepT > 10) raise('highpeep'); else if (G.hpeepT === 0) clear('highpeep');
+  }
   /* minute volume: MV low not in the first 45 s of a case or after a mode change ([IFU2] p. 202) */
   if (M.mv !== null && settled && L.mvlow > 0 && M.mv < L.mvlow) raise('mvlow'); else clear('mvlow');
   if (M.mv !== null && L.mvhigh <= ALIM.mvhigh.max && M.mv > L.mvhigh) raise('mvhigh'); else clear('mvhigh');
