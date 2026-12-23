@@ -27,55 +27,55 @@
     // targets.vc: a volume-controlled mode ((S)CMV or SIMV) is expected; targets.spont: a spontaneous
     // breathing trial on pressure support (SPONT) is expected.
     var SCENARIOS = [
-        { id: 'copd-niv', devices: ['t1', 'c6'], name: 'AECOPD: start NIV', group: 'Noninvasive ventilation',
+        { id: 'copd-niv', devices: ['t1', 'oxylog', 'c6'], name: 'AECOPD: start NIV', group: 'Noninvasive ventilation',
           description: '68-year-old with an exacerbation of COPD. Drowsy, using accessory muscles. On 28% oxygen after nebulisers: SpO2 85%, pH 7.24, PaCO2 9.6 kPa. Set up NIV and titrate it.',
           profile: 'copd', breathing: null, airway: 'none', age: 68, sex: 'Male',
           vitals: { hr: 112, bpSys: 148, bpDia: 86, rr: 30, spO2: 85, etco2: 8.2, gcs: 14, temp: 37.4 },
           targets: { spo2: [88, 92], ipapMin: 20, ipapMax: 30, niv: true },
           problems: ['leakL', 'det', 'cough'] },
-        { id: 'cpo-cpap', name: 'Cardiogenic pulmonary oedema: CPAP', group: 'Noninvasive ventilation',
+        { id: 'cpo-cpap', devices: ['t1', 'oxylog'], name: 'Cardiogenic pulmonary oedema: CPAP', group: 'Noninvasive ventilation',
           description: '74-year-old with acute pulmonary oedema. Sitting up, frothy sputum, crackles to the apices. SpO2 86% on 60% oxygen. Start CPAP (NIV mode with no pressure support) and titrate.',
           profile: 'cpo', breathing: null, airway: 'none', age: 74, sex: 'Female',
           vitals: { hr: 124, bpSys: 182, bpDia: 104, rr: 34, spO2: 86, etco2: 5.6, gcs: 15, temp: 36.9 },
           targets: { spo2: [94, 98], peepMin: 8, niv: true },
           problems: ['leakM', 'disc'] },
-        { id: 'ohs-niv', name: 'Obesity hypoventilation: NIV', group: 'Noninvasive ventilation',
+        { id: 'ohs-niv', devices: ['t1', 'oxylog'], name: 'Obesity hypoventilation: NIV', group: 'Noninvasive ventilation',
           description: '58-year-old with obesity hypoventilation, drowsy with a raised CO2 on 28% oxygen. Snores and obstructs when asleep. Set up NIV with enough EPAP to hold the upper airway open.',
           profile: 'ohs', breathing: null, airway: 'none', age: 58, sex: 'Male',
           vitals: { hr: 104, bpSys: 156, bpDia: 92, rr: 26, spO2: 84, etco2: 8.2, gcs: 13, temp: 37.0 },
           targets: { spo2: [88, 92], peepMin: 8, ipapMax: 30, niv: true },
           problems: ['leakM', 'apnoea'] },
-        { id: 'ards', devices: ['t1', 'c6'], name: 'ARDS: lung-protective ventilation', group: 'Invasive ventilation',
+        { id: 'ards', devices: ['t1', 'oxylog', 'c6'], name: 'ARDS: lung-protective ventilation', group: 'Invasive ventilation',
           description: '45-year-old with severe pneumonia, just intubated in the ED, sedated and paralysed, being bagged on 100% oxygen. Set lung-protective ventilation: low tidal volume, enough PEEP, a safe plateau pressure.',
           profile: 'ards', breathing: false, airway: 'tube', age: 45, sex: 'Male',
           vitals: { hr: 118, bpSys: 104, bpDia: 62, rr: 20, spO2: 86, etco2: 6.0, gcs: 3, temp: 38.6 },
-          targets: { spo2: [88, 95], vtMax: 8, vtIdeal: 6, pplatMax: 30, dpMax: 15, peepMin: 8 },
+          targets: { spo2: [88, 95], vtMax: 8, vtIdeal: 6, pplatMax: 30, dpMax: 15, peepMin: 10 },
           problems: ['disc', 'block'] },
-        { id: 'asthma', devices: ['t1', 'c6'], name: 'Severe asthma, intubated', group: 'Invasive ventilation',
+        { id: 'asthma', devices: ['t1', 'oxylog', 'c6'], name: 'Severe asthma, intubated', group: 'Invasive ventilation',
           description: '24-year-old with life-threatening asthma, intubated after failing to improve. Sedated and paralysed. Watch for air trapping: low rate, long expiratory time, and accept a raised CO2.',
           profile: 'asthma', breathing: false, airway: 'tube', age: 24, sex: 'Female',
           vitals: { hr: 128, bpSys: 112, bpDia: 64, rr: 14, spO2: 90, etco2: 7.0, gcs: 3, temp: 37.1 },
-          targets: { spo2: [93, 98], pplatMax: 30, autopeepMax: 5 },
+          targets: { spo2: [94, 98], vtMax: 8, pplatMax: 30, autopeepMax: 5 },
           problems: ['bronch', 'ptx'] },
-        { id: 'post-rsi', devices: ['t1', 'c6'], name: 'After RSI in the ED: set up the ventilator', group: 'Invasive ventilation',
+        { id: 'post-rsi', devices: ['t1', 'oxylog', 'c6'], name: 'After RSI in the ED: set up the ventilator', group: 'Invasive ventilation',
           description: '52-year-old intubated in the ED for a falling GCS after an overdose. Sedated and paralysed, tube position confirmed. The ventilator is switched off: check it, set it up from scratch and connect.',
           profile: 'normal', breathing: false, airway: 'tube', age: 52, sex: 'Male',
           vitals: { hr: 96, bpSys: 124, bpDia: 76, rr: 12, spO2: 97, etco2: 4.8, gcs: 3, temp: 36.8 },
           targets: { spo2: [94, 98], vtMin: 6, vtMax: 8, pplatMax: 30, etco2: [4.5, 6.0] },
           problems: [] },
-        { id: 'dopes', devices: ['t1', 'c6'], name: 'Troubleshooting (DOPES)', group: 'Troubleshooting',
+        { id: 'dopes', devices: ['t1', 'oxylog', 'c6'], name: 'Troubleshooting (DOPES)', group: 'Troubleshooting',
           description: 'Intubated, sedated and paralysed patient on the ventilator. The facilitator introduces problems one at a time: displaced or blocked tube, pneumothorax, equipment failure, stacked breaths. Find and fix each one.',
           profile: 'normal', breathing: false, airway: 'tube', age: 60, sex: 'Female',
           vitals: { hr: 90, bpSys: 128, bpDia: 74, rr: 14, spO2: 97, etco2: 4.9, gcs: 3, temp: 36.9 },
           targets: { spo2: [94, 98], vtMin: 6, vtMax: 8.5, pplatMax: 30 },
           problems: ['tubeout', 'block', 'ptx', 'disc', 'kink', 'o2fail'] },
-        { id: 'plug', devices: ['t1', 'c6'], name: 'Mucus plugging: bronchoscopy', group: 'Troubleshooting',
+        { id: 'plug', devices: ['t1', 'oxylog', 'c6'], name: 'Mucus plugging: bronchoscopy', group: 'Troubleshooting',
           description: '71-year-old intubated two days ago for pneumonia, sedated and paralysed. Over the last hour the SpO2 has fallen despite more oxygen, the airway pressures are high and the tidal volumes low. Reduced air entry on the right. Work through DOPES, then bronchoscopy to clear the plug.',
           profile: 'normal', breathing: false, airway: 'tube', age: 71, sex: 'Male',
           vitals: { hr: 104, bpSys: 132, bpDia: 78, rr: 18, spO2: 88, etco2: 5.6, gcs: 3, temp: 37.8 },
           targets: { spo2: [92, 96], vtMin: 6, vtMax: 8.5, pplatMax: 30 },
           problems: ['plug'], startProblems: ['plug'] },
-        { id: 'transfer', name: 'Interhospital transfer', group: 'Troubleshooting',
+        { id: 'transfer', devices: ['t1', 'oxylog'], name: 'Interhospital transfer', group: 'Troubleshooting',
           description: 'Ventilated patient for transfer to a tertiary centre. Prepare the ventilator for transport, then manage what happens in the ambulance: mains power, battery, the oxygen cylinder and a disconnection.',
           profile: 'normal', breathing: false, airway: 'tube', age: 38, sex: 'Male',
           vitals: { hr: 88, bpSys: 122, bpDia: 72, rr: 14, spO2: 98, etco2: 4.7, gcs: 3, temp: 36.7 },
@@ -101,108 +101,214 @@
         // ICU ventilator). rhythm / deterioration / stabilisers / recommended / lung are optional:
         // the starting rhythm, the controller's autonomous deterioration (off until the facilitator
         // switches it to Auto), the interventions that turn it round, extra interventions to list
-        // first, and the starting lung adjustments (live.vent.lung, e.g. CO2 production).
-        { id: 'an-arrest', devices: ['a350', 'flow', 'c6'], name: 'Cardiac arrest under anaesthesia (QRH 2-1)', group: 'Anaesthetic emergencies',
+        // first, and the starting lung adjustments (live.vent.lung, e.g. CO2 production). Since 22 Dec 2026 all
+        // ten start with the case under way on the anaesthetic machines (lung.run: 1), as the later eight do.
+        { id: 'an-arrest', devices: ['a350', 'flow', 'aisys', 'primus', 'prima', 'c6'], name: 'Cardiac arrest under anaesthesia (QRH 2-1)', group: 'Anaesthetic emergencies',
           description: '67-year-old having a laparotomy under general anaesthesia: intubated, paralysed, on the ventilator. Stable so far. The facilitator changes the rhythm (PEA after a sudden fall in ETCO2, or VF). Declare the arrest, start compressions, give 100% oxygen, turn the anaesthetic off, check the airway and capnography, and work through the causes.',
           profile: 'normal', breathing: false, airway: 'tube', age: 67, sex: 'Male',
           vitals: { hr: 78, bpSys: 112, bpDia: 64, rr: 12, spO2: 98, etco2: 4.6, gcs: 3, temp: 36.4 },
           targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5 },
+          lung: { run: 1 },
           recommended: ['CPR', 'Defib', 'AdrenalineIV', 'Amiodarone', 'Fluids', 'Atropine'],
           problems: ['tubeout', 'disc', 'ptx'] },
-        { id: 'an-hypoxia', devices: ['a350', 'flow', 'c6'], name: 'Desaturation after intubation (QRH 2-2)', group: 'Anaesthetic emergencies',
+        { id: 'an-hypoxia', devices: ['a350', 'flow', 'aisys', 'primus', 'prima', 'c6'], name: 'Desaturation after intubation (QRH 2-2)', group: 'Anaesthetic emergencies',
           description: '34-year-old for a laparoscopic appendicectomy, just intubated and connected to the ventilator. The SpO2 is drifting down and the airway pressures are higher than expected. Give 100% oxygen and work through the hypoxia drill: equipment, airway (tube position and length), breathing, circulation, depth. The tube has gone too far; other causes can follow.',
           profile: 'normal', breathing: false, airway: 'tube', age: 34, sex: 'Female',
           vitals: { hr: 96, bpSys: 118, bpDia: 70, rr: 12, spO2: 93, etco2: 4.9, gcs: 3, temp: 36.6 },
           targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5, pplatMax: 30 },
-          recommended: ['TubeWithdraw', 'Suction', 'Bronchoscopy'],
+          lung: { run: 1 },
+          recommended: ['Bagging', 'TubeWithdraw', 'Suction', 'Bronchoscopy'],
           problems: ['endo', 'tubeout', 'disc', 'o2fail', 'plug'], startProblems: ['endo'] },
-        { id: 'an-paw', devices: ['a350', 'flow', 'c6'], name: 'High airway pressure (QRH 2-3)', group: 'Anaesthetic emergencies',
+        { id: 'an-paw', devices: ['a350', 'flow', 'aisys', 'primus', 'prima', 'c6'], name: 'High airway pressure (QRH 2-3)', group: 'Anaesthetic emergencies',
           description: '58-year-old under general anaesthesia for a hip replacement, intubated and ventilated in volume control. Part way through, the airway pressure alarm goes off. Confirm the high pressure, isolate the patient from the circuit, and work along the tube to the lungs. The facilitator gives one cause at a time: kinked circuit, blocked tube, endobronchial tube, bronchospasm, light anaesthesia (coughing), pneumothorax.',
           profile: 'normal', breathing: false, airway: 'tube', age: 58, sex: 'Female',
           vitals: { hr: 84, bpSys: 124, bpDia: 72, rr: 12, spO2: 98, etco2: 4.8, gcs: 3, temp: 36.5 },
           targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5, pplatMax: 30, vc: true },
-          recommended: ['Suction', 'TubeWithdraw', 'Nebs', 'Propofol', 'Roc', 'Needle'],
+          lung: { run: 1 },
+          recommended: ['Bagging', 'Suction', 'TubeWithdraw', 'Nebs', 'Propofol', 'Roc', 'Needle'],
           problems: ['kink', 'block', 'endo', 'bronch', 'cough', 'ptx'] },
-        { id: 'an-bronch', devices: ['a350', 'flow', 'c6'], name: 'Bronchospasm after intubation (QRH 3-4)', group: 'Anaesthetic emergencies',
+        { id: 'an-bronch', devices: ['a350', 'flow', 'aisys', 'primus', 'prima', 'c6'], name: 'Bronchospasm after intubation (QRH 3-4)', group: 'Anaesthetic emergencies',
           description: '29-year-old with asthma, just intubated for an emergency laparoscopy. High inflation pressures, small tidal volumes, an upsloping capnograph and a rising CO2. Give 100% oxygen, stop stimulation, deepen anaesthesia, exclude tube problems, then treat (salbutamol first; magnesium, ketamine or adrenaline next). Lengthen expiration and watch for breath stacking. The facilitator removes the bronchospasm once it is treated.',
           profile: 'normal', breathing: false, airway: 'tube', age: 29, sex: 'Female',
           vitals: { hr: 112, bpSys: 128, bpDia: 76, rr: 12, spO2: 92, etco2: 6.2, gcs: 3, temp: 36.7 },
           targets: { spo2: [92, 100], pplatMax: 30, autopeepMax: 5 },
-          recommended: ['Nebs', 'MagSulph', 'Ketamine', 'AdrenalineIVSmall', 'Hydrocortisone'],
+          lung: { run: 1 },
+          recommended: ['Nebs', 'SalbutamolIV', 'MagSulph', 'Ketamine', 'AdrenalineIVSmall', 'Hydrocortisone'],
           problems: ['bronch', 'trap', 'endo'], startProblems: ['bronch'] },
-        { id: 'an-anaph', devices: ['a350', 'flow', 'c6'], name: 'Anaphylaxis at induction (QRH 3-1)', group: 'Anaesthetic emergencies',
-          description: '45-year-old given co-amoxiclav and rocuronium at induction, now intubated and ventilated. Within minutes: BP 68/38, HR 132, high airway pressures and falling SpO2. Call for help, stop the trigger, 100% oxygen, legs up, IV adrenaline 50 micrograms repeated, fast IV fluid; CPR if the systolic falls below 50. Set Patient condition to Auto for a patient who worsens until adrenaline is given. The facilitator removes the bronchospasm as it responds.',
+        { id: 'an-anaph', devices: ['a350', 'flow', 'aisys', 'primus', 'prima', 'c6'], name: 'Anaphylaxis at induction (QRH 3-1)', group: 'Anaesthetic emergencies',
+          description: '45-year-old given co-amoxiclav and rocuronium at induction, now intubated and ventilated. Within minutes: BP 68/38, HR 132, high airway pressures and falling SpO2. Call for help, stop the trigger, 100% oxygen, legs up, IV adrenaline 50 micrograms repeated, fast IV fluid (20 ml/kg, repeated); CPR if the systolic falls below 50. If adrenaline is not working: glucagon 1 mg in a beta-blocked patient, vasopressin 2 units. Take a clotted blood sample for tryptase once the patient is stable (again at 1-2 hours and after 24 hours). Under the obs, tap Manual (between Worse and Better) to switch it to Auto for a patient who worsens until adrenaline is given. The facilitator removes the bronchospasm as it responds.',
           profile: 'normal', breathing: false, airway: 'tube', age: 45, sex: 'Male',
-          vitals: { hr: 132, bpSys: 68, bpDia: 38, rr: 12, spO2: 91, etco2: 3.6, gcs: 3, temp: 36.6 },
+          // the obs before the reaction: the anaphylaxis event itself takes them to about 68/38 and 132 over 90 seconds
+          // (starting already shocked AND starting the event took the pressure to 23/13: 23 Dec 2026 review)
+          vitals: { hr: 92, bpSys: 113, bpDia: 63, rr: 12, spO2: 98, etco2: 4.6, gcs: 3, temp: 36.6 },
           targets: { spo2: [92, 100], pplatMax: 30 },
+          lung: { run: 1 },
           deterioration: { active: true, rate: 0.15, type: 'shock' }, stabilisers: ['AdrenalineIVSmall', 'Noradrenaline'],
-          recommended: ['AdrenalineIVSmall', 'Fluids', 'CPR', 'Nebs', 'Hydrocortisone', 'Chlorphenamine', 'Metaraminol', 'Glucagon'],
-          problems: ['bronch'], startProblems: ['bronch'] },
-        { id: 'an-hypo', devices: ['a350', 'flow', 'c6'], name: 'Hypotension and bradycardia after induction (QRH 2-4, 2-6)', group: 'Anaesthetic emergencies',
-          description: '78-year-old on a beta-blocker, intubated after a propofol induction for a laparotomy, now on the ventilator. BP 74/40 and HR 46. Check oxygen delivery, airway and breathing first, then treat: an anticholinergic for the slow heart rate, a vasopressor (ephedrine, metaraminol), a fluid bolus and the depth of anaesthesia. Set Patient condition to Auto to make it worse until treated.',
+          recommended: ['AdrenalineIVSmall', 'Fluids', 'CPR', 'Metaraminol', 'Phenylephrine', 'Noradrenaline', 'AdrenalineInfusion', 'Nebs'],
+          problems: ['anaph', 'bronch'], startProblems: ['anaph'] },
+        { id: 'an-hypo', devices: ['a350', 'flow', 'aisys', 'primus', 'prima', 'c6'], name: 'Hypotension and bradycardia after induction (QRH 2-4, 2-6)', group: 'Anaesthetic emergencies',
+          description: '78-year-old on a beta-blocker, intubated after a propofol induction for a laparotomy, now on the ventilator. BP 74/40 and HR 46. Check oxygen delivery, airway and breathing first, then treat: an anticholinergic for the slow heart rate, a vasopressor (ephedrine, metaraminol), a fluid bolus and the depth of anaesthesia. Under the obs, tap Manual (between Worse and Better) to switch it to Auto to make it worse until treated.',
           profile: 'normal', breathing: false, airway: 'tube', age: 78, sex: 'Female',
           vitals: { hr: 46, bpSys: 74, bpDia: 40, rr: 12, spO2: 97, etco2: 4.2, gcs: 3, temp: 36.2 },
           targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5 },
-          rhythm: 'Sinus Bradycardia', deterioration: { active: true, rate: 0.05, type: 'shock' }, stabilisers: ['Ephedrine', 'Metaraminol', 'Glycopyrronium', 'Atropine'],
-          recommended: ['Glycopyrronium', 'Atropine', 'Ephedrine', 'Metaraminol', 'Fluids'],
+          lung: { run: 1 },
+          rhythm: 'Sinus Bradycardia', deterioration: { active: true, rate: 0.05, type: 'shock' }, stabilisers: ['Ephedrine', 'Metaraminol', 'Phenylephrine', 'Glycopyrronium', 'Atropine'],
+          recommended: ['Glycopyrronium', 'Atropine', 'Ephedrine', 'Metaraminol', 'Phenylephrine', 'Fluids'],
           problems: [] },
-        { id: 'an-mh', devices: ['a350', 'flow', 'c6'], name: 'Malignant hyperthermia crisis (QRH 3-8)', group: 'Anaesthetic emergencies',
-          description: '22-year-old having a knee arthroscopy under sevoflurane, intubated and ventilated. ETCO2 rising despite more ventilation, tachycardia, then a rising temperature. Call for help and the MH kit, turn off the vapour, maximum oxygen flow, hyperventilate (2-3 times the minute volume), give dantrolene and start active cooling. CO2 production starts at twice normal; dantrolene brings it back. The facilitator raises the temperature by hand.',
+        { id: 'an-mh', devices: ['a350', 'flow', 'aisys', 'primus', 'prima', 'c6'], name: 'Malignant hyperthermia crisis (QRH 3-8)', group: 'Anaesthetic emergencies',
+          description: '22-year-old having a knee arthroscopy under sevoflurane, intubated and ventilated. ETCO2 rising despite more ventilation, tachycardia, then a rising temperature. Call for help and the MH kit, turn off the vapour and keep the patient asleep with intravenous anaesthesia and a non-depolarising relaxant, maximum oxygen flow, hyperventilate (2-3 times the minute volume), give dantrolene (2-3 mg/kg, then 1 mg/kg every 5 minutes until the ETCO2 is below 6 kPa and the temperature below 38.5) and start active cooling. Take the vaporiser off the machine, put activated charcoal filters on both limbs of the circuit, and send a blood gas, potassium and creatine kinase. CO2 production starts at twice normal; dantrolene brings it back. The facilitator raises the temperature by hand.',
           profile: 'normal', breathing: false, airway: 'tube', age: 22, sex: 'Male',
-          vitals: { hr: 128, bpSys: 136, bpDia: 78, rr: 12, spO2: 96, etco2: 7.4, gcs: 3, temp: 38.4 },
-          targets: { spo2: [94, 100], etco2: [4.5, 6.0] },
-          lung: { m: 200 }, stabilisers: ['Dantrolene'],
+          vitals: { hr: 128, bpSys: 136, bpDia: 78, rr: 12, spO2: 96, etco2: 7.4, gcs: 3, temp: 37.6 },
+          targets: { spo2: [94, 100], etco2: [0, 6.0] },   // QRH 3-8: hyperventilate until ETCO2 is below 6 kPa (no lower limit)
+          lung: { m: 200, run: 1 }, stabilisers: ['Dantrolene'],
           recommended: ['Dantrolene', 'Cooling', 'CheckVBG', 'SodiumBicarb', 'InsulinDextrose', 'CalciumChloride'],
           problems: [] },
-        { id: 'an-equip', devices: ['a350', 'flow', 'c6'], name: 'Oxygen and power failure in theatre (QRH 4-1, 4-2)', group: 'Anaesthetic emergencies',
+        { id: 'an-equip', devices: ['a350', 'flow', 'aisys', 'primus', 'prima', 'c6'], name: 'Oxygen and power failure in theatre (QRH 4-1, 4-2)', group: 'Anaesthetic emergencies',
           description: '50-year-old under general anaesthesia, intubated and ventilated. The facilitator fails the oxygen supply, the mains power, or disconnects the circuit. Recognise it from the alarms, check the patient, switch to a cylinder or hand ventilation with a self-inflating bag, and keep the patient anaesthetised (intravenous anaesthesia if the vapour stops).',
           profile: 'normal', breathing: false, airway: 'tube', age: 50, sex: 'Male',
           vitals: { hr: 76, bpSys: 122, bpDia: 70, rr: 12, spO2: 99, etco2: 4.7, gcs: 3, temp: 36.6 },
           targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5 },
+          lung: { run: 1 },
           recommended: ['Bagging', 'Propofol'],
           problems: ['o2fail', 'mains', 'battlow', 'disc'] },
-        { id: 'an-oeso', devices: ['a350', 'flow', 'c6'], name: 'No capnography trace after intubation (oesophageal tube)', group: 'Anaesthetic emergencies',
+        { id: 'an-oeso', devices: ['a350', 'flow', 'aisys', 'primus', 'prima', 'c6'], name: 'No capnography trace after intubation (oesophageal tube)', group: 'Anaesthetic emergencies',
           description: '41-year-old having a rapid sequence induction for an emergency laparotomy. The tube is in and connected, but there is no CO2 trace and the SpO2 starts to fall. No trace, wrong place: assume the tube is in the oesophagus. Call for help, give 100% oxygen, take the tube out and oxygenate by face mask (Man/Spon with the bag) before trying again. The facilitator removes the problem when the tube is re-sited.',
           profile: 'normal', breathing: false, airway: 'tube', age: 41, sex: 'Male',
-          vitals: { hr: 104, bpSys: 132, bpDia: 78, rr: 12, spO2: 96, etco2: 4.8, gcs: 3, temp: 36.6 },
+          vitals: { hr: 104, bpSys: 132, bpDia: 78, rr: 12, spO2: 96, etco2: 0, gcs: 3, temp: 36.6 },
           targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5 },
+          lung: { run: 1 },
           recommended: ['Bagging', 'RSI', 'Suction'],
           problems: ['tubeout', 'disc', 'o2fail'], startProblems: ['tubeout'] },
-        { id: 'an-disc', devices: ['a350', 'flow', 'c6'], name: 'Leak or disconnection during the case', group: 'Anaesthetic emergencies',
+        { id: 'an-disc', devices: ['a350', 'flow', 'aisys', 'primus', 'prima', 'c6'], name: 'Leak or disconnection during the case', group: 'Anaesthetic emergencies',
           description: '62-year-old under general anaesthesia for a bowel resection, intubated, ventilated and stable. The facilitator disconnects the circuit, cracks it, or adds a large leak. Recognise it (low minute volume, airway pressure not achieved, an emptying bag, a lost CO2 trace), hand-ventilate if needed, and work along the circuit from the machine to the patient to find it.',
           profile: 'normal', breathing: false, airway: 'tube', age: 62, sex: 'Male',
           vitals: { hr: 72, bpSys: 126, bpDia: 74, rr: 12, spO2: 99, etco2: 4.7, gcs: 3, temp: 36.4 },
           targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5 },
+          lung: { run: 1 },
           recommended: ['Bagging'],
           problems: ['disc', 'circ', 'leakL', 'kink'] },
+        // ---- eight more (21 Dec 2026), on the anaesthetic machines only. Each was read against the handbook's
+        // guideline (June 2023 edition) before it was written; the number is in the name. The last one, the
+        // patient who does not wake, has no guideline in the handbook and says so. lung.run starts the machine
+        // with the case under way: 1 = intubated, ventilated, sevoflurane running; 2 = no tube in, manual
+        // ventilation by face mask with 100% oxygen (scripts/a350/hardware.js).
+        { id: 'an-laryngo', devices: ['a350', 'flow', 'aisys', 'primus', 'prima'], name: 'Laryngospasm after extubation (QRH 3-6)', group: 'Anaesthetic emergencies',
+          description: '26-year-old just extubated at the end of a septoplasty, a little light, with blood in the mouth. Crowing, then silent; the chest tugs in, the bag does not move and the SpO2 is falling. Call for help, jaw thrust, stop all stimulation and clear the airway under direct vision. Give CPAP with 100% oxygen by face mask without forcing gas into the stomach. If it does not break: deepen with propofol, then a neuromuscular blocker (suxamethonium, or rocuronium), and think about re-intubating. Decompress the stomach afterwards and watch for negative-pressure pulmonary oedema. Propofol or a relaxant ends the spasm.',
+          profile: 'normal', breathing: true, airway: 'none', age: 26, sex: 'Male',
+          vitals: { hr: 112, bpSys: 138, bpDia: 84, rr: 22, spO2: 91, etco2: 5.6, gcs: 6, temp: 36.5 },
+          targets: { spo2: [94, 100] },
+          lung: { run: 2 },
+          recommended: ['Manoeuvres', 'Suction', 'CPAP', 'OPA', 'NPA', 'Propofol', 'Sux', 'Roc', 'Bagging', 'RSI', 'NGTube'],
+          problems: ['laryngo', 'apnoea'], startProblems: ['laryngo'] },
+        { id: 'an-last', devices: ['a350', 'flow', 'aisys', 'primus', 'prima'], name: 'Local anaesthetic toxicity (QRH 3-10)', group: 'Anaesthetic emergencies',
+          description: '64-year-old, 60 kg, under general anaesthesia for a laparotomy, intubated and ventilated. The surgeon has just placed bilateral rectus sheath blocks with a large volume of bupivacaine. Minutes later: HR 44 and BP 72/40 (say that the complexes are broadening). Stop any more local anaesthetic, call for help, the arrest trolley and the lipid rescue pack. 100% oxygen, avoid a high CO2 (mild hyperventilation). Give 20% lipid emulsion: 1.5 ml/kg over 2-3 minutes, then 15 ml/kg/h; repeat the bolus at 5 and 10 minutes and double the rate if the circulation is not restored (maximum 12 ml/kg). Treat hypotension and arrhythmia conventionally. In arrest: CPR, lipid, adrenaline in small doses (1 microgram/kg or less), no vasopressin; recovery can take over an hour. Under the obs, tap Manual (between Worse and Better) to switch it to Auto for a patient who worsens until lipid is given.',
+          profile: 'normal', breathing: false, airway: 'tube', age: 64, sex: 'Female',
+          vitals: { hr: 44, bpSys: 72, bpDia: 40, rr: 12, spO2: 96, etco2: 3.9, gcs: 3, temp: 36.3 },
+          targets: { spo2: [94, 100], etco2: [0, 5.0] },   // QRH 3-10: avoid hypercarbia, consider mild hyperventilation (no lower limit)
+          lung: { run: 1 },
+          rhythm: 'Sinus Bradycardia', deterioration: { active: true, rate: 0.1, type: 'shock' }, stabilisers: ['Lipid'],
+          recommended: ['Lipid', 'CPR', 'AdrenalineIVSmall', 'Atropine', 'Glycopyrronium', 'Metaraminol', 'Phenylephrine', 'Ephedrine', 'Fluids', 'Midazolam', 'Lorazepam', 'Defib'],
+          problems: [] },
+        { id: 'an-bleed', devices: ['a350', 'flow', 'aisys', 'primus', 'prima'], name: 'Massive blood loss (QRH 3-2)', group: 'Anaesthetic emergencies',
+          description: '71-year-old having an open bowel resection, intubated and ventilated. The surgeon reports sudden heavy bleeding from the pelvis: suction filling fast, HR 126, BP 76/42, ETCO2 falling. Call for help and note the time. Raise the oxygen and cautiously reduce the anaesthetic. Check the cannulae, ask the surgeon to control the bleeding, and have one person call the blood bank to activate the major haemorrhage protocol. Warm the patient and the fluids and use a rapid infuser. Monitor with point-of-care tests, replace calcium and consider tranexamic acid (adult 1 g, then 1 g over 8 hours). Goals: Hb above 80 g/l, platelets above 75, fibrinogen above 1.0 g/l. Under the obs, tap Manual (between Worse and Better) to switch it to Auto for a patient who worsens until blood is given.',
+          profile: 'normal', breathing: false, airway: 'tube', age: 71, sex: 'Male',
+          vitals: { hr: 126, bpSys: 76, bpDia: 42, rr: 12, spO2: 96, etco2: 3.5, gcs: 3, temp: 35.6 },
+          targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5 },
+          lung: { run: 1 },
+          deterioration: { active: true, rate: 0.12, type: 'shock' }, stabilisers: ['Blood'],
+          recommended: ['Blood', 'TXA', 'CalciumChloride', 'Calcium', 'Warming', 'Fluids', 'Metaraminol', 'Phenylephrine', 'ArtLine', 'CheckVBG', 'CPR'],
+          problems: [] },
+        { id: 'an-cico', devices: ['a350', 'flow', 'aisys', 'primus', 'prima'], name: "Can't intubate, can't oxygenate (QRH 3-3)", group: 'Anaesthetic emergencies',
+          description: '52-year-old with a BMI of 41, induced for an emergency laparotomy. Three attempts at intubation have failed, a supraglottic airway would not seat, and face-mask ventilation with two people and an oral airway now moves nothing. SpO2 84% and falling, no CO2 trace. Check that the best airway management is in place with 100% oxygen and keep the patient anaesthetised; one final attempt at rescue oxygenation if not already made. Declare CICO out loud, call for help, the airway rescue trolley and the arrest trolley, and give a neuromuscular blocker now. Neck fully extended, laryngeal handshake, then scalpel cricothyroidotomy: stab, twist, bougie, tube (cuffed 6 mm). A vertical incision and blunt dissection if the membrane cannot be felt. Only front-of-neck access (FONA) ends the obstruction.',
+          profile: 'normal', breathing: false, airway: 'none', age: 52, sex: 'Male',
+          vitals: { hr: 118, bpSys: 152, bpDia: 92, rr: 0, spO2: 84, etco2: 0, gcs: 3, temp: 36.6 },
+          targets: { spo2: [90, 100] },
+          lung: { run: 2 },
+          recommended: ['Bagging', 'Manoeuvres', 'OPA', 'NPA', 'i-gel', 'Roc', 'Sux', 'Propofol', 'CICO', 'FONA', 'TubeConfirm', 'CPR', 'AdrenalineIV'],
+          problems: ['cico'], startProblems: ['cico'] },
+        { id: 'an-embol', devices: ['a350', 'flow', 'aisys', 'primus', 'prima'], name: 'Gas embolism at laparoscopy (QRH 3-5)', group: 'Anaesthetic emergencies',
+          description: '38-year-old for a laparoscopic cholecystectomy, intubated and ventilated. As the abdomen is insufflated the ETCO2 falls suddenly, the SpO2 drops, BP 78/44 and HR 124. Call for help, note the time and send for the arrest trolley. Stop the trigger: ask the surgeon to stop and release the gas. 100% oxygen (and no nitrous oxide), ventilate adequately. Start CPR at once if indicated: it can break up a large embolus. Give IV crystalloid fast (500-1000 ml); inotropes may be needed. For gas: flood the wound, lower the surgical field below the heart, left lateral position if possible, aspirate a central line if one is in. Think of the other causes: pneumothorax, anaphylaxis, bleeding, bronchospasm. The facilitator ends the embolus when it has been managed.',
+          profile: 'normal', breathing: false, airway: 'tube', age: 38, sex: 'Female',
+          vitals: { hr: 84, bpSys: 116, bpDia: 68, rr: 12, spO2: 98, etco2: 4.8, gcs: 3, temp: 36.5 },
+          targets: { spo2: [88, 100], vtMin: 6, vtMax: 8.5 },
+          lung: { run: 1 },
+          recommended: ['Fluids', 'CPR', 'Metaraminol', 'Phenylephrine', 'Ephedrine', 'AdrenalineIVSmall', 'Noradrenaline', 'AdrenalineIV', 'CVC', 'ArtLine', 'CheckVBG'],
+          problems: ['embol', 'ptx', 'anaph'], startProblems: ['embol'] },
+        { id: 'an-highblock', devices: ['a350', 'flow', 'aisys', 'primus', 'prima'], name: 'High spinal block (QRH 3-11)', group: 'Anaesthetic emergencies',
+          description: '68-year-old awake under a spinal anaesthetic for a knee replacement, given ten minutes ago. Now nauseated, with tingling and weak hands, a quiet voice and shallow breathing: HR 42, BP 66/38. Reassure the patient, who may be fully aware, and call for help. 100% oxygen by the face mask; chin lift or jaw thrust may be enough, otherwise a supraglottic airway or intubation with a reduced dose of induction drug. Fast IV fluid and raise the legs (no head-down tilt). Atropine 0.6-1.2 mg or glycopyrronium 0.2-0.4 mg for the bradycardia; metaraminol 1-2 mg, phenylephrine 50-100 micrograms or ephedrine 6-12 mg, repeated, for the pressure. The facilitator can stop the breathing as the block rises. Under the obs, tap Manual (between Worse and Better) to switch it to Auto to make it worse until a vasopressor or an anticholinergic is given.',
+          profile: 'normal', breathing: true, airway: 'none', age: 68, sex: 'Female',
+          vitals: { hr: 42, bpSys: 66, bpDia: 38, rr: 10, spO2: 93, etco2: 5.8, gcs: 14, temp: 36.2 },
+          targets: { spo2: [94, 100] },
+          lung: { run: 2 },
+          rhythm: 'Sinus Bradycardia', deterioration: { active: true, rate: 0.08, type: 'shock' }, stabilisers: ['Metaraminol', 'Phenylephrine', 'Ephedrine', 'Atropine', 'Glycopyrronium'],
+          recommended: ['Atropine', 'Glycopyrronium', 'Ephedrine', 'Metaraminol', 'Phenylephrine', 'Fluids', 'Manoeuvres', 'Bagging', 'i-gel', 'Propofol', 'RSI', 'CPR'],
+          problems: ['apnoea'] },
+        { id: 'an-aware', devices: ['a350', 'flow', 'aisys', 'primus', 'prima'], name: 'Light anaesthesia: hypertension and tachycardia (QRH 2-5, 2-7)', group: 'Anaesthetic emergencies',
+          description: '45-year-old having a laparoscopic hysterectomy, intubated, paralysed and ventilated with sevoflurane. Over a minute the heart rate and blood pressure climb; there are tears and sweating. The vaporiser has run empty. Recheck the pressure, increase the anaesthetic and ask the surgeon to stop. Then work through oxygen delivery, airway, breathing and circulation before settling on depth: look at the end-tidal agent and xMAC, the vaporiser setting and its filling level. Deepen with an intravenous drug while the vaporiser is refilled (propofol 1 mg/kg; alfentanil 10 micrograms/kg can be diagnostic). Propofol, midazolam or ketamine ends the awareness event; the facilitator refills the vaporiser by pressing Vaporiser empty again. Talk about what to tell the patient afterwards.',
+          profile: 'normal', breathing: false, airway: 'tube', age: 45, sex: 'Female',
+          vitals: { hr: 74, bpSys: 118, bpDia: 70, rr: 12, spO2: 99, etco2: 4.8, gcs: 3, temp: 36.5 },
+          targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5 },
+          lung: { run: 1 },
+          recommended: ['Propofol', 'Alfentanil', 'Fentanyl', 'Midazolam', 'Ketamine', 'Labetalol'],
+          problems: ['aware', 'vapempty', 'nmb', 'cough'], startProblems: ['aware', 'vapempty'] },
+        { id: 'an-wake', devices: ['a350', 'flow', 'aisys', 'primus', 'prima'], name: 'Not waking or breathing at the end of the case', group: 'Anaesthetic emergencies',
+          description: '74-year-old, 58 kg, at the end of a two-hour laparotomy, intubated and ventilated with sevoflurane. No handbook guideline covers this one; it is the simulator\'s own teaching scenario. Turn the vapour off and wash it out with a high fresh-gas flow and oxygen. The end-tidal agent falls, but the patient neither breathes nor wakes. Keep ventilating and work through the causes in order: residual neuromuscular blockade (nerve stimulator; reverse it), opioid (pinpoint pupils; naloxone in small doses), a low or high CO2, hypothermia (35.2 degrees here: warm), blood glucose, remaining agent or other sedatives, and then a neurological cause. The facilitator switches the breathing on (Ventilator section) once the cause the team is working on has been treated.',
+          profile: 'normal', breathing: false, airway: 'tube', age: 74, sex: 'Female',
+          vitals: { hr: 62, bpSys: 104, bpDia: 58, rr: 12, spO2: 98, etco2: 4.4, gcs: 3, temp: 35.2 },
+          targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5 },
+          lung: { run: 1 },
+          recommended: ['Sugammadex', 'Neostigmine', 'Naloxone', 'Warming', 'CheckGlucose', 'CheckVBG', 'Flumazenil', 'Suction', 'Antiemetic'],
+          problems: ['apnoea', 'cough', 'nmb'] },
+        // 22 Dec 2026 (Jake): something in the tube. Follows QRH 2-3 (increased airway pressure) and 2-2 (hypoxia).
+        { id: 'an-fb', devices: ['a350', 'flow', 'aisys', 'primus', 'prima'], name: 'Foreign body or plug blocking the tube (QRH 2-3, 2-2)', group: 'Anaesthetic emergencies',
+          description: '34-year-old, 70 kg, under general anaesthesia for a tonsillectomy, intubated and ventilated. A throat pack and a mouth gag are in. Part way through, the airway pressure climbs, the tidal volume falls, the capnogram slopes upwards like a shark fin and the SpO2 starts to drift down. Tell the surgeon and pause. 100% oxygen and a high fresh-gas flow. Confirm the high pressure by hand (fewer than three breaths; you can only feel up to the APL setting). Work from the machine to the patient: look along the whole circuit, check the capnogram, then pass a suction catheter down the tube. It will not pass: the tube is blocked (a blood clot, a plug of secretions, a fragment of tissue or swab, or the gag kinking the tube). Take the patient off the circuit and ventilate with a self-inflating bag straight on the tube connector to rule out the machine. Suction or bronchoscopy clears it; if not, change the tube. The handbook lists a foreign body among the causes of a high airway pressure. In a tonsillectomy, first ask the surgeon to release the gag and check the throat pack: a gag pressing on the tube is the commonest cause and no suction catheter cures it. Suction or bronchoscopy ends the blockage here; if nothing will pass, take the tube out and re-intubate.',
+          profile: 'normal', breathing: false, airway: 'tube', age: 34, sex: 'Male',
+          vitals: { hr: 96, bpSys: 128, bpDia: 78, rr: 12, spO2: 95, etco2: 5.6, gcs: 3, temp: 36.6 },
+          targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5, pplatMax: 30 },
+          lung: { run: 1 },
+          recommended: ['Suction', 'Bronchoscopy', 'Bagging', 'Bougie', 'RSI', 'Propofol', 'Roc', 'Nebs'],
+          problems: ['block', 'kink', 'bronch', 'endo', 'cough'], startProblems: ['block'] },
+        // ---- the Anaesthetic Quick Sim: no story. The patient is already anaesthetised, intubated and on the
+        // ventilator with sevoflurane running (lung.run: the machine starts the case itself), and stable. The
+        // facilitator sets the patient before starting (buildScenario opts.patient) and then changes what they
+        // like or presses a one-press event. quick: true keeps it out of the scenario list.
+        { id: 'an-quick', quick: true, devices: ['flow', 'a350', 'aisys', 'primus', 'prima'], name: 'Anaesthetic Quick Sim', group: 'Anaesthetic Quick Sim',
+          description: 'Already anaesthetised: intubated, paralysed and ventilated, with sevoflurane running. Stable. No story: change the patient as you go, or press an event (disconnection, malignant hyperthermia, awareness, the relaxant wearing off and others) and let the team manage it.',
+          profile: 'normal', breathing: false, airway: 'tube', age: 40, sex: 'Male',
+          vitals: { hr: 68, bpSys: 108, bpDia: 62, rr: 12, spO2: 99, etco2: 4.8, gcs: 3, temp: 36.4 },
+          targets: { spo2: [94, 100] },
+          lung: { run: 1 },
+          recommended: ['Bagging', 'Propofol', 'Roc', 'Sux', 'Fentanyl', 'Midazolam', 'Ketamine', 'Sugammadex', 'Neostigmine', 'Ephedrine', 'Metaraminol', 'Phenylephrine', 'Glycopyrronium', 'Atropine', 'AdrenalineIVSmall', 'Fluids',
+              'Dantrolene', 'Cooling', 'Nebs', 'MagSulph', 'Hydrocortisone', 'TubeWithdraw', 'Suction', 'CPR', 'Defib', 'AdrenalineIV', 'Amiodarone', 'Needle', 'CheckVBG'],
+          problems: ['aware', 'nmb', 'laryngo', 'bronch', 'anaph', 'mh', 'embol', 'brady', 'disc', 'tubeout', 'endo', 'block', 'kink', 'circ', 'soda', 'vapempty', 'o2fail', 'mains'] },
         // ---- the anaesthetic machine itself, for novices: the check, induction, maintenance, emergence ----
-        { id: 'an-check', devices: ['a350', 'flow'], name: 'Machine check, pre-oxygenation and induction', group: 'Anaesthetic machine skills',
+        { id: 'an-check', devices: ['a350', 'flow', 'aisys', 'primus', 'prima'], name: 'Machine check, pre-oxygenation and induction', group: 'Anaesthetic machine skills',
           description: '55-year-old for an elective hernia repair, awake on the trolley and breathing on their own. The machine is switched off. Switch it on and run the system test and leak test (the facilitator may crack the circuit so the leak test fails). Pre-oxygenate by face mask in Man/Spon with the APL valve open and a high oxygen flow, aiming for an end-tidal O2 above 90%. After the induction drugs the facilitator stops the breathing: hand-ventilate with the bag, then intubate and start volume control.',
           profile: 'normal', breathing: null, airway: 'none', age: 55, sex: 'Male',
           vitals: { hr: 78, bpSys: 138, bpDia: 82, rr: 14, spO2: 97, etco2: 5.0, gcs: 15, temp: 36.7 },
           targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5 },
           recommended: ['Propofol', 'Fentanyl', 'Roc', 'Bagging', 'RSI'],
           problems: ['circ', 'leakM', 'apnoea'] },
-        { id: 'an-lowflow', devices: ['a350', 'flow'], name: 'Maintenance with sevoflurane at low flow', group: 'Anaesthetic machine skills',
+        { id: 'an-lowflow', devices: ['a350', 'flow', 'aisys', 'primus', 'prima'], name: 'Maintenance with sevoflurane at low flow', group: 'Anaesthetic machine skills',
           description: '38-year-old just intubated and ventilated in volume control, no vapour on yet. Start sevoflurane and bring the end-tidal to about 1 xMAC, then turn the fresh-gas flow down to 1 L/min and watch how slowly the inspired and end-tidal values now change. Try N2O as the carrier gas and watch the inspired oxygen at a low flow. The gas model is a teaching approximation, not a pharmacokinetic model.',
           profile: 'normal', breathing: false, airway: 'tube', age: 38, sex: 'Female',
           vitals: { hr: 82, bpSys: 118, bpDia: 70, rr: 12, spO2: 99, etco2: 4.8, gcs: 3, temp: 36.6 },
           targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5 },
           recommended: ['Propofol', 'Fentanyl'],
           problems: ['o2fail', 'circ'] },
-        { id: 'an-emergence', devices: ['a350', 'flow'], name: 'Emergence: from volume control to spontaneous breathing', group: 'Anaesthetic machine skills',
+        { id: 'an-emergence', devices: ['a350', 'flow', 'aisys', 'primus', 'prima'], name: 'Emergence: from volume control to spontaneous breathing', group: 'Anaesthetic machine skills',
           description: '47-year-old at the end of a laparoscopic cholecystectomy, intubated and ventilated in volume control. The neuromuscular blockade has been reversed and the patient is starting to breathe against the ventilator. Change to a mode that supports their breathing (PC-SIMV with pressure support, then CPAP/PSV), turn the vapour off, raise the fresh-gas flow and oxygen, and judge when they are ready to wake up. The facilitator can stop the breathing again or make them cough.',
           profile: 'normal', breathing: true, airway: 'tube', age: 47, sex: 'Female',
           vitals: { hr: 88, bpSys: 134, bpDia: 80, rr: 14, spO2: 99, etco2: 5.4, gcs: 3, temp: 36.4 },
           targets: { spo2: [94, 100], spont: true },
-          recommended: ['Sugammadex', 'Antiemetic', 'Suction'],
+          recommended: ['Antiemetic', 'Suction'],
           problems: ['cough', 'apnoea', 'leakM'] }
     ];
     function byId(id) { for (var i = 0; i < SCENARIOS.length; i++) if (SCENARIOS[i].id === id) return SCENARIOS[i]; return null; }
     // The machines a scenario can be written for, and the scenarios written for one of them.
-    var DEVICES = ['t1', 'c6', 'a350', 'flow'];
+    var DEVICES = ['t1', 'oxylog', 'c6', 'a350', 'flow', 'aisys', 'primus', 'prima'];
     var deviceOf = function (d) { return DEVICES.indexOf(d) !== -1 ? d : 't1'; };
-    function forDevice(device) { var d = deviceOf(device); return SCENARIOS.filter(function (s) { return (s.devices || ['t1']).indexOf(d) !== -1; }); }
+    function forDevice(device) { var d = deviceOf(device); return SCENARIOS.filter(function (s) { return !s.quick && (s.devices || ['t1']).indexOf(d) !== -1; }); }
 
     function buildScenario(opts) {
         opts = opts || {};
@@ -212,8 +318,27 @@
         if ((sc.devices || ['t1']).indexOf(device) === -1) throw new Error('That scenario is not written for this ventilator.');
         var RG = window.RHYTHMS;
         var rhythm = sc.rhythm && RG && RG.isKnown(sc.rhythm) ? sc.rhythm : sc.vitals.hr > 100 && RG && RG.isKnown('Sinus Tachycardia') ? 'Sinus Tachycardia' : 'Sinus Rhythm';
-        var base = window.buildQuickSimScenario({ age: sc.age, sex: sc.sex, name: opts.name || 'Ventilator Sim Patient', rhythm: rhythm });
+        // The Anaesthetic Quick Sim's patient is the facilitator's own (opts.patient): age, sex, weight and the
+        // starting numbers, each kept within a plausible range; anything left blank is the scenario's.
+        var pt = sc.quick && opts.patient ? opts.patient : {};
+        var numIn = function (v, lo, hi) { var n = (v === '' || v === null || v === undefined) ? NaN : Number(v); return isFinite(n) && n >= lo && n <= hi ? n : null; };
+        // adults only: the lungs and the machines' start settings do not yet scale to a child
+        var ptAge = numIn(pt.age, 16, 110), ptWt = numIn(pt.weight, 40, 250);
+        var base = window.buildQuickSimScenario({ age: ptAge !== null ? ptAge : sc.age, sex: pt.sex === 'Female' || pt.sex === 'Male' ? pt.sex : sc.sex,
+            weight: ptWt, name: opts.name || (sc.quick ? 'Anaesthetic Sim Patient' : 'Ventilator Sim Patient'), rhythm: rhythm });
         var vitals = Object.assign({}, base.vitals, sc.vitals);
+        if (sc.quick) {
+            [['hr', 30, 200], ['bpSys', 50, 220], ['bpDia', 20, 140], ['spO2', 70, 100], ['temp', 32, 41], ['etco2', 2, 10]].forEach(function (f) {
+                var n = numIn(pt[f[0]], f[1], f[2]); if (n !== null) vitals[f[0]] = n;
+            });
+            if (vitals.bpDia >= vitals.bpSys) vitals.bpDia = Math.max(20, vitals.bpSys - 30);
+        }
+        var startLung = Object.assign({}, sc.lung || {});
+        if (sc.quick && ptWt !== null) startLung.wt = ptWt;
+        // A case that starts under way (lung.run) does so on the anaesthetic machines only. The facilitator can ask
+        // for the machine switched off instead (opts.cold), so the candidate checks and starts it: only where the
+        // patient is intubated (run = 1); a patient on the face mask (run = 2) always starts under way.
+        if (startLung.run && ((device !== 'a350' && device !== 'flow' && device !== 'aisys' && device !== 'primus' && device !== 'prima') || (opts.cold && startLung.run === 1))) delete startLung.run;
         var mode = opts.mode === 'assessment' ? 'assessment' : 'education';
         var intubated = sc.airway === 'tube';
         // The controller's intervention list starts with what this scenario is likely to need.
@@ -232,7 +357,7 @@
             // The full controller (interventions, drugs, investigations), as Defib Sim has: needle
             // decompression, bronchoscopy, sedation and nebulisers are part of these scenarios.
             quickSim: false,
-            title: (sc.group === 'Anaesthetic emergencies' ? 'Anaesthetic emergency: ' : device === 'a350' || device === 'flow' ? 'Anaesthetic machine: ' : device === 'c6' ? 'ICU ventilator: ' : 'Ventilator Sim: ') + sc.name,
+            title: sc.quick ? 'Anaesthetic Quick Sim' : (sc.group === 'Anaesthetic emergencies' ? 'Anaesthetic emergency: ' : device === 'a350' || device === 'flow' || device === 'aisys' || device === 'primus' || device === 'prima' ? 'Anaesthetic machine: ' : device === 'c6' ? 'ICU ventilator: ' : 'Ventilator Sim: ') + sc.name,
             category: 'Ventilator Sim',
             acuity: 'Resus',
             presentingComplaint: sc.description,
@@ -254,7 +379,7 @@
                 scenario: sc.id, name: sc.name, group: sc.group, description: sc.description, mode: mode, device: device,
                 profile: sc.profile, breathing: sc.breathing, airway: sc.airway,
                 targets: sc.targets, problems: sc.problems.slice(), startProblems: (sc.startProblems || []).slice(),
-                lung: Object.assign({}, sc.lung || {})
+                lung: startLung, quick: !!sc.quick
             }
         });
     }
@@ -295,44 +420,53 @@
         // The anaesthetic machine logs "Therapy started" and has a system test instead of a flow sensor calibration.
         // Prefer the scenario's own device; the transport ventilator/C6 also log "Therapy started (HiFlowO2)", so a
         // log-only guess must ignore high-flow oxygen.
-        var a350 = vs && vs.device ? (vs.device === 'a350' || vs.device === 'flow')
+        var a350 = vs && vs.device ? (vs.device === 'a350' || vs.device === 'flow' || vs.device === 'aisys' || vs.device === 'primus' || vs.device === 'prima')
             : starts.some(function (l) { return /^Ventilator: Therapy started \((?!HiFlowO2\))/.test(l.msg); });
         if (a350) { flow = find(/^Ventilator: System (test|checkout) passed/); leak = find(/^Ventilator: Leak(age)? test passed/); }
-        var checkNames = a350 ? 'system test and leak test' : 'leak test and flow sensor calibration';
+        // The second transport ventilator has one device check in place of the two tests.
+        var oxy = !!(vs && vs.device === 'oxylog');
+        if (oxy) { flow = find(/^Ventilator: Device check passed/); leak = flow; }
+        var checkNames = a350 ? 'system test and leak test' : oxy ? 'device check' : 'leak test and flow sensor calibration';
         var limits = find(/^Ventilator: (Alarm limit changed|Alarm limits set with Auto)/);
         var settings = find(/^Ventilator: Setting changed/);
         var hiAlarms = find(/^Ventilator alarm \(high priority\)/);
         var remote = find(/^Ventilator \(facilitator\):/);
 
-        if (starts.length) {
+        // A case that started already under way (lung.run): the machine was handed over checked and ventilating,
+        // so the candidate is not marked on the pre-use check, and the whole session counts.
+        var pre = !!(vs && vs.lung && vs.lung.run);
+        if (pre) {
+            var how0 = starts.length ? /started \((.+?)\) \(/.exec(starts[0].msg + ' (') : null;
+            stats.push('Case already running at the start' + (starts.length ? '; ventilation restarted at ' + clock(t(starts[0])) + (how0 ? ' in ' + how0[1] : '') : ''));
+        } else if (starts.length) {
             var how = /started \((.+?)\) \(/.exec(starts[0].msg + ' (') ;
             stats.push('Ventilation first started at ' + clock(t(starts[0])) + (how ? ' in ' + how[1] : ''));
             if (leak.length && flow.length && t(leak[0]) <= t(starts[0]) && t(flow[0]) <= t(starts[0])) good.push('Pre-use check done before connecting: ' + checkNames);
-            else improve.push('The ' + checkNames + ' were not both passed before ventilation started' + (a350 ? ' (Standby > Tests...)' : ' (System > Tests & calib)'));
-        } else if (vs) {
+            else improve.push(oxy ? 'The device check was not passed before ventilation started (in standby: Settings, last page, Device check)' : 'The ' + checkNames + ' were not both passed before ventilation started' + (a350 ? ' (Standby > Tests...)' : ' (System > Tests & calib)'));
+        } else if (vs && !vs.quick) {
             improve.push('The ventilator was never started by the candidate');
         }
         if (limits.length) good.push('Alarm limits reviewed (' + limits.length + ' change' + (limits.length === 1 ? '' : 's') + ')');
-        else if (starts.length) improve.push('The alarm limits were never adjusted: set them around this patient (Alarms > Limits, or Auto once ventilating)');
+        else if (starts.length && !pre) improve.push(oxy ? 'The alarm limits were never adjusted: set them around this patient (the Alarms key)' : 'The alarm limits were never adjusted: set them around this patient (Alarms > Limits, or Auto once ventilating)');
         if (settings.length) stats.push(settings.length + ' setting change' + (settings.length === 1 ? '' : 's') + ' by the candidate');
         if (hiAlarms.length) stats.push(hiAlarms.length + ' high-priority alarm' + (hiAlarms.length === 1 ? '' : 's'));
         if (remote.length) stats.push(remote.length + ' change' + (remote.length === 1 ? '' : 's') + ' made remotely by the facilitator');
 
         // NIV scenarios: an NIV mode, and a sensible inspiratory pressure
-        var invStarts = starts.filter(function (l) { return /\((\(S\)CMV\+?|SIMV\+?|APVcmv|APVsimv|VS|PCV\+|PSIMV\+|SPONT|DuoPAP|APRV|ASV)/.test(l.msg); });
+        var invStarts = starts.filter(function (l) { return /\((\(S\)CMV\+?|SIMV\+?|APVcmv|APVsimv|VS|PCV\+|PSIMV\+|SPONT|DuoPAP|APRV|ASV)/.test(l.msg) || /\((VC-CMV|VC-AC|VC-SIMV|PC-BIPAP|SpnCPAP)(\/PS)?\)/.test(l.msg); });
         // The mode the candidate chose: the mode ventilation started in, or a later mode change
-        var usedMode = function (re) { return log.some(function (l) { var m = /^Ventilator: (?:(?:Ventilation|Therapy) started \((.+)\)|Mode changed .+ \u2192 (.+)) \([^()]*\)$/.exec(l.msg || ''); return !!m && re.test(m[1] || m[2]); }); };
-        if (tg.vc && starts.length) {
-            if (usedMode(/^(\(S\)CMV|SIMV|VC-CMV|VC-SIMV(\/PS)?)$/)) good.push('A volume-controlled mode was used, so Ppeak and Pplateau could be compared');
+        var usedMode = function (re) { return log.some(function (l) { var m = /^Ventilator: (?:(?:Ventilation|Therapy) started \((.+)\)|Mode changed .+ \u2192 (.+)) \([^()]*\)$/.exec(l.msg || '') || /^Ventilator: Case already under way: ventilating \(([^()]+)\)()/.exec(l.msg || ''); return !!m && re.test(m[1] || m[2]); }); };
+        if (tg.vc && (starts.length || pre)) {
+            if (usedMode(/^(\(S\)CMV|SIMV|VC-CMV|VC-AC|VC-SIMV(\/PS)?)$/)) good.push('A volume-controlled mode was used, so Ppeak and Pplateau could be compared');
             else improve.push('No volume-controlled mode ((S)CMV or SIMV; on the anaesthetic machine, VC-CMV or VC-SIMV) was used: in volume control a rise in Ppeak with a normal Pplateau points to resistance (tube, bronchospasm), and a rise in both to compliance (pneumothorax, stiff lungs)');
         }
         if (tg.spont && starts.length) {
-            if (usedMode(/^(SPONT|CPAP\/PSV)$/)) good.push('The trial was run on pressure support (SPONT, or CPAP/PSV on the anaesthetic machine)');
+            if (usedMode(/^(SPONT|CPAP\/PSV|SpnCPAP(\/PS)?)$/)) good.push('The trial was run on pressure support (SPONT, or CPAP/PSV on the anaesthetic machine)');
             else improve.push('Pressure support (SPONT, or CPAP/PSV on the anaesthetic machine) was never used: a spontaneous breathing trial is run on low pressure support (or a T-piece), not a controlled mode');
         }
         if (tg.niv && starts.length) {
-            var nivStarts = starts.filter(function (l) { return /\((NIV|NIV-ST)\)/.test(l.msg); });
-            if (invStarts.length) improve.push('An invasive mode was used for a patient with a mask: choose NIV, NIV-ST (or CPAP as NIV with no pressure support)');
+            var nivStarts = starts.filter(function (l) { return /\((NIV|NIV-ST)\)/.test(l.msg) || /\(SpnCPAP(\/PS)? NIV\)/.test(l.msg); });
+            if (invStarts.length) improve.push(oxy ? 'Ventilation was started on a mask without NIV switched on: in SpnCPAP set NIV to On (Settings, second page) before starting, so that the mask leak is allowed for' : 'An invasive mode was used for a patient with a mask: choose NIV, NIV-ST (or CPAP as NIV with no pressure support)');
             else if (nivStarts.length) good.push('A noninvasive mode was used');
             if (starts.some(function (l) { return /\(HiFlowO2\)/.test(l.msg); }))
                 improve.push('High-flow nasal oxygen was used: it does not give the ventilatory support this patient needs. Use NIV, NIV-ST or CPAP');
@@ -350,7 +484,8 @@
         if (vtk.length) {
             var mv = round1(median(vtk));
             stats.push('Median tidal volume ' + mv + ' ml/kg ideal body weight (' + vtk.length + ' sample' + (vtk.length === 1 ? '' : 's') + ')');
-            if (tg.vtMax) {
+            // settings the simulator handed over are not the candidate's to be praised or marked for
+            if (tg.vtMax && !(pre && !settings.length)) {
                 if (mv <= tg.vtMax && (!tg.vtMin || mv >= tg.vtMin)) good.push('Tidal volume ' + mv + ' ml/kg IBW, within the target ' + (tg.vtMin ? tg.vtMin + '-' : 'up to ') + tg.vtMax + ' ml/kg' + (tg.vtIdeal && mv <= tg.vtIdeal + 0.5 ? ' (lung-protective, about ' + tg.vtIdeal + ' ml/kg)' : ''));
                 else improve.push('Tidal volume ' + mv + ' ml/kg IBW: the target here is ' + (tg.vtMin ? tg.vtMin + '-' : 'up to ') + tg.vtMax + ' ml/kg ideal body weight');
             }
@@ -389,13 +524,17 @@
         }
 
         // SpO2 and ETCO2 in their target range, from the debrief obs record, after ventilation began
-        var from = starts.length ? t(starts[0]) : null;
+        var from = pre ? 0 : starts.length ? t(starts[0]) : null;
         if (from !== null && tg.spo2) {
             var sp = hist.filter(function (h) { return h.time >= from + 60 && Number.isFinite(Number(h.spo2)) && h.spo2 > 0; });
             if (sp.length) {
-                var inR = sp.filter(function (h) { return h.spo2 >= tg.spo2[0] && h.spo2 <= tg.spo2[1]; }).length;
+                // Only a controlled-oxygen target (88-92%) has an upper limit that is scored: with
+                // healthy lungs any added oxygen reads 99-100%, and giving 100% oxygen while
+                // troubleshooting is correct.
+                var open = tg.spo2[1] >= 96;
+                var inR = sp.filter(function (h) { return h.spo2 >= tg.spo2[0] && (open || h.spo2 <= tg.spo2[1]); }).length;
                 var pct = Math.round(inR / sp.length * 100);
-                var line = 'SpO2 in the target ' + tg.spo2[0] + '-' + tg.spo2[1] + '% for ' + pct + '% of the time after the first minute';
+                var line = (open ? 'SpO2 at or above ' + tg.spo2[0] + '%' : 'SpO2 in the target ' + tg.spo2[0] + '-' + tg.spo2[1] + '%') + ' for ' + pct + '% of the time after the first minute';
                 if (pct >= 70) good.push(line); else improve.push(line);
             }
         }
@@ -405,7 +544,9 @@
                 var e = round1(ec[ec.length - 1].etco2);
                 // kPa to one decimal place, as on every screen (5.0, not 5)
                 var k1 = function (v) { return Number(v).toFixed(1); };
-                if (e >= tg.etco2[0] && e <= tg.etco2[1]) good.push('ETCO2 ' + k1(e) + ' kPa at the end, within ' + k1(tg.etco2[0]) + '-' + k1(tg.etco2[1]) + ' kPa');
+                // a target with no lower limit (hyperventilating is the treatment: malignant hyperthermia, local anaesthetic toxicity)
+                if (!(tg.etco2[0] > 0)) { if (e <= tg.etco2[1]) good.push('ETCO2 ' + k1(e) + ' kPa at the end, at or below ' + k1(tg.etco2[1]) + ' kPa'); else improve.push('ETCO2 ' + k1(e) + ' kPa at the end: aim for ' + k1(tg.etco2[1]) + ' kPa or less'); }
+                else if (e >= tg.etco2[0] && e <= tg.etco2[1]) good.push('ETCO2 ' + k1(e) + ' kPa at the end, within ' + k1(tg.etco2[0]) + '-' + k1(tg.etco2[1]) + ' kPa');
                 else improve.push('ETCO2 ' + k1(e) + ' kPa at the end: aim for ' + k1(tg.etco2[0]) + '-' + k1(tg.etco2[1]) + ' kPa');
             }
         }
@@ -413,23 +554,34 @@
         // Problems: when each was injected and when it was fixed
         var problems = [];
         var open = {};
+        // The same problem has two names: the Problems panel's and the anaesthetic events panel's. Track by id.
+        var VPa = window.VENT_PROFILES || {};
+        var idOf = function (name) {
+            var hit = (VPa.PROBLEMS || []).filter(function (x) { return x.label === name; })[0];
+            if (hit) return hit.id;
+            var al = VPa.ANAES_LABEL || {};
+            for (var k in al) if (al[k] === name) return k;
+            return name;
+        };
+        var begin = function (key, label, at, fromStart) { open[key] = { label: label, at: at, fixedAt: null, fromStart: !!fromStart }; problems.push(open[key]); };
+        var end = function (key, at, by) { if (open[key]) { open[key].fixedAt = at; if (by) open[key].by = by; delete open[key]; } };
         // A problem the scenario starts with counts from the start.
-        ((vs && vs.startProblems) || []).forEach(function (id) { var k0 = PROBLEM_LABEL(id); open[k0] = { label: k0, at: 0, fixedAt: null, fromStart: true }; problems.push(open[k0]); });
+        ((vs && vs.startProblems) || []).forEach(function (id) { begin(id, PROBLEM_LABEL(id), 0, true); });
         log.forEach(function (l) {
-            var m = /^Ventilator problem injected: (.+) \(facilitator\)$/.exec(l.msg || '');
-            if (m) { open[m[1]] = { label: m[1], at: t(l), fixedAt: null }; problems.push(open[m[1]]); return; }
-            m = /^Ventilator problem fixed: (.+) \(facilitator\)$/.exec(l.msg || '');
-            if (m && open[m[1]]) { open[m[1]].fixedAt = t(l); delete open[m[1]]; return; }
-            if (/^Ventilator problem fixed: tension pneumothorax decompressed/.test(l.msg || '')) {
-                var k = PROBLEM_LABEL('ptx'); if (open[k]) { open[k].fixedAt = t(l); open[k].by = 'decompression'; delete open[k]; } return;
-            }
-            if (/^Ventilator problem fixed: mucus plug cleared by bronchoscopy/.test(l.msg || '')) {
-                var kp = PROBLEM_LABEL('plug'); if (open[kp]) { open[kp].fixedAt = t(l); open[kp].by = 'bronchoscopy'; delete open[kp]; } return;
-            }
-            if (/^Ventilator problems: all fixed/.test(l.msg || '')) Object.keys(open).forEach(function (k2) { open[k2].fixedAt = t(l); delete open[k2]; });
+            var msg = l.msg || '';
+            var m = /^(?:Ventilator problem injected|Anaesthetic event started): (.+) \(facilitator\)$/.exec(msg);
+            if (m) { begin(idOf(m[1]), m[1], t(l)); return; }
+            m = /^(?:Ventilator problem fixed|Anaesthetic event ended): (.+) \(facilitator\)$/.exec(msg);
+            if (m) { end(idOf(m[1]), t(l)); return; }
+            m = /^Anaesthetic event ended by treatment: (.+)\.$/.exec(msg);
+            if (m) { m[1].split(', ').forEach(function (n) { end(idOf(n), t(l), 'treatment'); }); return; }
+            if (/^Ventilator problem fixed: tension pneumothorax decompressed/.test(msg)) { end('ptx', t(l), 'decompression'); return; }
+            if (/^Ventilator problem fixed: mucus plug cleared by bronchoscopy/.test(msg)) { end('plug', t(l), 'bronchoscopy'); return; }
+            if (/^Ventilator problem fixed: endobronchial tube pulled back/.test(msg)) { end('endo', t(l), 'tube'); return; }
+            if (/^(Ventilator problems: all fixed|Anaesthetic events: all ended)/.test(msg)) Object.keys(open).forEach(function (k2) { end(k2, t(l)); });
         });
         problems.forEach(function (p) {
-            p.text = p.label + (p.fromStart ? ': present from the start' : ': injected at ' + clock(p.at)) + (p.fixedAt !== null ? ', fixed ' + duration(p.fixedAt - p.at) + ' later' + (p.by === 'decompression' ? ' (chest decompressed)' : p.by === 'bronchoscopy' ? ' (bronchoscopy)' : '') : ', not fixed by the end');
+            p.text = p.label + (p.fromStart ? ': present from the start' : ': injected at ' + clock(p.at)) + (p.fixedAt !== null ? ', fixed ' + duration(p.fixedAt - p.at) + ' later' + (p.by === 'decompression' ? ' (chest decompressed)' : p.by === 'bronchoscopy' ? ' (bronchoscopy)' : p.by === 'treatment' ? ' (ended by treatment)' : p.by === 'tube' ? ' (tube pulled back)' : '') : ', not fixed by the end');
         });
 
         return { good: good, improve: improve, stats: stats, problems: problems, samples: samples.length };

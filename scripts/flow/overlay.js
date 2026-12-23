@@ -83,7 +83,7 @@ HELP.rrhigh = '<ul><li>The patient is breathing faster than the limit.</li><li>C
 HELP.rrlow = '<ul><li>Fewer breaths than the limit.</li><li>Check the patient, the set rate and the trigger.</li></ul>';
 DEFAULT_LIM.phigh = 40;
 SAVE_KEYS.push('autoMode', 'agc', 'cat', 'ftab', 'mpage', 'slots', 'wshow');
-Object.assign(V, {autoMode:'PCV+', agc:false, cat:'adult', ftab:'wave', mpage:1, slots:['sev', 'des'], wshow:{vol:false, co2:true, agent:true, overlay:false}, timer:{on:false, t:0}});
+Object.assign(V, {autoMode:'PCV+', agc:false, cat:'adult', ftab:'wave', mpage:1, slots:['sev', 'iso'], wshow:{vol:false, co2:true, agent:true, overlay:false}, timer:{on:false, t:0}});
 TEST_NAME.sys = 'System checkout'; TEST_NAME.leak = 'Leakage test';
 /* The alarm texts and priorities, from the user's manual ([UM] 9.4 Alarm messages, pp. 196-200, and 13.19).
    High: O2 supply pressure: Low, Apnea (Pressure Support and SIMV), Apnea >60 s / >120 s (manual), Airway pressure:
@@ -103,6 +103,12 @@ alarmText('plimit', () => V.mode === 'APVcmv' ? 'Regulated Pressure Limited' : '
 Object.assign(ALARMS.plow, {t:'Check breathing circuit', p:'hi'});
 Object.assign(ALARMS.apnea, {t:'Apnea'}); alarmPri('apnea', () => V.mode === 'MAN' ? 'med' : 'hi');
 alarmText('apnea2', () => V.mode === 'MAN' ? (V.cat === 'infant' ? 'Apnea >60 s' : 'Apnea >120 s') : 'Apnea');
+/* the second apnoea alarm says how long it has been, so it comes at that time and not before (23 Dec 2026 review) */
+APNEA2_AFTER = () => V.mode === 'MAN' ? Math.max(30, (V.cat === 'infant' ? 60 : 120) - V.lim.apnoea) : 30;
+/* the minute volume limit keeps this machine's own start value: the first machine's rule (VT x RR - 40%) is not applied */
+mvLimitsFromSettings = function () {};
+/* the first machine's O2 switch is not on this machine */
+HELP.nofg = '<ul><li>No fresh gas is flowing. Set a fresh gas flow.</li><li>If the gas mixer has failed, use the O2 flush, or ventilate with a self-inflating bag and an oxygen cylinder.</li></ul>';
 Object.assign(ALARMS.apnea2, {p:'hi'}); Object.assign(ALARMS.apvent, {t:'Backup ventilation', p:'low'});
 Object.assign(ALARMS.mvlow, {t:'Expiratory Minute Volume: Low', p:'hi'}); Object.assign(ALARMS.mvhigh, {t:'Expiratory Minute Volume: High', p:'med'});
 Object.assign(ALARMS.inco2, {t:'FiCO2: High', p:'med'}); Object.assign(ALARMS.o2low, {t:'FiO2: Low', p:'hi'}); Object.assign(ALARMS.o2high, {t:'FiO2: High', p:'med'});
@@ -147,6 +153,17 @@ macAlarms = function (dt) {
 };
 /* Autoset ([UM] 9.2.1): Ppeak + 10 (at least 35), MVe -50% and +50%, RR -40% and +40%, PEEP -3 and +5, from the
    values measured now, in the controlled modes. */
+/* PRVC ([UM] p. 220): the pressure is regulated breath by breath, in steps of up to 3 cmH2O, and is limited to
+   5 cmH2O below the set upper pressure limit (the first machine's own margin is 10). */
+adaptAPV = function (br) {
+  if (br.sigh || P.disc) return;
+  const tgt = (B.apnoeaVent ? backupSet().vt : V.set.vt) / 1000;
+  const maxP = Math.max(5, V.lim.phigh - 5 - V.set.peep);
+  const want = br.VT > 0.02 ? B.apvP * tgt / br.VT : B.apvP + 3;
+  const np = B.apvP + clamp(want - B.apvP, -3, 3);
+  B.apvLim = np > maxP + 0.01 && br.VT < tgt * 0.95;
+  B.apvP = clamp(np, 5, maxP);
+};
 autoLimits = function () {
   if (V.standby || V.mode === 'MAN' || M.mv === null || !(M.mv > 0)) { scrToast('Autoset uses the measured values in automatic ventilation.'); return; }
   const half = v => Math.round(v * 2) / 2, L = V.lim;
@@ -320,7 +337,7 @@ function flowSync(dt) {
   if (!AUTO_MODES.includes(V.autoMode)) V.autoMode = 'PCV+';
   if (D) D.t0 = B.now;   /* the mode windows do not time out while they are open */
   if (V.gfx !== FL.gfx) { if (FL.gfx !== null) V.ftab = V.gfx === 'loops' ? 'loops' : 'wave'; FL.gfx = V.gfx; }   /* the facilitator's Curves / Loops */
-  if (!Array.isArray(V.slots) || V.slots.length !== 2) V.slots = ['sev', 'des'];
+  if (!Array.isArray(V.slots) || V.slots.length !== 2) V.slots = ['sev', 'iso'];   /* the two agents Worcester uses (Jake, 22 Dec 2026) */
   if (!V.slots.includes(agentKey())) V.slots[0] = agentKey();
   if (!V.wshow) V.wshow = {vol:false, co2:true, agent:true, overlay:false};
   if (V.wshow.agent === undefined) { V.wshow.agent = true; V.wshow.vol = false; }   /* a layout saved before the agent curve existed */
@@ -339,7 +356,7 @@ advance = function (dt) { advanceA(dt); flowSync(dt); };
 const deviceDefaultsA = deviceDefaults;
 deviceDefaults = function () {
   deviceDefaultsA();
-  Object.assign(V, {autoMode:'PCV+', agc:false, cat:'adult', ftab:'wave', mpage:1, slots:['sev', 'des'], wshow:{vol:false, co2:true, agent:true, overlay:false}, timer:{on:false, t:0}});
+  Object.assign(V, {autoMode:'PCV+', agc:false, cat:'adult', ftab:'wave', mpage:1, slots:['sev', 'iso'], wshow:{vol:false, co2:true, agent:true, overlay:false}, timer:{on:false, t:0}});
   Object.assign(FL, {pinsp:null, ti:null, vap:null, gfx:null}); RM.on = false; RM.hist = []; RM.done = null; ST.res = null; AG.pred = null;
   flowDerive(V.set);
 };
@@ -351,6 +368,8 @@ deviceDefaults = function () {
    100% at 10 l/min, are the simulator's. */
 function o2Guard(dt) {
   if (!V.power || V.standby || V.selftest > 0 || B.now - B.lastStart > 12) { FL.o2T = 0; return; }
+  /* with no oxygen supply the machine has no oxygen to flush or to add: the alarms stand, the settings are left alone */
+  if (P && P.o2fail) { FL.o2T = 0; FL.sflush = 0; return; }
   if (G.fio2 < 17.5 && !FL.sflush) {
     FL.sflush = 10; V.set.carrier = 0; V.set.o2 = 100; V.set.fgf = Math.max(V.set.fgf, 10); if (V.agc) V.set.tfio2 = Math.max(V.set.tfio2, 60);
     logEvent('Safety flush: inspired oxygen very low. Gas mix O2/AIR, O2 100 %, fresh gas flow ' + fmt(V.set.fgf, 1) + ' l/min', 'hi');
@@ -641,4 +660,15 @@ machineCommand = function (type, key, val) {
   if (type === 'vap') { V.set.agent = val > 0 ? clamp(val, agMin(), agMax()) : -1; applyAgent(); logEvent(AGENTS[agentKey()].name + ' ' + (val > 0 ? fmt(V.vap, 1) + ' %' : 'OFF'), 'info'); renderAll(); return; }
   if (type === 'agent') { if (AGENTS[key] && key !== agentKey()) selectAgent(key); return; }
   machineCommandA(type, key, val);
+};
+
+/* a case already under way (scripts/a350/hardware.js preAnaesthetise): this machine starts in pressure control on
+   the ventilator, with the patient's weight in the patient settings */
+preSettings = function (wt) {
+  V.autoMode = 'PCV+'; V.mode = 'PCV+';
+  if (wt) V.set.weight = clamp(Math.round(wt), 3, 250);
+  /* the pressure that gives about 7 ml/kg (of the weight given, else the ideal body weight) in this patient's lungs */
+  const C = P && P.pr && P.pr.C > 0 ? P.pr.C : 0.05;
+  V.set.pcab = clamp(Math.round((wt || calcIBW()) * 0.007 / C), 5, 25);
+  flowDerive(V.set);
 };

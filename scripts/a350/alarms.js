@@ -87,6 +87,8 @@ function logEvent(t, p) {
   if (win === 'alarms') renderWindow();
 }
 let msgCycle = 0;
+/* how long the first apnoea alarm stands before the second, higher one (the later machines give their own time) */
+let APNEA2_AFTER = () => 30;
 function topAlarms() {
   return [...active.keys()].map(id => ({id, ...ALARMS[id]})).sort((a, b) => PRI_ORDER[b.p] - PRI_ORDER[a.p]);
 }
@@ -136,7 +138,8 @@ function evalAlarms() {
   /* gas measurement. Inspired CO2: 0.7 kPa unless the machine has its own limit (V.lim.fico2high, the second machine) */
   macAlarms(dt);
   if ((G.ico2 || 0) > (V.lim.fico2high || 0.7) && etco2kPa() !== null) raise('inco2'); else if ((G.ico2 || 0) < 0.5) clear('inco2');
-  if (G.fio2 < L.o2low) raise('o2low'); else clear('o2low');
+  /* not in the first 30 s of a case: the circle starts on room air and the fresh gas has to wash in (23 Dec 2026 review) */
+  if (G.fio2 < L.o2low && B.now - V.caseStart > 30) raise('o2low'); else clear('o2low');
   if (L.o2high <= ALIM.o2high.max && G.fio2 > L.o2high) raise('o2high'); else clear('o2high');
   const et = etco2kPa();
   if (et !== null && et > 0.5) G.lastCO2 = B.now;
@@ -146,7 +149,7 @@ function evalAlarms() {
   /* Apnoea: no breath and no CO2 for the Apnoea time (20 s, the simulator's); !! then !!! after another 30 s */
   const sinceBreath = B.now - Math.max(B.lastStart, V.caseStart), sinceCO2 = B.now - Math.max(G.lastCO2, V.caseStart, V.modeSince);
   const apnoeic = (m === 'MAN' && sinceBreath >= L.apnoea) || (sinceBreath >= L.apnoea && !V.backupOn) || sinceCO2 >= L.apnoea + 10;
-  if (apnoeic) { G.apneaT += dt; if (G.apneaT > 30) { clear('apnea'); raise('apnea2'); } else raise('apnea'); }
+  if (apnoeic) { G.apneaT += dt; if (G.apneaT > APNEA2_AFTER()) { clear('apnea'); raise('apnea2'); } else raise('apnea'); }
   else { G.apneaT = 0; clear('apnea'); clear('apnea2'); }
   if (B.apnoeaVent) raise('apvent'); else clear('apvent');
   if (!V.backupOn) B.apnoeaVent = false;
@@ -167,7 +170,9 @@ function powerTick(dtReal) {
   if (P.mains) { P.batt = Math.min(100, P.batt + dtReal * 0.5); clear('mains'); clear('battmed'); clear('batthi'); clear('battdead'); return; }
   if (!V.power) return;
   raise('mains');
-  P.batt = Math.max(0, P.batt - dtReal * 0.8);
+  /* the battery lasts about 45 minutes (the simulator's own figure, 22 Dec 2026: the reviewers' point was that two
+     minutes was far too short; the real figure for either machine has not been looked up); "mains lost with the battery low" starts at 12% and is empty in about two minutes */
+  P.batt = Math.max(0, P.batt - dtReal * (evOn('battlow') ? 0.1 : 0.037));
   if (P.batt <= 0) { clear('batthi'); raise('battdead'); if (!V.ambient && !V.standby) { V.ambient = true; logEvent('Ventilator stopped: battery empty', 'hi'); } }
   else if (P.batt < 12) { clear('battmed'); raise('batthi'); }
   else if (P.batt < 30) raise('battmed');

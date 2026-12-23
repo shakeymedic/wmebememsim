@@ -286,7 +286,7 @@
                     <rect x="155" y="11" width="56" height="22" rx="2" fill="#020617" />
                     {a.ventilating && <path d="M157 28 l4 -12 h10 l3 12 h4 l4 -12 h10 l3 12 h4 l4 -12 h4" stroke={ventCol} strokeWidth="1" fill="none" />}
                     {!a.ventilating && <text x="183" y="25" fontSize="7" textAnchor="middle" fill={ventCol} fontWeight="bold">{a.vent.state === 'ventilating' ? (a.highFlow ? 'HFO' : a.manual ? 'MAN' : 'no link') : a.vent.state}</text>}
-                    <text x="183" y="44" fontSize="7.5" textAnchor="middle" fill={ventCol} fontWeight="bold">{a.model === 'a350' || a.model === 'flow' ? 'ANAESTHETIC' : a.model === 'c6' ? 'ICU' : 'TRANSPORT'}</text>
+                    <text x="183" y="44" fontSize="7.5" textAnchor="middle" fill={ventCol} fontWeight="bold">{a.model === 'a350' || a.model === 'flow' || a.model === 'aisys' || a.model === 'primus' || a.model === 'prima' ? 'ANAESTHETIC' : a.model === 'c6' ? 'ICU' : 'TRANSPORT'}</text>
                 </g>}
                 {a.pads && <g data-part="defib">
                     <rect x="150" y="112" width="66" height="34" rx="5" fill="#1c1917" stroke="#f97316" strokeWidth="1.5" />
@@ -773,11 +773,11 @@
                         {VP && showVent && ventInPlay && (
                             <div className="flex-none flex flex-col gap-1 w-full sm:w-auto sm:min-w-[11rem]" data-testid="status-vent">
                                 <span className="text-[9px] uppercase font-bold text-slate-400">Ventilator</span>
-                                <div className="flex gap-1" role="group" aria-label="Choose the ventilator">
+                                <div className="flex flex-wrap gap-1" role="group" aria-label="Choose the ventilator">
                                     {Object.keys(VP.MODELS).map(m => (
                                         <button key={m} type="button" aria-pressed={model === m} title={VP.MODELS[m]} onClick={() => setModel(m)}
                                                 className={`px-2 py-1 rounded border text-[10px] font-bold ${model === m ? 'bg-cyan-700 border-cyan-400 text-white' : 'bg-slate-900 border-slate-600 text-slate-300 hover:border-cyan-500'}`}>
-                                            {{ t1: 'Transport', c6: 'ICU', a350: 'Anaesthetic', flow: 'Anaesthetic 2' }[m] || m}
+                                            {{ t1: 'Transport', oxylog: 'Transport 2', c6: 'ICU', a350: 'Anaesthetic', flow: 'Anaesthetic 2', aisys: 'Anaesthetic 3', primus: 'Anaesthetic 4', prima: 'Anaesthetic 5' }[m] || m}
                                         </button>
                                     ))}
                                 </div>

@@ -185,8 +185,8 @@ body.t1fs .fs-exit:hover,body.t1fs .fs-exit:focus-visible{opacity:1}
 .smp .ebar em{position:absolute;top:-3px;width:4px;height:18px;margin-left:-2px;background:#fff;border-radius:2px}
 .smp .fbar{height:8px;margin:2px 0 4px;background:#222d38;border-radius:2px}.smp .fbar i{display:block;height:8px;background:#93a3b3;border-radius:2px}.smp .fbar i.t{background:#7fd3ff}
 .trcv{display:block;width:1080px;height:430px}
-.vsel{position:absolute;left:10px;top:44px;display:flex;flex-direction:column;gap:6px}
-.vsel button{width:64px;height:34px;border-radius:6px;border:2px solid #6c757d;background:#f5f6f7;font-size:15px;font-weight:700;color:#222;padding:0;cursor:pointer}
+.vsel{position:absolute;left:10px;top:40px;display:flex;flex-direction:column;gap:2px}
+.vsel button{width:70px;height:46px;border-radius:6px;border:2px solid #6c757d;background:#f5f6f7;font-size:15px;font-weight:700;color:#222;padding:0;cursor:pointer}
 .vsel button[aria-pressed="true"]{color:#111;border-color:#111;box-shadow:inset 0 0 0 2px #111}
 .vsel button[data-agent="sev"]{background:#fde68a}.vsel button[data-agent="iso"]{background:#e9d5ff}.vsel button[data-agent="des"]{background:#bfdbfe}
 .vsel button:not([aria-pressed="true"]){opacity:.6}
@@ -245,7 +245,7 @@ body.t1fs .fs-exit:hover,body.t1fs .fs-exit:focus-visible{opacity:1}
 .win[hidden]{display:none}
 .win .wx{position:absolute;right:8px;top:8px;width:34px;height:34px;border:1px solid #888;background:#d9d9d9;color:#333;font-size:18px;line-height:30px;padding:0;border-radius:3px;z-index:2}
 .win .wtitle{position:absolute;left:14px;top:8px;right:50px;height:34px;font-size:21px;font-weight:600;line-height:34px;color:#222}
-.win .htabs{position:absolute;left:10px;top:8px;display:flex;gap:2px}
+.win .htabs{position:absolute;left:10px;top:8px;display:flex;gap:2px;z-index:2}
 .win .htabs button{background:#d0d4d8;border:1px solid #b5b5b5;color:#222;font-size:16px;padding:0 16px;height:36px;border-radius:3px 3px 0 0}
 .win .htabs button[aria-selected="true"]{background:#fff;border-color:#888;font-weight:700}
 .win .wbody{position:absolute;left:10px;right:10px;top:50px;bottom:62px;overflow:auto;padding:4px 8px}
@@ -346,6 +346,13 @@ body.t1fs .fs-exit:hover,body.t1fs .fs-exit:focus-visible{opacity:1}
 .hsw:after,.t1 .k.ap:after,.t1 .k:not(.pw):after{border-radius:12px}
 .win .wx:after{width:max(100%,var(--shit,44px));height:max(100%,var(--shit,44px))}
 .mm:after{content:"";position:absolute;left:-6px;right:-6px;top:-2px;bottom:-2px}
+/* the windows: tabs, buttons and the dialog's keys are drawn at the real size and take a full-size touch around them */
+.win .htabs button,.win .wb,.dlg .wb,.dlg .wx,.vsel button,.ab-on{position:relative}
+.win .htabs button:after{content:"";position:absolute;left:-1px;right:-1px;top:-8px;height:max(100%,var(--shit,44px))}
+.win .wb:after,.dlg .wb:after{content:"";position:absolute;left:-3px;right:-3px;top:50%;height:max(100%,var(--shit,44px));transform:translateY(-50%)}
+.dlg .wx:after{content:"";position:absolute;left:50%;top:50%;width:max(100%,var(--shit,44px));height:max(100%,var(--shit,44px));transform:translate(-50%,-50%)}
+.vsel button:after{content:"";position:absolute;left:-10px;right:-14px;top:-1px;bottom:-1px}
+.ab-on:after{content:"";position:absolute;left:0;right:0;top:50%;height:max(100%,var(--hit,44px));transform:translateY(-50%)}
 .ttab:after,.tsync:after,.tmore:after{content:"";position:absolute;left:-2px;right:-2px;bottom:0;height:max(100%,min(var(--shit,44px),84px))}
 /* ---- a tall screen (a tablet held upright): the machine stacked, the screen on top and the gas and breathing
    system underneath, so it fills the width (fitDevice adds .portrait; the arrangement is the simulator's) ---- */
@@ -365,7 +372,9 @@ body.t1fs .fs-exit:hover,body.t1fs .fs-exit:focus-visible{opacity:1}
 @media (max-width:700px){.guide:not(.closed){position:fixed;right:0;top:36px;bottom:0;width:min(320px,90vw);z-index:1100}}
 /* below-device controls (big targets, used on phones) */
 .under{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:10px 0 0}
-.under button{background:#1f2a37;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;font-size:.95rem;min-width:52px}
+.under button{background:#1f2a37;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;font-size:.95rem;min-width:52px;position:relative}
+/* a full-height touch around the bar's buttons, without making the bar taller (the machine keeps its size) */
+.under button:after,.vbar button:after{content:"";position:absolute;left:-3px;right:-3px;top:50%;height:44px;transform:translateY(-50%)}
 .under button.knobp{background:#237a35}
 .under .hint{font-size:.8rem;color:var(--muted);width:100%;text-align:center}
 .scr-off{position:absolute;inset:0;background:#000;z-index:20;display:flex;align-items:center;justify-content:center;color:#d9d9d9;font-size:30px;letter-spacing:2px;text-align:center;line-height:1.5}
@@ -383,12 +392,14 @@ body.t1fs .fs-exit:hover,body.t1fs .fs-exit:focus-visible{opacity:1}
 .vbar .tag{color:#cbd5e1}
 .vbar .tag.bad{color:#ff8a80;font-weight:700}
 .vbar .sp{flex:1}
-.vbar button{background:#24456f;color:#fff;border:1px solid #3d6aa3;border-radius:7px;padding:3px 10px;font-size:.8rem;font-weight:600}
+.vbar button{background:#24456f;color:#fff;border:1px solid #3d6aa3;border-radius:7px;padding:3px 10px;font-size:.8rem;font-weight:600;position:relative}
 .vbar button[aria-pressed="true"]{background:#ffd24a;color:#1b1300;border-color:#ffd24a}
 body.embedded .vbar .standalone-only{display:none}
 .t1-wrap{flex:1 1 auto;min-height:0;height:auto;border-radius:0;padding:4px 0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,#4a5058 0,#2a2e33 60%,#1b1e22 100%)}
 .t1-scaler{margin:0}
 .under{flex:0 0 auto;margin:0;padding:4px 8px 6px;background:#14171a}
+/* On the room monitor the Monitor / Ventilator switch sits bottom left: on a narrow screen the knob keys keep clear of it. */
+@media (max-width:700px){body.embedded .under{padding-bottom:58px}}
 .under button{padding:6px 12px;font-size:.85rem}
 .hands{flex:0 0 auto;padding:6px 10px 8px;background:#2a2108;border-top:2px solid #d08700}
 .hands[hidden]{display:none}
@@ -457,7 +468,7 @@ body.simple-zoom .t1-scaler{overflow:hidden}
    The arrangement follows the manufacturer's published pictures of the screen and the control panel (see
    scripts/flow/screen.js); every size and colour value here is the simulator's own. ===== */
 #guide{display:none}
-.t1.flow{--navy:#070b1c;--line:#3a4254;--dim:#aeb6c6;--pad:#ecebd8;--ye:#ecdc5c;--bl:#5ea6e6;--gr:#59c97a;--wh:#e7e9ee;--cx:.8}
+.t1.flow{--navy:#0b0e33;--line:#3a4254;--dim:#aeb6c6;--pad:#ecebd8;--ye:#ecdc5c;--bl:#5ea6e6;--gr:#59c97a;--wh:#e7e9ee;--cx:.8}
 /* the control panel: a white frame with the screen and, to its right, the membrane buttons and the rotary knob */
 .t1.flow .a-body{left:6px;top:8px;width:1212px;height:800px;border-radius:26px;background:linear-gradient(180deg,#fbfcfd 0,#eef1f4 60%,#dfe4e9 100%);box-shadow:0 12px 26px rgba(0,0,0,.35),inset 0 0 0 2px #c5ccd3}
 .t1.flow .t1-screenbox{left:26px;top:30px;width:1000px;height:750px;border-radius:3px;box-shadow:0 0 0 3px #15181d}
@@ -466,8 +477,8 @@ body.simple-zoom .t1-scaler{overflow:hidden}
 .t1.flow .t1-name{left:30px;top:820px;font-size:20px}
 .t1.flow .klbl,.t1.flow #kLight,.t1.flow #kAudio{display:none}
 .t1.flow .k.pw{left:1088px !important;top:818px;width:64px;height:64px}
-.t1.flow .fkeys{position:absolute;left:1040px;top:30px;width:164px;height:750px;border-radius:10px;background:linear-gradient(180deg,#55585d,#44474b);box-shadow:inset 0 0 0 2px #2c2e31}
-.t1.flow .fk{position:absolute;width:68px;height:66px;border:2px solid #2f3134;border-radius:9px;background:linear-gradient(180deg,#686b70,#53565a);color:#f1f2f3;font:700 13px/1.1 "Arial Narrow",Arial,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:0;cursor:pointer;touch-action:manipulation}
+.t1.flow .fkeys{position:absolute;left:1040px;top:30px;width:164px;height:750px;border-radius:10px;background:linear-gradient(180deg,#4a4d52,#3d4044);box-shadow:inset 0 0 0 2px #2c2e31}
+.t1.flow .fk{position:absolute;width:68px;height:66px;border:2px solid #2b2d30;border-radius:9px;background:linear-gradient(180deg,#55585d,#44474b);color:#f1f2f3;font:700 13px/1.1 "Arial Narrow",Arial,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:0;cursor:pointer;touch-action:manipulation}
 .t1.flow .fk:active{transform:translateY(1px);border-color:#fff}
 .t1.flow .fk:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
 .t1.flow .fk-audio{left:12px;top:16px;background:linear-gradient(180deg,#f3dfa0,#e2c877);color:#3a2f09}
@@ -497,14 +508,10 @@ body.simple-zoom .t1-scaler{overflow:hidden}
 .t1.flow .hw-o2 .hu{display:none}
 .t1.flow .hw-vap{left:0;top:128px;width:256px;height:238px;background:#eef1f4;border-color:#aab2b9}
 .t1.flow .fslots{display:flex;gap:10px;justify-content:center;margin-top:8px}
-.t1.flow .slot{position:relative;width:112px;height:176px;border:2px solid #9aa2a8;border-radius:10px;background:linear-gradient(180deg,#fdfdfd,#e3e7ea);cursor:pointer;padding:0;font-family:inherit;color:#2b3238}
-.t1.flow .slot i{position:absolute;left:50%;top:44px;width:16px;height:86px;margin-left:-8px;border-radius:8px;background:var(--gc);box-shadow:inset 0 0 0 2px rgba(0,0,0,.25)}
-.t1.flow .slot b{position:absolute;left:0;right:0;top:10px;font-size:14px;text-align:center}
-.t1.flow .slot b:before{content:"";display:block;margin:0 auto 3px;width:70px;height:8px;border-radius:4px;background:var(--gc)}
-.t1.flow .slot small{position:absolute;left:0;right:0;bottom:8px;font-size:13px;font-weight:700;text-align:center;color:#5c666f}
-.t1.flow .slot.act{border-color:#1e6fd9;box-shadow:0 0 0 2px #1e6fd9}
-.t1.flow .slot.act small{color:#0b4aa0}
-.t1.flow .slot.run i{box-shadow:0 0 12px 3px var(--gc),inset 0 0 0 2px rgba(0,0,0,.25)}
+.t1.flow .slot{position:relative;width:112px;height:176px;border:0;border-radius:6px;background:none;cursor:pointer;padding:0;font-family:inherit;color:#2b3238}
+.t1.flow .slot svg{display:block;width:112px;height:176px}
+.t1.flow .slot .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.t1.flow .slot.act{box-shadow:0 0 0 3px #1e6fd9;border-radius:6px}
 .t1.flow .hw-apl{left:0;top:376px;width:256px;height:164px}
 .t1.flow .hw-apl .hw-row{justify-content:center;gap:8px;padding:0}
 .t1.flow .hw-apl .hw-h{text-align:center;padding:0}
@@ -549,9 +556,12 @@ body.simple-zoom .t1-scaler{overflow:hidden}
 .t1.flow .ftop .fmodes span{display:flex;align-items:center;gap:6px;font-size:23px;letter-spacing:.03em;white-space:nowrap;line-height:1;height:30px;flex:0 0 30px}
 .t1.flow .ftop .fmodes .off{color:#737b8c;background:none}
 .t1.flow .ftop .fmodes .fag{font-size:21px;padding-right:38px}
-.t1.flow .ftop .fsw{position:absolute;right:8px;top:30px;width:52px;height:52px;border-radius:50%;background:#e9ecef;box-shadow:inset 0 0 0 3px #9aa2a8}
-.t1.flow .ftop .fsw i{position:absolute;left:50%;top:50%;width:40px;height:18px;margin:-9px 0 0 -8px;border-radius:9px;background:#fff;box-shadow:0 0 0 2px #6c757d;transform-origin:8px 9px;transform:rotate(-140deg)}
-.t1.flow .ftop .fsw.man i{transform:rotate(40deg)}
+/* the MAN/AUTO switch symbol: a pale disc with a flat lever across it, up to the right in manual, down to the right in automatic */
+.t1.flow .ftop .fsw{position:absolute;right:22px;top:40px;width:44px;height:44px;border-radius:50%;background:#dfe6ea}
+.t1.flow .ftop .fsw i{position:absolute;left:50%;top:50%;width:44px;height:20px;margin:-10px 0 0 -12px;border-radius:2px;background:#dfe6ea;box-shadow:0 0 0 1.5px #5b6470;transform-origin:12px 10px;transform:rotate(32deg)}
+.t1.flow .ftop .fsw.man i{transform:rotate(-40deg)}
+.t1.flow .ftop .fmodes .hid{visibility:hidden}
+.t1.flow .ftop .fmodes span{color:#f3f2e2;font-weight:400}
 /* measured values */
 .t1.flow .mmps{left:8px;top:122px;width:344px;height:228px;background:none;border:1px solid var(--line);border-right:0;border-radius:6px 0 0 6px;display:block;padding:4px 8px;box-sizing:border-box}
 .t1.flow .mgrid{display:grid;grid-template-columns:1fr 1fr;column-gap:10px}
@@ -594,7 +604,12 @@ body.simple-zoom .t1-scaler{overflow:hidden}
 .t1.flow .smp .gr.o2{color:#f3f1df}
 .t1.flow .smp .gr.o2 b.fi{font-size:52px}.t1.flow .smp .gr.o2 b.et{font-size:34px}
 .t1.flow .smp .gr:nth-of-type(n+5){height:40px}
-.t1.flow .fbar{position:absolute;right:26px;bottom:0;width:78px;height:170px;margin:0;background:#2a2c30;border-radius:5px 5px 0 0}
+.t1.flow .fbar{position:absolute;right:26px;bottom:0;width:78px;height:170px;margin:0;background:none;border-radius:5px 5px 0 0;cursor:pointer;transition:background .4s,box-shadow .4s}
+.t1.flow .fbar .fb-s{opacity:.55;transition:opacity .4s}
+.t1.flow .fbar.pop{background:#dfe3e8;box-shadow:0 0 0 1px #f4f6f8}
+.t1.flow .fbar.pop .fb-s{opacity:1}
+.t1.flow .fbar.pop .fb-h,.t1.flow .fbar.pop .fb-s i{color:#1a1d22}
+.t1.flow .fbar.pop .fb-v{background:#2a2c30;border-radius:0}
 .t1.flow .fbar.agc{right:48px;width:64px}
 .t1.flow .fbar.agb{right:0;width:46px;background:none}
 .t1.flow .fbar .fb-h{display:flex;justify-content:space-around;padding-left:18px;font-size:12px;color:#cfd3da;height:18px;line-height:18px}
@@ -1269,8 +1284,25 @@ function co2Now() {
   return v;
 }
 /* etCO2 in kPa while gas moves through the circuit and the gas module sees it (null when there is nothing to measure) */
+/* What the events do to the machine itself, once a tick (22 Dec 2026, after the anaesthetists' review).
+   Nothing comes back down a disconnected circuit, so the expired volume and minute volume read zero, and the
+   inspired volume is no more than the breath the machine sends. A machine that has stopped measures nothing.
+   Awareness has a cause the candidate can find: the vaporiser was left turned down (a fifth of a MAC), so the
+   end-tidal agent falls as the heart rate and blood pressure climb. */
+function eventTick() {
+  if (!V.power) return;
+  if (V.ambient) { ['ppeak', 'pplat', 'vte', 'vti', 'mv', 'ftot', 'pmean', 'autopeep'].forEach(k => { if (M[k] !== null && M[k] !== undefined) M[k] = 0; }); }
+  else if (P.disc && !V.standby) {
+    if (M.vte !== null) M.vte = 0;
+    if (M.mv !== null) M.mv = 0;
+    if (M.vti !== null) M.vti = Math.min(M.vti, Math.max(100, (V.set.vt || 500) * 1.2));
+  }
+  const aw = evOn('aware');
+  if (aw && !G.awareWas && !V.standby) { const low = Math.max(0.2, Math.round(MAC40[agentKey()] * 2) / 10); if (V.vap > low) { V.vap = low; renderAll(); } }
+  G.awareWas = aw;
+}
 function etco2kPa() {
-  if (!V.power || V.standby || V.selftest > 0 || LIVE.etco2 === null || G.ySealed || P.disc) return null;
+  if (!V.power || V.standby || V.ambient || V.selftest > 0 || LIVE.etco2 === null || G.ySealed || P.disc) return null;
   return LIVE.etco2;
 }
 /* xMAC: the agents and N2O added together as multiples of their age-corrected MAC ([IFU1] p. 103) */
@@ -1978,6 +2010,8 @@ function logEvent(t, p) {
   if (win === 'alarms') renderWindow();
 }
 let msgCycle = 0;
+/* how long the first apnoea alarm stands before the second, higher one (the later machines give their own time) */
+let APNEA2_AFTER = () => 30;
 function topAlarms() {
   return [...active.keys()].map(id => ({id, ...ALARMS[id]})).sort((a, b) => PRI_ORDER[b.p] - PRI_ORDER[a.p]);
 }
@@ -2027,7 +2061,8 @@ function evalAlarms() {
   /* gas measurement. Inspired CO2: 0.7 kPa unless the machine has its own limit (V.lim.fico2high, the second machine) */
   macAlarms(dt);
   if ((G.ico2 || 0) > (V.lim.fico2high || 0.7) && etco2kPa() !== null) raise('inco2'); else if ((G.ico2 || 0) < 0.5) clear('inco2');
-  if (G.fio2 < L.o2low) raise('o2low'); else clear('o2low');
+  /* not in the first 30 s of a case: the circle starts on room air and the fresh gas has to wash in (23 Dec 2026 review) */
+  if (G.fio2 < L.o2low && B.now - V.caseStart > 30) raise('o2low'); else clear('o2low');
   if (L.o2high <= ALIM.o2high.max && G.fio2 > L.o2high) raise('o2high'); else clear('o2high');
   const et = etco2kPa();
   if (et !== null && et > 0.5) G.lastCO2 = B.now;
@@ -2037,7 +2072,7 @@ function evalAlarms() {
   /* Apnoea: no breath and no CO2 for the Apnoea time (20 s, the simulator's); !! then !!! after another 30 s */
   const sinceBreath = B.now - Math.max(B.lastStart, V.caseStart), sinceCO2 = B.now - Math.max(G.lastCO2, V.caseStart, V.modeSince);
   const apnoeic = (m === 'MAN' && sinceBreath >= L.apnoea) || (sinceBreath >= L.apnoea && !V.backupOn) || sinceCO2 >= L.apnoea + 10;
-  if (apnoeic) { G.apneaT += dt; if (G.apneaT > 30) { clear('apnea'); raise('apnea2'); } else raise('apnea'); }
+  if (apnoeic) { G.apneaT += dt; if (G.apneaT > APNEA2_AFTER()) { clear('apnea'); raise('apnea2'); } else raise('apnea'); }
   else { G.apneaT = 0; clear('apnea'); clear('apnea2'); }
   if (B.apnoeaVent) raise('apvent'); else clear('apvent');
   if (!V.backupOn) B.apnoeaVent = false;
@@ -2058,7 +2093,9 @@ function powerTick(dtReal) {
   if (P.mains) { P.batt = Math.min(100, P.batt + dtReal * 0.5); clear('mains'); clear('battmed'); clear('batthi'); clear('battdead'); return; }
   if (!V.power) return;
   raise('mains');
-  P.batt = Math.max(0, P.batt - dtReal * 0.8);
+  /* the battery lasts about 45 minutes (the simulator's own figure, 22 Dec 2026: the reviewers' point was that two
+     minutes was far too short; the real figure for either machine has not been looked up); "mains lost with the battery low" starts at 12% and is empty in about two minutes */
+  P.batt = Math.max(0, P.batt - dtReal * (evOn('battlow') ? 0.1 : 0.037));
   if (P.batt <= 0) { clear('batthi'); raise('battdead'); if (!V.ambient && !V.standby) { V.ambient = true; logEvent('Ventilator stopped: battery empty', 'hi'); } }
   else if (P.batt < 12) { clear('battmed'); raise('batthi'); }
   else if (P.batt < 30) raise('battmed');
@@ -3118,6 +3155,83 @@ function machineCommand(type, key, val) {
   }
   return true;
 }
+
+/* ---------- A CASE ALREADY UNDER WAY (the Anaesthetic Quick Sim) ----------
+   The facilitator's scenario can ask for a patient who is already anaesthetised (live.vent.lung.run = 1): the
+   machine is then switched on, checked, ventilating and delivering sevoflurane when the candidate first sees it,
+   with the gases settled as they would be some minutes into a case. Done once (V.pre is kept with the settings),
+   and only on a machine that is still switched off. lung.wt is the patient's weight in kg, when one was given.
+   run = 2 is the same for a patient with no tube in: see preManual below.
+   The start values are the simulator's own: 7 ml/kg (of the weight given, 350 to 600 ml), 12 breaths a minute,
+   PEEP 5, 50% oxygen in air, 2 l/min of fresh gas and about 1 MAC of sevoflurane for the patient's age. */
+let PRE_QUIET = false;
+const logEventLoud = logEvent;
+logEvent = function (t, p) { if (!PRE_QUIET) logEventLoud(t, p); };
+/* ...and nothing is sent to the session or sounded while the case is being prepared (about 300 writes otherwise) */
+const publishMirrorLoud = publishMirror, soundTickLoud = soundTick;
+publishMirror = function () { if (!PRE_QUIET) publishMirrorLoud(); };
+soundTick = function (dt) { if (!PRE_QUIET) soundTickLoud(dt); };
+/* The scenario's own problems (an empty vaporiser, a closed airway) wait until the case has been prepared, so the
+   candidate sees them begin: the agent falling, the alarms arriving and being logged. */
+function preWithoutProblems(run) {
+  const cfg = LIVE.config, had = !!(cfg && cfg.probs);
+  if (had) applyConfig({...cfg, probs:''});
+  try { run(); } finally { if (had) applyConfig(cfg); }
+}
+/* this machine's own mode and settings for the case (the second machine has its own: scripts/flow/overlay.js) */
+function preSettings(wt) {
+  V.mode = 'SCMV';
+  /* 7 ml/kg: of the weight the facilitator gave, else of the ideal body weight for the patient's sex and height */
+  V.set.vt = clamp(Math.round((wt || calcIBW()) * 7 / 10) * 10, 20, 600);
+  if (wt && wt < 30) V.set.rate = wt < 10 ? 30 : 20;
+}
+function preAnaesthetise(config) {
+  const L = (config && config.lung) || {};
+  /* not on a machine that is already running a case; a power press made before the session arrived does not stop it */
+  if ((L.run !== 1 && L.run !== 2) || V.pre || (V.power && !V.standby)) return;
+  V.pre = true;
+  if (L.run === 2) { preManual(); return; }
+  const wt = Number(L.wt) > 0 ? Number(L.wt) : null;
+  PRE_QUIET = true;
+  try {
+    V.power = true; V.selftest = 0; V.standby = true; V.tests = {sys:'ok', leak:'ok'};
+    if (V.agent !== undefined) V.agent = 'sev';
+    V.set.peep = 5; V.set.rate = 12; V.set.o2 = 50; V.set.carrier = 0;
+    preSettings(wt);
+    const mac = macAge(2.1, patientAge());
+    /* wash in at a high flow, then settle at the maintenance flow */
+    V.set.fgf = 6; V.vap = Math.min(AGENTS.sev.max, +(mac * 1.25).toFixed(1));
+    if (V.set.agent !== undefined) V.set.agent = V.vap;
+    preWithoutProblems(() => {
+      startVentilation();
+      for (let t = 0; t < 480; t += 0.05) advance(0.05);
+      V.set.fgf = 2; V.vap = Math.min(AGENTS.sev.max, +(mac * 1.1).toFixed(1));
+      if (V.set.agent !== undefined) V.set.agent = V.vap;
+      for (let t = 0; t < 60; t += 0.05) advance(0.05);
+      mvLimitsFromSettings();
+    });
+    V.audioPause = 0;
+  } finally { PRE_QUIET = false; }
+  logEvent('Case already under way: ventilating (' + modeLabel() + ') with sevoflurane', 'info');
+  renderAll();
+}
+/* run = 2: a patient with no tube in (just extubated, awake under a spinal, or a failed intubation). The machine is
+   on and checked, in manual ventilation with the face mask, 100% oxygen at a high flow and no vapour. */
+function preManual() {
+  PRE_QUIET = true;
+  try {
+    V.power = true; V.selftest = 0; V.standby = true; V.tests = {sys:'ok', leak:'ok'};
+    V.set.o2 = 100; V.set.carrier = 0; V.set.fgf = 8; V.vap = 0; V.apl = 0;   /* the valve fully open: no pressure held */
+    if (V.set.agent !== undefined) V.set.agent = 0;
+    const prev = V.mode; V.mode = 'MAN'; D = null; if (prev !== 'MAN') modeEntered(prev);
+    preWithoutProblems(() => { startVentilation(); for (let t = 0; t < 60; t += 0.05) advance(0.05); });
+    V.audioPause = 0;
+  } finally { PRE_QUIET = false; }
+  logEvent('Case already under way: manual ventilation by face mask with 100% oxygen', 'info');
+  renderAll();
+}
+/* called after each snapshot from the session, once the machine has been set up or restored (make-a350.mjs) */
+function preCheck() { try { preAnaesthetise(LIVE.config); } catch (e) { PRE_QUIET = false; console.error('The case could not be started already under way', e); } }
 /* ---------- hover hints: what each part of the machine is (the simulator's own text) ---------- */
 /* A mouse or pen resting on anything with data-tip shows a bubble; keyboard focus shows it too. On a touch
    screen nothing pops up (a tap must stay a tap): the Education guide shows the last thing touched instead. */
@@ -3350,7 +3464,8 @@ knob.addEventListener('pointermove', e => {
   while (drag.acc >= 20) { drag.acc -= 20; turn(1); }
   while (drag.acc <= -20) { drag.acc += 20; turn(-1); }
 });
-knob.addEventListener('pointerup', () => { if (drag && drag.moved > 12) suppressClick = true; drag = null; });
+/* a mouse sends a click after a drag (swallowed here); a finger does not, so nothing may be swallowed after a touch drag */
+knob.addEventListener('pointerup', (e) => { if (drag && drag.moved > 12 && e.pointerType === 'mouse') suppressClick = true; drag = null; });
 knob.addEventListener('pointercancel', () => { drag = null; });
 function angleOf(e) { const r = knob.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI; }
 knob.addEventListener('click', () => { if (suppressClick) { suppressClick = false; return; } pressKnob(); });
@@ -3379,7 +3494,7 @@ const VP = window.VENT_PROFILES;
 /* Which machine this page is. The pages share this link layer; the session's live.vent.model says
    which one the facilitator wants, and the others hand over to it (keeping the address's query). */
 const DEVICE_MODEL = 'flow';
-const MODEL_PAGES = {t1:'index.html', c6:'c6.html', a350:'a350.html', flow:'flow.html'};
+const MODEL_PAGES = {t1:'index.html', c6:'c6.html', a350:'a350.html', flow:'flow.html', aisys:'aisys.html', primus:'primus.html', prima:'prima.html', oxylog:'oxylog.html'};
 let switching = false;
 function switchModel(model) {
   if (switching || !MODEL_PAGES[model]) return;
@@ -3522,7 +3637,7 @@ function patientTick(dt) {
 function deviceDefaults() {
   Object.assign(V, {power:false, selftest:0, standby:true, ambient:false, mode:'MAN', set:{...DEFAULT_SET}, lim:{...DEFAULT_LIM}, backupOn:false, cpr:null, psync:false, sigh:false, aprvInit:false,
     gfx:'wave', locked:false, night:false, o2Enrich:0, audioPause:0, manualReq:false, neb:0, startSuppress:0, standbySince:B.now, testRun:null, testMsg:'', tests:{sys:null, leak:null},
-    apl:30, vap:0, agent:'sev', o2sw:'aux', auxO2:0, light:false, more:false, caseStart:B.now, modeSince:B.now});
+    apl:30, vap:0, agent:'sev', o2sw:'aux', auxO2:0, light:false, more:false, pre:false, caseStart:B.now, modeSince:B.now});
   V.sex = LIVE.sex === 'Female' ? 'Female' : 'Male';
   V.set.height = V.sex === 'Female' ? 162 : 174;
   if (LIVE.age !== null && LIVE.age !== undefined) V.set.age = clamp(Math.round(LIVE.age), 1, 110);
@@ -3611,7 +3726,10 @@ function physNow() {
     peep = 0.05 * fl;
   } else {
     /* a patient fighting the ventilator breathes against it: less of each breath reaches the alveoli */
-    const eff = clamp(1 - 0.5 * P.missFrac - 0.15 * P.tiMaxFrac - 0.3 * P.autoFrac - 0.4 * P.fightFrac, 0.3, 1);
+    /* a patient making no effort (paralysed, apnoeic) cannot miss a trigger: only fighting counts, so what the
+       logs still hold from before the relaxant went in does not go on lowering their ventilation (22 Dec 2026) */
+    const still = P.apnoea || pr.sedated || P.passive;
+    const eff = clamp(1 - (still ? 0 : 0.5 * P.missFrac + 0.15 * P.tiMaxFrac + 0.3 * P.autoFrac) - 0.4 * P.fightFrac, 0.3, 1);
     /* a small floor only: with a larger one, CPAP alone looked like doubled ventilation in AECOPD and OHS */
     VA = Math.max(0.02, (P.vtAvg - pr.vd)) * Math.max(P.rr, (M.ftot || P.rr)) * eff;
     fio2 = measuredO2() / 100;
@@ -3634,6 +3752,17 @@ function settingsJSON(mk, c) {
 function limitsJSON() {
   const keys = Object.keys(ALIM).filter(k => typeof V.lim[k] === 'number');
   return JSON.stringify(keys.map(k => [k, ALIM[k].label + (k.endsWith('low') || k === 'plow' || k === 'flow' ? ' low' : k === 'apnoea' ? '' : ' high'), V.lim[k], String(valStr('lim', k, V.lim[k])), ALIM[k].unit || ''])).slice(0, 1500);
+}
+/* What reaches the patient, as the shared report gives it, with two corrections for a patient who cannot breathe
+   (paralysed or apnoeic): a disconnected circuit ventilates nothing at all, and a machine that has stopped still
+   has the patient on it, so it goes on reporting (no ventilation, room air) instead of dropping out. */
+function anaesPhys() {
+  const p = physNow(), still = P.apnoea || P.pr.sedated || P.passive;
+  if (V.power && V.ambient) { p.on = 1; p.conn = 0; p.fio2 = 0.21; p.peep = 0; if (still) p.r = 0; }
+  else if (P.disc && still) p.r = 0;
+  /* a breath well short of the dead space (a closed airway, a total leak) ventilates nothing */
+  else if (still && p.on && P.vtAvg < 0.12) p.r = 0;
+  return p;
 }
 function ventStateNow() {
   const state = !V.power ? 'off' : V.selftest > 0 ? 'selftest' : V.ambient ? 'ambient' : V.standby ? 'standby' : 'ventilating';
@@ -3676,7 +3805,7 @@ function ventStateNow() {
     alarms:topAlarms().map(a => a.p + ':' + a.t).join('|').slice(0, 600),
     win:String(win || '').slice(0, 16), locked:false, sex:V.sex, height:V.set.height, ibw:finiteOr(calcIBW()) || 0,
     tests:('system ' + (V.tests.sys || 'not done') + ', leak ' + (V.tests.leak || 'not done')).slice(0, 40),
-    embedded:EMBEDDED, model:'flow', phys:physNow(), sv:settingsJSON(mk, c), lv, ts:Date.now()
+    embedded:EMBEDDED, model:'flow', phys:anaesPhys(), sv:settingsJSON(mk, c), lv, ts:Date.now()
   };
 }
 let lastMirror = '', lastMirrorAt = 0;
@@ -3689,7 +3818,7 @@ function publishMirror() {
 }
 
 /* ---------- keep the ventilator's state if the page reloads or the monitor re-opens it ---------- */
-const SAVE_KEYS = ['power', 'standby', 'ambient', 'mode', 'set', 'lim', 'sex', 'night', 'tests', 'loud', 'apl', 'vap', 'agent', 'gfx', 'o2sw', 'auxO2', 'light'];
+const SAVE_KEYS = ['power', 'standby', 'ambient', 'mode', 'set', 'lim', 'sex', 'night', 'tests', 'loud', 'apl', 'vap', 'agent', 'gfx', 'o2sw', 'auxO2', 'light', 'pre'];
 const saveKey = () => 'wmebem_flow_' + fb.code;
 function saveDevice() {
   if (!fb.code || !LIVE.key) return;
@@ -3758,6 +3887,7 @@ function applyLive(v) {
   if (LIVE.key === null) { const pressed = V.power || takePendingPower(); LIVE.key = key; LIVE.run = run; if (!restoreDevice()) deviceDefaults(); if (pressed && !V.power) powerOn(); }
   else if (key !== LIVE.key || (run && LIVE.run && run !== LIVE.run)) { LIVE.key = key; LIVE.run = run; deviceDefaults(); }
   else if (run) LIVE.run = run;
+  preCheck();
   applySound();
 }
 
@@ -3870,7 +4000,7 @@ function remoteCommand(c) {
         break;
       case 'lock': if (V.power) { V.locked = val > 0; if (V.locked && E) { confirmEdit(); E = null; } logEvent(V.locked ? 'Screen locked' : 'Screen unlocked', 'info'); renderAll(); } break;
       default: machineCommand(c.type, key, val); break;
-      case 'fresh': deviceDefaults(); logEvent('Ventilator reset to a fresh, switched-off state', 'info'); break;
+      case 'fresh': deviceDefaults(); V.pre = true; logEvent('Ventilator reset to a fresh, switched-off state', 'info'); break;
     }
   } catch (e) { console.error('Ventilator command failed:', e); }
   finally { REMOTE = false; }
@@ -4063,6 +4193,7 @@ let acc250 = 0, acc1000 = 0, lastT = performance.now();
 function advance(dt) {
   engineStep(dt);
   gasTick(dt);
+  eventTick();
   loopTick();
   bagTick();
   editTick(dt);
@@ -4191,7 +4322,7 @@ HELP.rrhigh = '<ul><li>The patient is breathing faster than the limit.</li><li>C
 HELP.rrlow = '<ul><li>Fewer breaths than the limit.</li><li>Check the patient, the set rate and the trigger.</li></ul>';
 DEFAULT_LIM.phigh = 40;
 SAVE_KEYS.push('autoMode', 'agc', 'cat', 'ftab', 'mpage', 'slots', 'wshow');
-Object.assign(V, {autoMode:'PCV+', agc:false, cat:'adult', ftab:'wave', mpage:1, slots:['sev', 'des'], wshow:{vol:false, co2:true, agent:true, overlay:false}, timer:{on:false, t:0}});
+Object.assign(V, {autoMode:'PCV+', agc:false, cat:'adult', ftab:'wave', mpage:1, slots:['sev', 'iso'], wshow:{vol:false, co2:true, agent:true, overlay:false}, timer:{on:false, t:0}});
 TEST_NAME.sys = 'System checkout'; TEST_NAME.leak = 'Leakage test';
 /* The alarm texts and priorities, from the user's manual ([UM] 9.4 Alarm messages, pp. 196-200, and 13.19).
    High: O2 supply pressure: Low, Apnea (Pressure Support and SIMV), Apnea >60 s / >120 s (manual), Airway pressure:
@@ -4211,6 +4342,12 @@ alarmText('plimit', () => V.mode === 'APVcmv' ? 'Regulated Pressure Limited' : '
 Object.assign(ALARMS.plow, {t:'Check breathing circuit', p:'hi'});
 Object.assign(ALARMS.apnea, {t:'Apnea'}); alarmPri('apnea', () => V.mode === 'MAN' ? 'med' : 'hi');
 alarmText('apnea2', () => V.mode === 'MAN' ? (V.cat === 'infant' ? 'Apnea >60 s' : 'Apnea >120 s') : 'Apnea');
+/* the second apnoea alarm says how long it has been, so it comes at that time and not before (23 Dec 2026 review) */
+APNEA2_AFTER = () => V.mode === 'MAN' ? Math.max(30, (V.cat === 'infant' ? 60 : 120) - V.lim.apnoea) : 30;
+/* the minute volume limit keeps this machine's own start value: the first machine's rule (VT x RR - 40%) is not applied */
+mvLimitsFromSettings = function () {};
+/* the first machine's O2 switch is not on this machine */
+HELP.nofg = '<ul><li>No fresh gas is flowing. Set a fresh gas flow.</li><li>If the gas mixer has failed, use the O2 flush, or ventilate with a self-inflating bag and an oxygen cylinder.</li></ul>';
 Object.assign(ALARMS.apnea2, {p:'hi'}); Object.assign(ALARMS.apvent, {t:'Backup ventilation', p:'low'});
 Object.assign(ALARMS.mvlow, {t:'Expiratory Minute Volume: Low', p:'hi'}); Object.assign(ALARMS.mvhigh, {t:'Expiratory Minute Volume: High', p:'med'});
 Object.assign(ALARMS.inco2, {t:'FiCO2: High', p:'med'}); Object.assign(ALARMS.o2low, {t:'FiO2: Low', p:'hi'}); Object.assign(ALARMS.o2high, {t:'FiO2: High', p:'med'});
@@ -4255,6 +4392,17 @@ macAlarms = function (dt) {
 };
 /* Autoset ([UM] 9.2.1): Ppeak + 10 (at least 35), MVe -50% and +50%, RR -40% and +40%, PEEP -3 and +5, from the
    values measured now, in the controlled modes. */
+/* PRVC ([UM] p. 220): the pressure is regulated breath by breath, in steps of up to 3 cmH2O, and is limited to
+   5 cmH2O below the set upper pressure limit (the first machine's own margin is 10). */
+adaptAPV = function (br) {
+  if (br.sigh || P.disc) return;
+  const tgt = (B.apnoeaVent ? backupSet().vt : V.set.vt) / 1000;
+  const maxP = Math.max(5, V.lim.phigh - 5 - V.set.peep);
+  const want = br.VT > 0.02 ? B.apvP * tgt / br.VT : B.apvP + 3;
+  const np = B.apvP + clamp(want - B.apvP, -3, 3);
+  B.apvLim = np > maxP + 0.01 && br.VT < tgt * 0.95;
+  B.apvP = clamp(np, 5, maxP);
+};
 autoLimits = function () {
   if (V.standby || V.mode === 'MAN' || M.mv === null || !(M.mv > 0)) { scrToast('Autoset uses the measured values in automatic ventilation.'); return; }
   const half = v => Math.round(v * 2) / 2, L = V.lim;
@@ -4428,7 +4576,7 @@ function flowSync(dt) {
   if (!AUTO_MODES.includes(V.autoMode)) V.autoMode = 'PCV+';
   if (D) D.t0 = B.now;   /* the mode windows do not time out while they are open */
   if (V.gfx !== FL.gfx) { if (FL.gfx !== null) V.ftab = V.gfx === 'loops' ? 'loops' : 'wave'; FL.gfx = V.gfx; }   /* the facilitator's Curves / Loops */
-  if (!Array.isArray(V.slots) || V.slots.length !== 2) V.slots = ['sev', 'des'];
+  if (!Array.isArray(V.slots) || V.slots.length !== 2) V.slots = ['sev', 'iso'];   /* the two agents Worcester uses (Jake, 22 Dec 2026) */
   if (!V.slots.includes(agentKey())) V.slots[0] = agentKey();
   if (!V.wshow) V.wshow = {vol:false, co2:true, agent:true, overlay:false};
   if (V.wshow.agent === undefined) { V.wshow.agent = true; V.wshow.vol = false; }   /* a layout saved before the agent curve existed */
@@ -4447,7 +4595,7 @@ advance = function (dt) { advanceA(dt); flowSync(dt); };
 const deviceDefaultsA = deviceDefaults;
 deviceDefaults = function () {
   deviceDefaultsA();
-  Object.assign(V, {autoMode:'PCV+', agc:false, cat:'adult', ftab:'wave', mpage:1, slots:['sev', 'des'], wshow:{vol:false, co2:true, agent:true, overlay:false}, timer:{on:false, t:0}});
+  Object.assign(V, {autoMode:'PCV+', agc:false, cat:'adult', ftab:'wave', mpage:1, slots:['sev', 'iso'], wshow:{vol:false, co2:true, agent:true, overlay:false}, timer:{on:false, t:0}});
   Object.assign(FL, {pinsp:null, ti:null, vap:null, gfx:null}); RM.on = false; RM.hist = []; RM.done = null; ST.res = null; AG.pred = null;
   flowDerive(V.set);
 };
@@ -4459,6 +4607,8 @@ deviceDefaults = function () {
    100% at 10 l/min, are the simulator's. */
 function o2Guard(dt) {
   if (!V.power || V.standby || V.selftest > 0 || B.now - B.lastStart > 12) { FL.o2T = 0; return; }
+  /* with no oxygen supply the machine has no oxygen to flush or to add: the alarms stand, the settings are left alone */
+  if (P && P.o2fail) { FL.o2T = 0; FL.sflush = 0; return; }
   if (G.fio2 < 17.5 && !FL.sflush) {
     FL.sflush = 10; V.set.carrier = 0; V.set.o2 = 100; V.set.fgf = Math.max(V.set.fgf, 10); if (V.agc) V.set.tfio2 = Math.max(V.set.tfio2, 60);
     logEvent('Safety flush: inspired oxygen very low. Gas mix O2/AIR, O2 100 %, fresh gas flow ' + fmt(V.set.fgf, 1) + ' l/min', 'hi');
@@ -4751,6 +4901,17 @@ machineCommand = function (type, key, val) {
   machineCommandA(type, key, val);
 };
 
+/* a case already under way (scripts/a350/hardware.js preAnaesthetise): this machine starts in pressure control on
+   the ventilator, with the patient's weight in the patient settings */
+preSettings = function (wt) {
+  V.autoMode = 'PCV+'; V.mode = 'PCV+';
+  if (wt) V.set.weight = clamp(Math.round(wt), 3, 250);
+  /* the pressure that gives about 7 ml/kg (of the weight given, else the ideal body weight) in this patient's lungs */
+  const C = P && P.pr && P.pr.C > 0 ? P.pr.C : 0.05;
+  V.set.pcab = clamp(Math.round((wt || calcIBW()) * 0.007 / C), 5, 25);
+  flowDerive(V.set);
+};
+
 /* ======================= the second anaesthetic machine: what is on the screen =======================
    The arrangement follows the screen pictures in [RM] and [AGC] and the drawings in [SG]: the date, patient and
    mains symbol at the top left, the timer in the middle, the ventilation mode with MANUAL under it and the switch
@@ -4768,8 +4929,8 @@ const ICON = {
   batt:'<svg viewBox="0 0 26 14" width="22" height="12" aria-hidden="true"><rect x="1" y="1" width="21" height="12" fill="none" stroke="currentColor" stroke-width="2"/><rect x="23" y="4" width="3" height="6" fill="currentColor"/></svg>',
   bell:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 3l16 18" stroke="currentColor" stroke-width="2.4"/></svg>',
   watch:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="14" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 14V9M9.5 2.5h5M12 3v3" stroke="currentColor" stroke-width="2" fill="none"/></svg>',
-  wave:'<svg viewBox="0 0 34 20" width="32" height="18" aria-hidden="true"><path d="M1 12h6l2-9 3 15 2-6h6l3 3 3-3h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>',
-  hand:'<svg viewBox="0 0 30 22" width="28" height="20" aria-hidden="true"><ellipse cx="11" cy="12" rx="9" ry="7" fill="currentColor"/><path d="M19 9l9-5M20 12h9M19 15l8 4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  wave:'<svg viewBox="0 0 34 20" width="32" height="18" aria-hidden="true"><path d="M1 9h4V3h6v6h3l3 8 3-8h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M27 5l5 4-5 4z" fill="currentColor"/></svg>',
+  hand:'<svg viewBox="0 0 30 22" width="28" height="20" aria-hidden="true"><path d="M3 3l6 5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M8 7c5-3 13-3 18 1 3 3 1 7-3 7-2 0-3 1-4 3-2 3-7 3-9 0-3-3-4-8-2-11z" fill="currentColor"/><path d="M12 9c3 2 6 2 10 1" stroke="#0b0e33" stroke-width="1.4" fill="none"/></svg>',
   home:'<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3 12l9-8 9 8M6 10v10h4v-6h4v6h4V10" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
   lock:'<svg viewBox="0 0 16 20" width="12" height="15" aria-hidden="true"><rect x="1" y="8" width="14" height="11" rx="2" fill="currentColor"/><path d="M4 8V6a4 4 0 0 1 8 0v2" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>',
   up:'<svg viewBox="0 0 22 12" width="22" height="12" aria-hidden="true"><path d="M2 10l9-8 9 8" fill="none" stroke="currentColor" stroke-width="2"/></svg>'
@@ -4809,7 +4970,7 @@ const ICON = {
   $('#knob').dataset.tip = 'Rotary knob: turn it to move between the touch pads (a blue frame), press it to activate the pad (blue), turn to change the value and press again to confirm.';
   /* the hardware: the O2 flush above the vaporiser slots ([SG] p. 15), the APL valve with the MAN/AUTO switch, the bag */
   const vap = $('#hwVap');
-  vap.querySelector('.hw-h').innerHTML = 'Vaporizer slots<small id="vapName"></small>';
+  vap.querySelector('.hw-h').innerHTML = 'Vaporiser slots<small id="vapName"></small>';
   add(vap, 'div', 'fslots', 'fslots');
   vap.dataset.tip = 'Vaporizer slots: two electronic vaporizers. The one in use is chosen on the screen (the Gas settings tab) and its concentration is set with the agent pad. Touch a slot here to fit a different vaporizer in it (a simulator aid).';
   vap.addEventListener('click', e => { const b = e.target.closest('[data-slot]'); if (b && V.power && V.selftest <= 0) { FS.slot = Number(b.dataset.slot); fopen('vapfit'); } else if (b) toast('Switch the machine on first.'); });
@@ -4866,7 +5027,11 @@ const ICON = {
   }, true);
 })();
 /* what is chosen in a window before Accept */
-const FS = {slot:0, gas:null, end:null, sco:null};
+const FS = {slot:0, gas:null, end:null, sco:null, fbarUntil:0};
+/* the fresh gas bars: touching them, or a fresh gas pad, brings up their pale box with the scale; it goes again after a few seconds
+   (as Jake described the real screen, 22 Dec 2026; five seconds is the simulator's own) */
+function fbarPop() { FS.fbarUntil = Date.now() + 5000; const el = document.querySelector('#smp .fbar'); if (el) el.classList.add('pop'); setTimeout(() => { if (Date.now() >= FS.fbarUntil) document.querySelectorAll('#smp .fbar').forEach(x => x.classList.remove('pop')); }, 5100); }
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#smp .fbar, #screen [data-key="fgf"], #screen [data-key="o2"], #screen [data-key="carrier"]')) fbarPop(); });
 function flowAct(what, arg) {
   switch (what) {
     case 'open': fopen(arg); break;
@@ -5036,7 +5201,7 @@ renderModeName = function () {
     + `<button class="pt" data-kf data-fl="patient" data-tip="Patient: category, age, weight and height. Touch to open Patient settings." aria-label="Patient settings">${infant() ? ICON.inf : ICON.pat}<span>PBW: ${pbwOf({cat:V.cat, weight:V.set.weight, height:V.set.height, sex:V.sex})} kg</span><span class="pw ${P.mains ? '' : 'batt'}" title="${P.mains ? 'Mains power' : 'Battery'}">${P.mains ? ICON.plug : ICON.batt + ' ' + Math.round(P.batt) + '%'}</span></button>`
     + `<div class="nt">${esc(note)}</div>`;
   top.innerHTML = `<button class="fmodes" data-kf data-fl="selmode" data-tip="The ventilation mode. Touch it to open Select ventilation mode. White is the mode in use; grey is waiting for the MAN/AUTO switch." aria-label="Ventilation mode: ${esc(mName(V.mode))}. Touch to select the automatic mode">`
-    + `<span class="fam ${man ? 'off' : ''}" id="fmName">${esc(mName(auto).toUpperCase())} ${ICON.wave}</span>`
+    + `<span class="fam ${man ? 'off hid' : ''}" id="fmName">${esc(mName(auto).toUpperCase())} ${ICON.wave}</span>`
     + (V.agc ? `<span class="fag ${man || !scoPassed() ? 'off' : ''}">AGC</span>` : '')
     + `<span class="fmm ${man ? '' : 'off'}">MANUAL ${ICON.hand}</span></button>`
     + `<span class="fsw ${man ? 'man' : 'auto'}" aria-hidden="true"><i></i></span>`;
@@ -5147,7 +5312,7 @@ renderSMP = function (pri) {
   /* the bars */
   const fg = G.fg || freshGas(), n2o = V.set.carrier === 1, fO2 = sb ? 0 : fg.mixer * V.set.o2 / 100, fB = sb ? 0 : fg.mixer - fO2;
   const agc = agcOn();
-  h += `<div class="fbar${agc ? ' agc' : ''}" data-tip="The fresh gas: oxygen and ${n2o ? 'nitrous oxide' : 'air'} in litres a minute${agc ? ', and the agent being used in millilitres of liquid an hour' : ''}."><div class="fb-h"><span>O<sub>2</sub></span><span>${n2o ? 'N<sub>2</sub>O' : 'Air'}</span></div>`
+  h += `<div class="fbar${agc ? ' agc' : ''}${Date.now() < FS.fbarUntil ? ' pop' : ''}" data-tip="The fresh gas: oxygen and ${n2o ? 'nitrous oxide' : 'air'} in litres a minute${agc ? ', and the agent being used in millilitres of liquid an hour' : ''}."><div class="fb-h"><span>O<sub>2</sub></span><span>${n2o ? 'N<sub>2</sub>O' : 'Air'}</span></div>`
     + `<div class="fb-s">${[20, 10, 5, 1, 0.5, 0].map(v => `<i style="bottom:${flowY(v)}%">${v}</i>`).join('')}</div>`
     + `<div class="fb-c"><i class="o" style="height:${flowY(fO2)}%"></i><i class="b" style="height:${flowY(fB)}%"></i></div>`
     + `<div class="fb-v"><b>${fmt(fO2, 1)}</b> ${fmt(fB, 1)}<small>l/min</small></div></div>`;
@@ -5188,8 +5353,27 @@ renderHW = function () {
   sw.innerHTML = `<span class="${man ? 'on' : ''}">MAN</span><span class="${man ? '' : 'on'}">AUTO</span>`;
   $('#aplVal').textContent = V.apl > 0 ? V.apl : 'SP';
   $('#vapName').textContent = V.vap > 0 ? AGENTS[agentKey()].name + ' ' + fmt(V.vap, 1) + ' %' : 'agent OFF';
-  $('#fslots').innerHTML = (V.slots || ['sev', 'des']).map((a, i) => { const act = a === agentKey(); return `<button type="button" class="slot${act ? ' act' : ''}${act && V.vap > 0 ? ' run' : ''}" data-slot="${i}" style="--gc:${AGENTS[a].colour}" aria-label="Vaporizer slot ${i + 1}: ${AGENTS[a].name}${act ? ', in use' : ''}. Touch to fit a different vaporizer"><i></i><b>${AGENTS[a].name}</b><small>${act ? (V.vap > 0 ? 'delivering' : 'selected') : 'standby'}</small></button>`; }).join('');
-  $('#fk_start').classList.toggle('lit', on && V.standby); $('#fk_end').classList.toggle('lit', on && !V.standby);
+  /* each vaporiser drawn as a cassette in its slot: the agent's colour on the lid and filler cap, a sight glass with
+     the liquid level, a status lamp and the locking handle (the simulator's own drawing) */
+  $('#fslots').innerHTML = (V.slots || ['sev', 'iso']).map((a, i) => {
+    const act = a === agentKey(), run = act && V.vap > 0 && on && !V.standby;
+    const lvl = clamp((190 + (AG_KEYS.indexOf(a) * 37) % 90 - Math.min(150, Math.round(G.used[a] * 1000 / AGENTS[a].liq))) / 300, 0.03, 1) * (act && evOn('vapempty') ? 0.04 : 1);
+    return `<button type="button" class="slot${act ? ' act' : ''}${act && V.vap > 0 ? ' run' : ''}" data-slot="${i}" style="--gc:${AGENTS[a].colour}" aria-label="Vaporiser slot ${i + 1}: ${AGENTS[a].name}${act ? ', in use' : ''}. Touch to fit a different vaporiser">
+      <svg viewBox="0 0 112 176" aria-hidden="true"><defs><linearGradient id="vb${i}" x1="0" x2="1"><stop offset="0" stop-color="#c9ced3"/><stop offset=".18" stop-color="#f6f7f8"/><stop offset=".8" stop-color="#e3e6e9"/><stop offset="1" stop-color="#aeb4ba"/></linearGradient></defs>
+      <rect x="6" y="2" width="100" height="172" rx="5" fill="#3b4046"/><rect x="10" y="6" width="92" height="164" rx="3" fill="#23272b"/>
+      <rect x="14" y="30" width="84" height="136" rx="6" fill="url(#vb${i})" stroke="#8b9198"/>
+      <path d="M14 36a6 6 0 0 1 6-6h72a6 6 0 0 1 6 6v20H14z" fill="var(--gc)" stroke="rgba(0,0,0,.35)"/>
+      <rect x="40" y="10" width="32" height="22" rx="4" fill="var(--gc)" stroke="rgba(0,0,0,.45)"/><rect x="46" y="14" width="20" height="5" rx="2" fill="rgba(0,0,0,.25)"/>
+      <text x="56" y="49" text-anchor="middle" font-size="11.5" font-weight="700" fill="#151515">${AGENTS[a].name}</text>
+      <rect x="24" y="66" width="16" height="74" rx="7" fill="#f4f6f7" stroke="#6d747b"/><rect x="26.5" y="${(68 + 70 * (1 - lvl)).toFixed(1)}" width="11" height="${(70 * lvl).toFixed(1)}" rx="5" fill="var(--gc)" opacity=".8"/>
+      <g stroke="#6d747b" stroke-width="1"><path d="M43 70h5M43 86h3M43 103h5M43 120h3M43 137h5"/></g>
+      <text x="51" y="73" font-size="7" fill="#555">max</text><text x="51" y="140" font-size="7" fill="#555">min</text>
+      <circle cx="78" cy="76" r="6" fill="${run ? '#35d06a' : act ? '#f2c230' : '#7a8086'}" stroke="#3d4247"/>${run ? '<circle cx="78" cy="76" r="9" fill="none" stroke="#35d06a" opacity=".5"/>' : ''}
+      <rect x="64" y="96" width="28" height="40" rx="4" fill="#d3d7db" stroke="#7d848b"/><rect x="69" y="${act ? 118 : 101}" width="18" height="13" rx="3" fill="#5f666d"/>
+      <rect x="20" y="146" width="72" height="14" rx="2" fill="#fff" stroke="#9aa0a6"/><text x="56" y="156.5" text-anchor="middle" font-size="8.5" font-weight="700" fill="#333">${act ? (V.vap > 0 ? 'DELIVERING' : 'SELECTED') : 'STANDBY'}</text></svg>
+      <small class="sr">${act ? (V.vap > 0 ? 'delivering' : 'selected') : 'standby'}</small></button>`; }).join('');
+  /* the Start case half is lit green while a case is running (the photo of Worcester's machine, 21 Dec 2026) */
+  $('#fk_start').classList.toggle('lit', on && !V.standby); $('#fk_end').classList.remove('lit');
   $('#fk_audio').classList.toggle('lit', on && V.audioPause > 0); $('#fk_timer').classList.toggle('lit', on && V.timer && V.timer.on);
 };
 

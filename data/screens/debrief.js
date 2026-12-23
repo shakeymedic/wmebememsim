@@ -379,10 +379,11 @@
         );
     };
 
-    const DebriefScreen = ({ sim, onExit, onReturn, autoFeedback }) => {
+    const DebriefScreen = ({ sim, onExit, onReturn, autoFeedback, sessionID }) => {
         const { state } = sim;
         const { Lucide, Button } = window;
         const scenario = state.scenario || {};
+        React.useEffect(() => { if (window.RunAids) window.RunAids.countUsage('debrief_opened', state.runId); }, [state.runId]);
         // QUICK SIM DEBRIEF. Quick Sim produces a real, lightweight debrief — event
         // log, vitals trend graph and instructor notes — but there is no scenario, so there are no
         // learning objectives to score and no score to show. Every scenario-dependent block below is
@@ -450,6 +451,7 @@
         const conversionEvents = state.log.filter(l => /^Rhythm:/.test(l.msg || '') && /\u2192/.test(l.msg || ''));
         // The Defibrillation summary is shown only when a shock was given (any mode).
         const shockTotal = Number(defibMetrics.shockCount) || shockEvents.length || 0;
+        const cprMetrics = window.CprMetrics ? window.CprMetrics.compute(state.history, state.log) : null;
         const simMode = ventSim ? 'Ventilator Sim' : defibSim ? 'Defib Sim' : isQuickSim ? 'Quick Sim' : null;
         const simModeDetail = ventSim ? `${ventSim.name} \u00b7 ${ventSim.mode === 'assessment' ? 'Assessment' : 'Education'} mode`
             : defibSim ? `${defibSim.name} \u00b7 ${defibSim.mode === 'assessment' ? 'Assessment' : 'Education'} mode`
@@ -532,8 +534,9 @@
             // that were and were not done, so a partial objective is never printed as a bare failure.
             const objRows = allObjectives.map(obj => {
                 const r = statusOf(obj);
-                const colour = r.status === 'met' ? '#22c55e' : r.status === 'partial' ? '#fbbf24' : '#ef4444';
-                const label = r.status === 'met' ? '\u2713 Met' : r.status === 'partial' ? '\u25D0 Partly done' : '\u2715 Not Met';
+                const unassessed = r.status === 'none' && r.facilitatorJudged;
+                const colour = r.status === 'met' ? '#22c55e' : r.status === 'partial' ? '#fbbf24' : unassessed ? '#94a3b8' : '#ef4444';
+                const label = r.status === 'met' ? '\u2713 Met' : r.status === 'partial' ? '\u25D0 Partly done' : unassessed ? '\u2013 Not assessed' : '\u2715 Not Met';
                 const detail = (r.components && r.components.length)
                     ? `${r.metComponents.length ? 'Done: ' + esc(r.metComponents.join(', ')) : ''}${r.metComponents.length && r.missingComponents.length ? '<br>' : ''}${r.missingComponents.length ? 'Not done: ' + esc(r.missingComponents.join(', ')) : ''}`
                     : `<span style="color:#64748b;">Facilitator judgement${r.status === 'met' ? ': ticked as demonstrated' : ': not ticked'} (not scored from actions).</span>`;
@@ -552,7 +555,7 @@
             // there are no objectives, rather than printing "100% of 0".
             const scoreBlock = score === null
                 ? `<div><div style="font-size:.75rem;color:#64748b;text-transform:uppercase;">Mode</div><div style="font-size:1.5rem;font-weight:bold;">${esc(simMode || 'Scenario')}</div><div style="font-size:.7rem;color:#64748b;">${esc(simModeDetail || 'No learning objectives \u2014 nothing to score')}</div></div>`
-                : `<div><div style="font-size:.75rem;color:#64748b;text-transform:uppercase;">Score (fully met)</div><div class="score">${esc(score)}%</div></div><div><div style="font-size:.75rem;color:#64748b;text-transform:uppercase;">Objectives Met</div><div style="font-size:1.5rem;font-weight:bold;">${esc(objectivesMet)} / ${esc(objectivesTotal)}</div>${partialCount ? `<div style="font-size:.7rem;color:#fbbf24;">+ ${esc(partialCount)} partly done</div>` : ''}</div>${partialCount ? `<div><div style="font-size:.75rem;color:#64748b;text-transform:uppercase;">With partial credit</div><div style="font-size:1.5rem;font-weight:bold;color:#fbbf24;">${esc(partialScore)}%</div><div style="font-size:.7rem;color:#64748b;">components done / components expected</div></div>` : ''}`;
+                : `<div><div style="font-size:.75rem;color:#64748b;text-transform:uppercase;">Score (fully met${(progress.notAssessed || 0) > 0 ? ', of those assessed' : ''})</div><div class="score">${(progress.notAssessed || 0) >= objectivesTotal ? '\u2013' : esc(score) + '%'}</div></div><div><div style="font-size:.75rem;color:#64748b;text-transform:uppercase;">Objectives Met</div><div style="font-size:1.5rem;font-weight:bold;">${esc(objectivesMet)} / ${esc(objectivesTotal)}</div>${partialCount ? `<div style="font-size:.7rem;color:#fbbf24;">+ ${esc(partialCount)} partly done</div>` : ''}</div>${partialCount ? `<div><div style="font-size:.75rem;color:#64748b;text-transform:uppercase;">With partial credit</div><div style="font-size:1.5rem;font-weight:bold;color:#fbbf24;">${esc(partialScore)}%</div><div style="font-size:.7rem;color:#64748b;">components done / components expected</div></div>` : ''}`;
             const objCard = objectivesTotal === 0 ? '' : `<div class="card"><h3 style="color:#a78bfa;margin-top:0;">Learning Objectives</h3><p style="color:#94a3b8;font-size:.8rem;margin-top:0;">Objectives made of more than one component are only \u201cmet\u201d when every component was done. Anything started but incomplete is shown as partly done, with the missing component named \u2014 a low score here is a discussion point, not a verdict.</p><table><thead><tr><th>Objective</th><th>Status</th><th>Components</th></tr></thead><tbody>${objRows}</tbody></table></div>`;
             // Light, print-friendly theme (it used to be dark, which printed as solid black pages).
             // The inline colours inside the cards were written for a dark background, so the CSS
@@ -564,7 +567,7 @@
             const ventFeedbackCard = ventReview ? `<div class="card"><h3 style="margin-top:0;">Ventilator feedback</h3>${ventSim ? `<p class="muted" style="margin-top:0;">${esc(ventSim.name)} &middot; ${ventSim.mode === 'assessment' ? 'Assessment' : 'Education'} mode</p>` : ''}${ventReview.stats.length ? `<ul>${li(ventReview.stats)}</ul>` : ''}${ventReview.good.length ? `<h4>Good practice</h4><ul>${li(ventReview.good)}</ul>` : ''}${ventReview.improve.length ? `<h4>Areas for improvement</h4><ul>${li(ventReview.improve)}</ul>` : ''}${ventReview.problems.length ? `<h4>Problems</h4><ul>${li(ventReview.problems.map(p => p.text))}</ul>` : ''}</div>` : '';
             const skillsCard = skillMarks.length ? `<div class="card"><h3 style="margin-top:0;">Skills checklist</h3><table class="compact"><thead><tr><th>Skill</th><th>Marked</th></tr></thead><tbody>${skillMarks.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v ? 'Observed' : 'Needs improvement'}</td></tr>`).join('')}</tbody></table></div>` : '';
             const markSheetCard = hasMarkSheet ? `<div class="card"><h3 style="margin-top:0;">${MS.get(scenario).kind === 'assessment' ? 'Team leader assessment' : 'Mark sheet'}</h3>${MS.criteriaHtml(scenario, sheetMarks)}</div>` : '';
-            const html = `<!DOCTYPE html><html lang="en-GB"><head><meta charset="UTF-8"><title>Debrief \u2014 ${safeTitle}</title><style>${reportCss}</style></head><body><h1>${safeTitle}</h1><h2>Simulation Debrief Report &nbsp;&bull;&nbsp; ${esc(new Date().toLocaleString('en-GB'))}</h2><div class="card"><div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;">${scoreBlock}<div><div style="font-size:.75rem;color:#64748b;text-transform:uppercase;">Duration</div><div style="font-size:1.5rem;font-weight:bold;">${esc(durationText)}</div></div></div></div>${defibFeedbackCard}${ventFeedbackCard}${markSheetCard}${skillsCard}${objCard}${trendCard}${devCard}${defibCard}<div class="card breakable"><h3 style="color:#38bdf8;margin-top:0;">Simulation Log</h3><table><thead><tr><th>Time</th><th>Event</th></tr></thead><tbody>${logRows}</tbody></table></div><div class="card"><h3 style="color:#fbbf24;margin-top:0;">Instructor Notes</h3><div style="white-space:pre-wrap;">${esc(instructorNotes)}</div></div></body></html>`;
+            const html = `<!DOCTYPE html><html lang="en-GB"><head><meta charset="UTF-8"><title>Debrief \u2014 ${safeTitle}</title><style>${reportCss}</style></head><body><h1>${safeTitle}</h1><h2>Simulation Debrief Report &nbsp;&bull;&nbsp; ${esc(new Date().toLocaleString('en-GB'))}</h2><div class="card"><div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;">${scoreBlock}<div><div style="font-size:.75rem;color:#64748b;text-transform:uppercase;">Duration</div><div style="font-size:1.5rem;font-weight:bold;">${esc(durationText)}</div></div></div></div>${defibFeedbackCard}${ventFeedbackCard}${markSheetCard}${skillsCard}${objCard}${trendCard}${devCard}${defibCard}${window.CprMetrics ? window.CprMetrics.reportHtml(cprMetrics) : ''}${window.RunAids ? window.RunAids.issuesReportHtml(state.log) + window.RunAids.teamReportHtml(state.runId) : ''}<div class="card breakable"><h3 style="color:#38bdf8;margin-top:0;">Simulation Log</h3><table><thead><tr><th>Time</th><th>Event</th></tr></thead><tbody>${logRows}</tbody></table></div><div class="card"><h3 style="color:#fbbf24;margin-top:0;">Instructor Notes</h3><div style="white-space:pre-wrap;">${esc(instructorNotes)}</div></div></body></html>`;
             if (mode === 'print') {
                 // Opened from the click itself, so popup blockers allow it. If one still blocks it,
                 // fall back to downloading the same file.
@@ -609,10 +612,10 @@
                 title: cap(scenario.title || simMode || 'Simulation', 90),
                 duration: durationText,
                 score: score === null ? null : score,
-                met: objectivesMet, total: objectivesTotal, partial: partialCount,
+                met: objectivesMet, total: objectivesTotal - (progress.notAssessed || 0), partial: partialCount,
                 objectives: allObjectives.slice(0, 12).map(obj => {
                     const r = statusOf(obj);
-                    return { text: cap(obj, 140), status: r.status === 'met' ? 'met' : r.status === 'partial' ? 'partial' : 'none',
+                    return { text: cap(obj, 140), status: r.status === 'met' ? 'met' : r.status === 'partial' ? 'partial' : (r.facilitatorJudged ? 'unassessed' : 'none'),
                              missing: cap((r.missingComponents || []).join(', '), 120) };
                 }),
                 moments: keep.map(l => ({ t: String(l.simTime || ''), msg: cap(l.msg, 110), rhythm: classifyEvent(l) === 'rhythm' })),
@@ -638,9 +641,9 @@
             <div className="h-full flex flex-col bg-slate-900 p-4 overflow-hidden max-lg:h-auto max-lg:overflow-visible max-md:p-3" data-testid="debrief-screen">
                 {/* Below lg the two columns stack, so the page scrolls as one instead of splitting the
                     screen's height between them; on phones the header stacks and its buttons go two a row. */}
-                <div className="flex justify-between items-center gap-3 mb-4 border-b border-slate-700 pb-4 max-md:flex-col max-md:items-stretch">
+                <div className="flex justify-between items-center gap-3 mb-4 border-b border-slate-700 pb-4 max-xl:flex-col max-xl:items-stretch">
                     <div className="min-w-0">
-                        <h1 className="text-2xl max-md:text-xl font-bold text-white flex items-center gap-2"><Lucide icon="check-circle" className="text-emerald-500"/> Simulation Complete</h1>
+                        <h1 className="text-2xl max-md:text-xl font-bold text-white flex items-center gap-2 whitespace-nowrap"><Lucide icon="check-circle" className="text-emerald-500"/> Simulation Complete</h1>
                         <p className="text-slate-400">
                             {scenario.title || 'Simulation'}
                             {isQuickSim && <span className="ml-2 text-[10px] uppercase tracking-wider font-bold text-sky-400 border border-sky-700 bg-sky-950/40 rounded px-1.5 py-0.5">Quick Sim &middot; no scenario</span>}
@@ -745,8 +748,8 @@
                             ) : (
                                 <div className="flex items-center gap-4 mb-4 flex-wrap">
                                     <div>
-                                        <div className="text-4xl font-bold text-sky-400">{score}%</div>
-                                        <div className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Fully met</div>
+                                        <div className="text-4xl font-bold text-sky-400" data-testid="debrief-score">{(progress.notAssessed || 0) >= objectivesTotal ? '\u2013' : `${score}%`}</div>
+                                        <div className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">{(progress.notAssessed || 0) > 0 ? `Fully met, of the ${objectivesTotal - progress.notAssessed} assessed (${progress.notAssessed} for you to tick)` : 'Fully met'}</div>
                                     </div>
                                     {/* Partial credit is shown next to the strict score, never
                                         folded into it, so a part-treated multi-component objective reads as
@@ -793,6 +796,46 @@
                                                 <span className="text-red-300">{l.msg}</span>
                                             </div>
                                         ))}
+                                    </div>
+                                )}
+                            </div>
+                            )}
+
+                            {/* System issues noted during the run (data/screens/runaids.js). */}
+                            {window.RunAids && <window.RunAids.DebriefIssues log={state.log} title={scenario.title} />}
+                            {window.RunAids && <window.RunAids.TeamSkills runId={state.runId} />}
+                            {window.RunAids && <window.RunAids.DebriefFeedback sessionID={sessionID} />}
+
+                            {/* CPR numbers (data/cprmetrics.js): shown whenever the patient had no pulse. */}
+                            {cprMetrics && (
+                            <div className="mb-4 bg-slate-900 border border-rose-900/60 rounded p-3" data-testid="debrief-cpr">
+                                <h4 className="text-xs font-bold text-rose-300 uppercase mb-1 flex items-center gap-1"><Lucide icon="heart-pulse" className="w-3 h-3"/> CPR</h4>
+                                <p className="text-[10px] text-slate-400 mb-2">From when compressions were marked as running: these measure the presses, not the depth or rate of real compressions.</p>
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                    {window.CprMetrics.tiles(cprMetrics).map(([lbl, val, hint]) => (
+                                        <div key={lbl} className="bg-slate-800 rounded p-2 text-center border border-slate-700" data-testid={`cpr-tile-${lbl.toLowerCase().replace(/[^a-z]+/g, '-')}`}>
+                                            <div className="text-[10px] font-bold uppercase text-slate-400">{lbl}</div>
+                                            <div className="text-base font-mono font-bold text-white">{val}</div>
+                                            {hint && <div className="text-[10px] text-slate-400 leading-tight">{hint}</div>}
+                                        </div>
+                                    ))}
+                                </div>
+                                {cprMetrics.pauses.length > 0 && (
+                                    <div className="mt-2">
+                                        <div className="text-[10px] font-bold uppercase text-slate-400 mb-1">Pauses in compressions (longer than {cprMetrics.longPauseSeconds} s in amber, as discussion points)</div>
+                                        <div className="flex flex-wrap gap-1" data-testid="cpr-pauses">
+                                            {cprMetrics.pauses.map((p, i) => (
+                                                <span key={i} className={`text-[11px] font-mono rounded px-1.5 py-0.5 border ${p.length > cprMetrics.longPauseSeconds ? 'border-amber-500 text-amber-300' : 'border-slate-600 text-slate-300'}`} title={p.endedBy === 'compressions' ? 'Compressions restarted' : 'Arrest ended (ROSC or finish)'}>
+                                                    {window.CprMetrics.clock(p.start)} · {window.CprMetrics.dur(p.length)}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                                {cprMetrics.stretches.length > 0 && (
+                                    <div className="mt-2 text-[11px] text-slate-300" data-testid="cpr-stretches">
+                                        <span className="text-[10px] font-bold uppercase text-slate-400">Runs of compressions: </span>
+                                        {cprMetrics.stretches.map(st => window.CprMetrics.dur(st.length)).join(', ')}
                                     </div>
                                 )}
                             </div>

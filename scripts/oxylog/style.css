@@ -1,0 +1,111 @@
+/* ===== The second transport ventilator (model key 'oxylog'): a compact emergency and transport ventilator with a
+   small monochrome screen, membrane keys, one rotary knob and four control knobs under the screen (tidal volume,
+   rate, maximum pressure, oxygen). Designed at 1160 x 736 px (the real unit is 290 x 184 mm) and scaled to fit.
+   The screen is drawn a little larger than to scale so that it can be read on a tablet. The layout and colours follow photographs of the real front panel; the weight-band arcs on the volume and
+   rate knobs are approximate. ===== */
+.t1.ox{width:1160px;height:736px}
+.t1.ox .c6-body,.t1.ox .t1-name,.t1.ox .k,.t1.ox .klbl,.t1.ox .t1-lamp,.t1.ox .screen{display:none}
+.ox-body{position:absolute;inset:0;border-radius:40px;background:linear-gradient(180deg,#f7941d,#ec7d0e 60%,#d96c06);box-shadow:inset 0 2px 0 #ffc47a,inset 0 -8px 14px rgba(0,0,0,.22),0 8px 18px rgba(0,0,0,.35)}
+.ox-handle{position:absolute;left:170px;top:10px;width:820px;height:64px;border-radius:18px 18px 10px 10px;background:linear-gradient(180deg,#a9aba4,#8b8d86 55%,#74766f);box-shadow:inset 0 2px 0 #c9cbc4,0 4px 6px rgba(0,0,0,.3)}
+.ox-panel{position:absolute;left:24px;top:84px;right:24px;height:532px;border-radius:14px;background:linear-gradient(180deg,#f2f3f0,#e6e8e4);box-shadow:inset 0 0 0 1px #c5c8c2,inset 0 2px 4px rgba(255,255,255,.9),0 2px 4px rgba(0,0,0,.25)}
+.ox-surround{position:absolute;left:60px;top:96px;width:774px;height:308px;border-radius:8px;background:#d3d5d1;box-shadow:inset 0 0 0 1px #bfc2bd}
+.ox-name{position:absolute;left:868px;top:98px;color:#6d7278;font-style:italic;font-weight:600;font-size:15px;letter-spacing:0;white-space:nowrap}
+.ox-mark{position:absolute;left:0;right:0;top:640px;text-align:center;color:#1b3a6b;font-weight:800;font-size:34px;letter-spacing:.5px}
+.ox-mark small{font-weight:700;font-size:13px;letter-spacing:1.5px;margin-left:12px;color:#5a3a12;text-transform:uppercase}
+.t1.ox .t1-screenbox{left:190px;top:112px;width:520px;height:277px;background:#0a0500;border-radius:4px;box-shadow:0 0 0 4px #0b0c0d,0 0 0 6px #8d9189;overflow:hidden}
+/* alarm lamp bar above the silence key */
+.ox-lamp{position:absolute;top:108px;width:38px;height:13px;border-radius:4px;background:#bfc2bd;box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
+.ox-lamp.red{left:1044px}
+.ox-lamp.yel{left:1086px}
+.ox-lamp.red.on{background:#ff2a1f;box-shadow:0 0 18px 5px rgba(255,42,31,.75);animation:oxblink .7s steps(2,start) infinite}
+.ox-lamp.yel.on{background:#ffd400;box-shadow:0 0 16px 4px rgba(255,212,0,.7)}
+.ox-lamp.yel.blink{animation:oxblink 1.4s steps(2,start) infinite}
+.ox-lamp.self{animation:oxblink 1s steps(2,start) 3}
+/* membrane keys: pale blue, dark blue print, lamp in the top left corner */
+.ox-key{position:absolute;width:80px;height:72px;border-radius:7px;border:1px solid #86a9c2;background:linear-gradient(180deg,#b9d6ea,#a3c6de);color:#1d456b;font-size:15px;font-weight:600;line-height:1.15;cursor:pointer;padding:0 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 1px 2px rgba(0,0,0,.25)}
+.ox-key:active{transform:translateY(1px);background:#93b9d3}
+.ox-key:focus-visible,.ox-dial:focus-visible{outline:3px solid #1d456b;outline-offset:2px}
+.ox-key i{position:absolute;left:6px;top:6px;width:11px;height:7px;border-radius:3px;background:#d9e6ee;box-shadow:inset 0 1px 2px rgba(0,0,0,.3)}
+.ox-key.lit i{background:#7dff5a;box-shadow:0 0 8px 2px rgba(125,255,90,.9)}
+.ox-key.flash i{background:#7dff5a;animation:oxblink .8s steps(2,start) infinite}
+.ox-key.side{width:96px;height:84px}
+.ox-key.side u{text-decoration:none;font-size:17px;letter-spacing:1px;margin-top:4px}
+.ox-key.side svg{width:44px;height:18px;margin-top:4px}
+.ox-key.sil{background:linear-gradient(180deg,#ffe53b,#f3cf00);border-color:#c9a800;color:#3d3500}
+.ox-key.sil svg{width:38px;height:38px}
+.ox-key.sil.lit i{background:#ff8a00;box-shadow:0 0 8px 2px rgba(255,138,0,.9)}
+.ox-key.start{width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#8cc4ea,#4f97c9);border:2px solid #dfe9f0;color:#0f3558;box-shadow:0 0 0 3px #b9c2c8,0 2px 4px rgba(0,0,0,.35)}
+.ox-key.start svg{width:40px;height:40px}
+.ox-key.start.on{box-shadow:0 0 0 3px #5fd97f,0 0 12px rgba(95,217,127,.8)}
+.ox-startlbl{position:absolute;left:1030px;top:572px;width:116px;text-align:center;color:#565b60;font-size:11px;font-weight:700;letter-spacing:.3px}
+.ox-pwr{position:absolute;left:956px;top:496px;width:80px;height:64px;border-radius:6px;background:#dcdfda;box-shadow:inset 0 0 0 1px #c2c5c0;display:flex;flex-direction:column;justify-content:center;gap:10px;padding-left:10px;color:#3b4046}
+.ox-pwr span{display:flex;align-items:center;gap:8px}
+.ox-pwr svg{width:30px;height:14px}
+.ox-pwr b{width:10px;height:10px;border-radius:50%;background:#b4b8b2;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
+.ox-pwr b.on{background:#5fe07f;box-shadow:0 0 7px 2px rgba(95,224,127,.8)}
+.ox-pwr b.warn{background:#ffb400;box-shadow:0 0 7px 2px rgba(255,180,0,.8)}
+/* the rotary knob (the page's press-and-turn knob, moved): pale grey with a light green ring */
+.t1.ox .t1-knob{left:806px;top:418px;width:136px;height:136px;background:#d9f0a8;box-shadow:0 0 0 2px #c3dc8f,0 3px 6px rgba(0,0,0,.3)}
+.t1.ox .t1-knob .ring{left:10px;top:10px;width:116px;height:116px;background:radial-gradient(circle at 40% 32%,#d6d7d2,#b3b5ae 65%,#93958e);box-shadow:0 4px 8px rgba(0,0,0,.4),inset 0 2px 3px rgba(255,255,255,.5)}
+.t1.ox.off .t1-knob .ring{box-shadow:0 4px 8px rgba(0,0,0,.4),inset 0 2px 3px rgba(255,255,255,.5)}
+/* weight key beside the knobs */
+.ox-wt{position:absolute;left:40px;top:486px;display:flex;flex-direction:column;gap:7px}
+.ox-wt span{width:74px;height:18px;border-radius:9px;font-size:11px;font-weight:700;color:#23282d;text-align:center;line-height:18px}
+.ox-wt .g{background:#8fce3a}.ox-wt .b{background:#8ec3e6}.ox-wt .y{background:#ffd21f}
+/* the four control knobs */
+.ox-dialbox{position:absolute;top:416px;width:190px;height:170px}
+.ox-dialbox:before{content:"";position:absolute;left:39px;top:25px;width:112px;height:112px;border-radius:50%;pointer-events:none;background:conic-gradient(from 225deg,#fff 0 270deg,transparent 270deg);-webkit-mask:radial-gradient(circle,transparent 47px,#000 48px 55px,transparent 56px);mask:radial-gradient(circle,transparent 47px,#000 48px 55px,transparent 56px);box-shadow:none}
+.ox-dialbox[data-oxdial="vt"]:before{background:conic-gradient(from 225deg,#8fce3a 0 51deg,#8ec3e6 51deg 131deg,#ffd21f 131deg 270deg,transparent 270deg)}
+.ox-dialbox[data-oxdial="rate"]:before{background:conic-gradient(from 225deg,#fff 0 73deg,#ffd21f 73deg 160deg,#8ec3e6 160deg 201deg,#8fce3a 201deg 270deg,transparent 270deg)}
+.ox-dial{position:absolute;left:50px;top:36px;width:90px;height:90px;border-radius:50%;border:0;padding:0;cursor:grab;touch-action:none;background:radial-gradient(circle at 40% 32%,#d9dad5,#b1b3ac 68%,#8c8e87);box-shadow:0 5px 9px rgba(0,0,0,.4),inset 0 -3px 5px rgba(0,0,0,.2),0 0 0 2px #2a2d2f}
+.ox-dial:after{content:"";position:absolute;left:-12px;right:-12px;top:-12px;bottom:-12px;border-radius:50%}
+.ox-dial .ptr{position:absolute;inset:0;border-radius:50%}
+.ox-dial .ptr:after{content:"";position:absolute;left:50%;top:3px;width:5px;height:30px;margin-left:-2.5px;border-radius:3px;background:#1f2327}
+.ox-dialbox .tk{position:absolute;left:95px;top:81px;width:0;height:0;color:#1f2327;font-size:13px;font-weight:600}
+.ox-dialbox .tk span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap}
+.ox-dialbox .nm{position:absolute;left:0;right:0;top:146px;text-align:center;color:#1f2327;font-size:15px;font-weight:700;letter-spacing:.3px}
+.ox-dialbox .nm small{font-weight:600;font-size:12px;color:#3b4046;margin-left:5px}
+.ox-dialbox .nm small:before{content:"["}.ox-dialbox .nm small:after{content:"]"}
+.ox-dialbox.idle .ox-dial{filter:brightness(.82) saturate(.6)}
+/* ===== the screen: 480 x 256 logical px (twice the real 240 x 128), one colour on black ===== */
+@keyframes oxblink{50%{opacity:.2}}
+.oxs{position:absolute;left:0;top:0;width:480px;height:256px;transform-origin:0 0;transform:scale(1.08334);background:#0a0500;color:#ffb21e;font-family:"DejaVu Sans Mono","Consolas","Menlo",monospace;font-weight:700;font-size:13px;line-height:1;overflow:hidden;user-select:none;-webkit-user-select:none}
+.oxs.dim{filter:brightness(.6)}
+.oxs *{box-sizing:border-box}
+.oxs .inv{background:#ffb21e;color:#0a0500}
+.oxs .top{position:absolute;left:0;top:0;width:480px;height:26px;border-bottom:2px solid #ffb21e}
+.oxs .mode{position:absolute;left:0;top:0;height:24px;padding:0 8px;font-size:16px;line-height:24px;white-space:nowrap}
+.oxs .alm{position:absolute;right:0;top:0;height:24px;max-width:320px;padding:0 6px;font-size:14px;line-height:24px;white-space:nowrap;overflow:hidden}
+.oxs .alm.blink{animation:oxblink 1s steps(2,start) infinite}
+.oxs .vals{position:absolute;left:0;top:28px;width:150px;height:126px;border-right:2px solid #ffb21e;cursor:pointer}
+.oxs .val{position:absolute;left:0;width:148px;height:58px;padding:3px 6px 0}
+.oxs .val .n{font-size:12px}
+.oxs .val .u{position:absolute;right:6px;top:3px;font-size:11px}
+.oxs .val .v{position:absolute;right:6px;bottom:2px;font-size:34px;letter-spacing:-1px}
+.oxs .val.b{top:58px;border-top:1px solid #7a560f}
+.oxs .vpg{position:absolute;left:4px;bottom:1px;font-size:10px}
+.oxs .trg{position:absolute;right:4px;top:60px;font-size:10px}
+.oxs canvas{position:absolute;left:152px;top:28px;width:328px;height:126px;cursor:pointer}
+.oxs .setw{position:absolute;left:0;top:154px;width:480px;height:76px;border-top:2px solid #ffb21e}
+.oxs .sett{position:absolute;left:6px;top:3px;font-size:11px}
+.oxs .setp{position:absolute;right:6px;top:3px;font-size:11px}
+.oxs .cell{position:absolute;top:18px;width:116px;height:54px;border:1px solid #7a560f;background:none;color:inherit;font:inherit;padding:0;cursor:pointer;text-align:center}
+.oxs .cell .n{display:block;font-size:12px;margin-top:5px}
+.oxs .cell .v{display:block;font-size:22px;margin-top:5px}
+.oxs .cell .v small{font-size:11px;margin-left:3px}
+.oxs .cell.cur{border:3px solid #ffb21e}
+.oxs .cell.ed{background:#ffb21e;color:#0a0500;border-color:#ffb21e}
+.oxs .info{position:absolute;left:0;top:230px;width:480px;height:26px;border-top:2px solid #ffb21e;font-size:12px;line-height:23px;padding:0 6px;white-space:nowrap;overflow:hidden}
+.oxs .info .r{position:absolute;right:6px;top:0;display:flex;align-items:center;gap:8px;height:23px;background:#0a0500;padding-left:6px}
+.oxs .batt{display:inline-flex;gap:2px;border:1.5px solid #ffb21e;padding:2px;height:14px;align-items:stretch;position:relative}
+.oxs .batt:after{content:"";position:absolute;right:-5px;top:3px;width:3px;height:6px;background:#ffb21e}
+.oxs .batt i{width:6px;background:#3d2a06}
+.oxs .batt i.f{background:#ffb21e}
+.oxs .big{position:absolute;left:0;right:0;top:60px;text-align:center;font-size:30px;letter-spacing:2px}
+.oxs .sub{position:absolute;left:0;right:0;top:104px;text-align:center;font-size:12px;line-height:1.5}
+.oxs .sbv{position:absolute;left:152px;top:28px;width:328px;height:126px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
+.oxs .sbv[hidden]{display:none}
+.oxs .sbv b{font-size:26px;letter-spacing:2px}
+.oxs .sbv span{font-size:11px;line-height:1.45}
+.oxs .bar{position:absolute;left:90px;top:150px;width:300px;height:14px;border:2px solid #ffb21e}
+.oxs .bar i{display:block;height:100%;background:#ffb21e}

@@ -127,7 +127,7 @@
     const FeedbackBoard = ({ fb, onRestart }) => {
         const { Lucide } = window;
         const objectives = asList(fb.objectives), moments = asList(fb.moments), points = asList(fb.points);
-        const mark = { met: ['\u2713', 'text-emerald-400', 'Met'], partial: ['\u25D0', 'text-amber-400', 'Partly done'], none: ['\u2715', 'text-red-400', 'Not done'] };
+        const mark = { met: ['\u2713', 'text-emerald-400', 'Met'], partial: ['\u25D0', 'text-amber-400', 'Partly done'], none: ['\u2715', 'text-red-400', 'Not done'], unassessed: ['\u2013', 'text-slate-400', 'Not assessed'] };
         const card = 'bg-slate-900 border border-slate-700 rounded-lg p-3 md:p-4 min-w-0';
         return (
             <div className="h-full w-full bg-black text-white overflow-y-auto p-3 md:p-6 animate-fadeIn" data-testid="monitor-feedback" role="region" aria-label="Simulation feedback">
@@ -155,7 +155,7 @@
                                     {objectives.map((o, i) => { const m = mark[o.status] || mark.none; return (
                                         <li key={i} className="flex gap-2 text-base md:text-xl leading-snug">
                                             <span className={`flex-none w-7 text-center font-bold text-xl md:text-2xl leading-none ${m[1]}`} aria-label={m[2]} title={m[2]}>{m[0]}</span>
-                                            <span className="min-w-0">{o.text}{o.status !== 'met' && o.missing ? <span className="block text-sm md:text-base text-slate-400">Not done: {o.missing}</span> : null}</span>
+                                            <span className="min-w-0">{o.text}{o.status !== 'met' && o.status !== 'unassessed' && o.missing ? <span className="block text-sm md:text-base text-slate-400">Not done: {o.missing}</span> : null}</span>
                                         </li>); })}
                                 </ul>
                             </section>

@@ -280,7 +280,9 @@ body.t1fs .fs-exit:hover,body.t1fs .fs-exit:focus-visible{opacity:1}
 .scr-toast[hidden]{display:none}
 /* below-device controls (big targets, used on phones) */
 .under{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:10px 0 0}
-.under button{background:#1f2a37;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;font-size:.95rem;min-width:52px}
+.under button{background:#1f2a37;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;font-size:.95rem;min-width:52px;position:relative}
+/* a full-height touch around the bar's buttons, without making the bar taller (the machine keeps its size) */
+.under button:after,.vbar button:after{content:"";position:absolute;left:-3px;right:-3px;top:50%;height:44px;transform:translateY(-50%)}
 .under button.knobp{background:#237a35}
 .under .hint{font-size:.8rem;color:var(--muted);width:100%;text-align:center}
 .scr-off{position:absolute;inset:0;background:#000;z-index:20;display:flex;align-items:center;justify-content:center;color:#d9d9d9;font-size:30px;letter-spacing:2px;text-align:center;line-height:1.5}
@@ -298,12 +300,14 @@ body.t1fs .fs-exit:hover,body.t1fs .fs-exit:focus-visible{opacity:1}
 .vbar .tag{color:#cbd5e1}
 .vbar .tag.bad{color:#ff8a80;font-weight:700}
 .vbar .sp{flex:1}
-.vbar button{background:#24456f;color:#fff;border:1px solid #3d6aa3;border-radius:7px;padding:3px 10px;font-size:.8rem;font-weight:600}
+.vbar button{background:#24456f;color:#fff;border:1px solid #3d6aa3;border-radius:7px;padding:3px 10px;font-size:.8rem;font-weight:600;position:relative}
 .vbar button[aria-pressed="true"]{background:#ffd24a;color:#1b1300;border-color:#ffd24a}
 body.embedded .vbar .standalone-only{display:none}
 .t1-wrap{flex:1 1 auto;min-height:0;height:auto;border-radius:0;padding:4px 0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,#4a5058 0,#2a2e33 60%,#1b1e22 100%)}
 .t1-scaler{margin:0}
 .under{flex:0 0 auto;margin:0;padding:4px 8px 6px;background:#14171a}
+/* On the room monitor the Monitor / Ventilator switch sits bottom left: on a narrow screen the knob keys keep clear of it. */
+@media (max-width:700px){body.embedded .under{padding-bottom:58px}}
 .under button{padding:6px 12px;font-size:.85rem}
 .hands{flex:0 0 auto;padding:6px 10px 8px;background:#2a2108;border-top:2px solid #d08700}
 .hands[hidden]{display:none}
@@ -2155,7 +2159,8 @@ knob.addEventListener('pointermove', e => {
   while (drag.acc >= 20) { drag.acc -= 20; turn(1); }
   while (drag.acc <= -20) { drag.acc += 20; turn(-1); }
 });
-knob.addEventListener('pointerup', () => { if (drag && drag.moved > 12) suppressClick = true; drag = null; });
+/* a mouse sends a click after a drag (swallowed here); a finger does not, so nothing may be swallowed after a touch drag */
+knob.addEventListener('pointerup', (e) => { if (drag && drag.moved > 12 && e.pointerType === 'mouse') suppressClick = true; drag = null; });
 knob.addEventListener('pointercancel', () => { drag = null; });
 function angleOf(e) { const r = knob.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI; }
 knob.addEventListener('click', () => { if (suppressClick) { suppressClick = false; return; } pressKnob(); });
@@ -2184,7 +2189,7 @@ const VP = window.VENT_PROFILES;
 /* Which machine this page is. The pages share this link layer; the session's live.vent.model says
    which one the facilitator wants, and the others hand over to it (keeping the address's query). */
 const DEVICE_MODEL = 't1';
-const MODEL_PAGES = {t1:'index.html', c6:'c6.html', a350:'a350.html', flow:'flow.html'};
+const MODEL_PAGES = {t1:'index.html', c6:'c6.html', a350:'a350.html', flow:'flow.html', aisys:'aisys.html', primus:'primus.html', prima:'prima.html', oxylog:'oxylog.html'};
 let switching = false;
 function switchModel(model) {
   if (switching || !MODEL_PAGES[model]) return;
@@ -2413,7 +2418,10 @@ function physNow() {
     peep = 0.05 * fl;
   } else {
     /* a patient fighting the ventilator breathes against it: less of each breath reaches the alveoli */
-    const eff = clamp(1 - 0.5 * P.missFrac - 0.15 * P.tiMaxFrac - 0.3 * P.autoFrac - 0.4 * P.fightFrac, 0.3, 1);
+    /* a patient making no effort (paralysed, apnoeic) cannot miss a trigger: only fighting counts, so what the
+       logs still hold from before the relaxant went in does not go on lowering their ventilation (22 Dec 2026) */
+    const still = P.apnoea || pr.sedated || P.passive;
+    const eff = clamp(1 - (still ? 0 : 0.5 * P.missFrac + 0.15 * P.tiMaxFrac + 0.3 * P.autoFrac) - 0.4 * P.fightFrac, 0.3, 1);
     /* a small floor only: with a larger one, CPAP alone looked like doubled ventilation in AECOPD and OHS */
     VA = Math.max(0.02, (P.vtAvg - pr.vd)) * Math.max(P.rr, (M.ftot || P.rr)) * eff;
     fio2 = measuredO2() / 100;

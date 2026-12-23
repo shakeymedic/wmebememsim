@@ -272,6 +272,20 @@
           "ts": { ".validate": "newData.isNumber()" },
           "$other": { ".validate": false }
         },
+        // Learner feedback (Dec 2026): the optional QR code on the debrief opens a form on a learner's
+        // phone (data/screens/runaids.js FeedbackForm). Each answer is added once and cannot be changed:
+        // a rating 1-5 and two short optional comments. Deleted with the session (and, like everything
+        // in a session, anyone with the code could delete it: write access cascades from $code).
+        "feedback": {
+          "$id": {
+            ".validate": "!data.exists() && newData.hasChildren(['r', 'at'])",
+            "r": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5 && newData.val() % 1 === 0" },
+            "good": { ".validate": "newData.isString() && newData.val().length <= 500" },
+            "better": { ".validate": "newData.isString() && newData.val().length <= 500" },
+            "at": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+            "$other": { ".validate": false }
+          }
+        },
         "$other": { ".validate": false }
       }
     },
@@ -397,6 +411,22 @@
     //    Admin SDK bypasses rules and is the only thing that may ever touch this node, or
     //    users/$uid/entitlements. DO NOT RELAX THIS.
     // ------------------------------------------------------------------------------------------
+    // ------------------------------------------------------------------------------------------
+    // 4b. SHARED TEAM LIBRARY (Dec 2026, data/screens/teamlib.js). A faculty team's own scenarios,
+    //     shared through a ten-character team code. Read needs an account and the code (a page
+    //     cannot list the codes). Anyone signed in with the code may add a scenario; only the
+    //     account that shared it may replace or remove it.
+    // ------------------------------------------------------------------------------------------
+    "teamLibrary": {
+      "$team": {
+        ".read": "auth != null && $team.matches(/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}$/)",
+        "$scenarioId": {
+          ".write": "auth != null && $team.matches(/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}$/) && (!data.exists() || data.child('by').val() === auth.uid)",
+          ".validate": "$scenarioId.length <= 100 && newData.hasChildren(['id', 'title', 'by']) && newData.child('id').val() === $scenarioId && newData.child('title').isString() && newData.child('title').val().length <= 200 && newData.child('by').val() === auth.uid"
+        }
+      }
+    },
+
     "paymentEvents": {
       ".read": false,
       ".write": false
@@ -408,6 +438,17 @@
     // a page (look in the Firebase console). Numbers only. Remove once App Check is enforced.
     // ------------------------------------------------------------------------------------------
     "stats": {
+      // Anonymous daily usage counts (Dec 2026, data/screens/runaids.js countUsage): how many runs,
+      // debriefs, printed run sheets and so on, and runs by category. A number per named counter per
+      // day; no identifier. Anyone may add one; nobody can read them from a page.
+      "usage": {
+        "$day": {
+          "$counter": {
+            ".write": "newData.exists() && $day.matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) && $counter.matches(/^(run_started|debrief_opened|runsheet_printed|plan_printed|issue_logged|prompt_done|team_rated|feedback_asked|feedback_given|team_shared|age_child|age_adult|cat_medical|cat_trauma|cat_toxicology|cat_cardiac_arrest|cat_obstetrics_gynae|cat_ward|cat_psychiatric|cat_other)$/)",
+            ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || newData.val() === data.val() + 1)"
+          }
+        }
+      },
       "appCheck": {
         "$day": {
           "$counter": {

@@ -16,9 +16,12 @@ const W = (dev, fn, arg) => dev.evaluate(fn, arg);
 async function startOnFlow(page, context, scenario, size) {
   const code = await openController(page);
   await page.getByRole('button', { name: 'Anaesthetics / ICU', exact: true }).click();
+  await page.getByTestId('an-kind-scenario').click();   // the card opens on the Anaesthetic Quick Sim
   await page.locator('[data-vent-device="flow"]').click();
   await expect(page.locator('[data-vent-device="flow"]')).toHaveAttribute('aria-pressed', 'true');
   await page.locator(`[data-vent-scenario="${scenario}"]`).click();
+  // these tests begin with the machine switched off (the emergencies otherwise start with the case running)
+  if (await page.getByTestId('an-start-cold').count()) await page.getByTestId('an-start-cold').click();
   await page.getByRole('button', { name: 'Start anaesthetic machine scenario' }).click();
   await expect.poll(() => live(page, code, '/vent/model')).toBe('flow');
   const dev = await context.newPage();
@@ -132,16 +135,16 @@ test('a pad is touched, changed and touched again to confirm; left alone for 20 
   await expect(dev.locator('#fslots .slot.act')).toHaveClass(/run/);
   // the other vaporizer only with the agent OFF
   await fl(dev, 'gas').click();
-  await fl(dev, 'gvap:des').click();
+  await fl(dev, 'gvap:iso').click();
   await fl(dev, 'gok').click();
   expect(await W(dev, () => window.__vent.V.agent)).toBe('sev');
   await W(dev, () => { window.__vent.flowAct('close'); window.__vent.remoteCommand({ type: 'vap', key: '', val: 0 }); window.__vent.ff(0.2); });
   await fl(dev, 'gas').click();
-  await fl(dev, 'gvap:des').click();
+  await fl(dev, 'gvap:iso').click();
   await fl(dev, 'gok').click();
-  expect(await W(dev, () => window.__vent.V.agent)).toBe('des');
+  expect(await W(dev, () => window.__vent.V.agent)).toBe('iso');
   await setPad(dev, 'agent', 2);
-  expect(await W(dev, () => window.__vent.V.vap)).toBe(1);   // desflurane starts at 1.0%
+  expect(await W(dev, () => window.__vent.V.vap)).toBe(0.3);   // isoflurane starts at 0.3%
   expect(devErrors).toEqual([]);
 });
 
@@ -380,7 +383,7 @@ test('the facilitator runs the second machine from the controller with its own m
   await expect(dev.locator('#manauto')).toHaveClass(/auto/);
   await panel.getByRole('button', { name: 'PC above PEEP up' }).click();
   await expect.poll(() => W(dev, () => window.__vent.V.set.pcab)).toBe(13);
-  await panel.getByRole('group', { name: 'Sevoflurane dial quick values' }).getByRole('button', { name: '2', exact: true }).click();
+  await panel.getByRole('group', { name: 'Sevoflurane setting quick values' }).getByRole('button', { name: '2', exact: true }).click();
   await expect.poll(() => W(dev, () => [window.__vent.V.vap, window.__vent.V.set.agent])).toEqual([2, 2]);
   await expect(dev.locator('#fgctl [data-key="agent"]')).toContainText('2.0');
   // automatic gas control: refused without a System checkout, then on with its targets
@@ -483,4 +486,20 @@ test('in manual ventilation the values and curves follow the photograph of the h
   await page.locator('#fk_layout').click();
   await fl(page, 'wshow:agent').click();
   expect(await page.evaluate(() => window.__vent.V.wshow.agent)).toBe(false);
+});
+
+test('PRVC: the regulated pressure stops 5 cmH2O below the upper pressure limit, with the alarm Regulated Pressure Limited', async ({ page }) => {
+  await page.goto('/vent/flow.html');
+  await page.addStyleTag({ content: '#linkBanner{display:none!important}' });   // not linked to a session: the banner would cover the mode button
+  await ventilating(page, 'APVcmv');
+  const r = await page.evaluate(() => {
+    const v = window.__vent;
+    v.V.lim.phigh = 30; v.V.set.peep = 5; v.V.set.vt = 600; v.P.pr.C = 0.012;   // stiff lungs: 600 ml would need about 50 cmH2O
+    v.ff(90);
+    return { p: v.B.apvP, alarms: v.alarmIds(), name: v.alarmName('plimit'), ppeak: v.M.ppeak };
+  });
+  expect(r.p).toBeCloseTo(20, 1);            // 30 - 5 - PEEP 5
+  expect(r.ppeak).toBeLessThanOrEqual(25.5);
+  expect(r.alarms).toContain('plimit');
+  expect(r.name).toBe('Regulated Pressure Limited');
 });

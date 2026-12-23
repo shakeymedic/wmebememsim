@@ -1,3 +1,14 @@
+/* What reaches the patient, as the shared report gives it, with two corrections for a patient who cannot breathe
+   (paralysed or apnoeic): a disconnected circuit ventilates nothing at all, and a machine that has stopped still
+   has the patient on it, so it goes on reporting (no ventilation, room air) instead of dropping out. */
+function anaesPhys() {
+  const p = physNow(), still = P.apnoea || P.pr.sedated || P.passive;
+  if (V.power && V.ambient) { p.on = 1; p.conn = 0; p.fio2 = 0.21; p.peep = 0; if (still) p.r = 0; }
+  else if (P.disc && still) p.r = 0;
+  /* a breath well short of the dead space (a closed airway, a total leak) ventilates nothing */
+  else if (still && p.on && P.vtAvg < 0.12) p.r = 0;
+  return p;
+}
 function ventStateNow() {
   const state = !V.power ? 'off' : V.selftest > 0 ? 'selftest' : V.ambient ? 'ambient' : V.standby ? 'standby' : 'ventilating';
   const mk = modeKey(), c = modeCtrls(mk);
@@ -39,6 +50,6 @@ function ventStateNow() {
     alarms:topAlarms().map(a => a.p + ':' + a.t).join('|').slice(0, 600),
     win:String(win || '').slice(0, 16), locked:false, sex:V.sex, height:V.set.height, ibw:finiteOr(calcIBW()) || 0,
     tests:('system ' + (V.tests.sys || 'not done') + ', leak ' + (V.tests.leak || 'not done')).slice(0, 40),
-    embedded:EMBEDDED, model:'a350', phys:physNow(), sv:settingsJSON(mk, c), lv, ts:Date.now()
+    embedded:EMBEDDED, model:'a350', phys:anaesPhys(), sv:settingsJSON(mk, c), lv, ts:Date.now()
   };
 }

@@ -35,6 +35,7 @@
                         <Lucide icon="monitor" className="w-4 h-4"/> Connect patient screens <Lucide icon={open ? 'chevron-down' : 'chevron-right'} className="w-3 h-3"/>
                     </button>
                 </div>
+                {window.RunAids && <window.RunAids.NetworkCheck sessionID={sessionID} />}
                 {open && (
                     <>
                         <h2 id="setup-heading" className="text-lg font-bold text-white">Patient screens</h2>
@@ -607,7 +608,9 @@
                     <div className="font-bold text-slate-200 group-hover:text-white flex flex-wrap items-center gap-2">{s.title} {s.acuity === 'Resus' && <span className="text-[9px] bg-red-900/50 text-red-400 px-1 rounded border border-red-800">RESUS</span>} <DiffBadge d={s.difficulty}/></div>
                     <div className="text-xs text-slate-400">{(t => t.length > 60 ? t.substring(0, 60) + '…' : t)(getScenarioPreviewText(s))}</div>
                 </div>
-                <div className="flex gap-2 flex-none ml-auto">
+                <div className="flex flex-wrap gap-2 justify-end ml-auto max-w-full">
+                    {window.RunAids && <Button onClick={() => window.RunAids.addToPlan(s)} variant="outline" className="h-8 text-xs px-2" title="Add to the session plan (top of the library)" data-testid="add-to-plan">+ Plan</Button>}
+                    {window.RunAids && <window.RunAids.RunSheetButton scenario={s} example className="h-8 text-xs px-2" />}
                     <Button onClick={() => loadIntoBuilder(s)} variant="secondary" className="h-8 text-xs px-3">Edit</Button>
                     <Button onClick={() => handleGenerate(s)} variant="primary" className="h-8 text-xs px-3">Load</Button>
                 </div>
@@ -628,7 +631,7 @@
             { id: 'quick', label: 'Quick Sim', icon: 'sliders', text: 'A blank patient. You set the obs and the rhythm as you go.' },
             { id: 'vent', label: 'Ventilator Sim', icon: 'wind', text: 'Transport ventilator scenarios, in Education or Assessment mode.' },
             { id: 'icu', label: 'Anaesthetics / ICU', icon: 'bed', text: 'Anaesthetic emergencies for novice anaesthetists on an anaesthetic machine, and ICU ventilation on the ICU ventilator.' },
-            { id: 'defib', label: 'Defib Sim', icon: 'zap', text: 'Defibrillator skills on a tablet defib.' },
+            { id: 'defib', label: 'Defib Sim', icon: 'zap', text: 'Defibrillator skills on a tablet defib (Zoll R Series style).' },
             { id: 'custom', label: 'My scenarios', icon: 'folder', text: 'Scenarios you have built or imported, and the scenario builder.' }
         ];
         const modeGroup = mode === 'builder' ? 'custom' : mode;
@@ -744,10 +747,10 @@
                         ? <window.DefibSimSetup onStart={(opts) => onDefibSim ? onDefibSim(opts) : alert('Defib Sim is unavailable in this build.')} />
                         : <div className="text-sm text-slate-400">Defib Sim is unavailable in this build.</div>)}
                     {mode === 'vent' && (window.VentSimSetup && window.VentSim
-                        ? <window.VentSimSetup onStart={(opts) => onVentSim ? onVentSim(opts) : alert('Ventilator Sim is unavailable in this build.')} />
+                        ? <window.VentSimSetup devices={['t1', 'oxylog']} onStart={(opts) => onVentSim ? onVentSim(opts) : alert('Ventilator Sim is unavailable in this build.')} />
                         : <div className="text-sm text-slate-400">Ventilator Sim is unavailable in this build.</div>)}
                     {mode === 'icu' && (window.VentSimSetup && window.VentSim
-                        ? <window.VentSimSetup key="icu" devices={['a350', 'flow', 'c6']} onStart={(opts) => onVentSim ? onVentSim(opts) : alert('The anaesthetic machine and ICU ventilator are unavailable in this build.')} />
+                        ? <window.VentSimSetup key="icu" devices={['a350', 'flow', 'aisys', 'primus', 'prima', 'c6']} onStart={(opts) => onVentSim ? onVentSim(opts) : alert('The anaesthetic machine and ICU ventilator are unavailable in this build.')} />
                         : <div className="text-sm text-slate-400">The anaesthetic machine and ICU ventilator are unavailable in this build.</div>)}
                     {mode === 'random' && (
                         <div className="space-y-4 animate-fadeIn">
@@ -762,6 +765,7 @@
                     )}
                     {mode === 'premade' && (
                         <div className="animate-fadeIn min-h-[300px]">
+                            {window.RunAids && <window.RunAids.SessionPlanPanel />}
                             {!premadeCategory ? (<>
                                 <div className="mb-3 relative">
                                     <Lucide icon="search" className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -844,6 +848,10 @@
                                      </div>
                                  </div>
                              ))}
+
+                             {canSave && window.TeamLib && (
+                                 <window.TeamLib.TeamLibrary uid={uid} myScenarios={customScenarios} onLoad={(s) => handleGenerate(s)} onCopy={(s) => US.save(uid, s)} />
+                             )}
 
                              {legacyScenarios.length > 0 && (
                                  <div className="mt-3 bg-amber-950/30 border border-amber-700/60 rounded p-3 space-y-2" data-testid="device-scenarios">
@@ -1057,17 +1065,17 @@
         return (
             <div className="max-w-5xl mx-auto space-y-6 animate-fadeIn p-4 overflow-y-auto h-full">
                 <div className="bg-slate-800 border-l-4 border-sky-500 shadow-lg rounded-lg overflow-hidden">
-                    <div className="p-6 bg-slate-800 border-b border-slate-700 flex justify-between items-center">
-                        <div>
-                            <h2 className="text-3xl font-bold text-white mb-2">{scenario.title}</h2>
+                    <div className="p-6 max-sm:p-4 bg-slate-800 border-b border-slate-700 flex flex-wrap justify-between items-center gap-3">
+                        <div className="min-w-0">
+                            <h2 className="text-3xl max-sm:text-2xl font-bold text-white mb-2">{scenario.title}</h2>
                             <div className="flex gap-2 mt-2"><span className="bg-slate-700 text-sky-300 text-xs px-2 py-1 rounded border border-slate-600">{scenario.category}</span><span className="bg-slate-700 text-emerald-300 text-xs px-2 py-1 rounded border border-slate-600">{scenario.ageRange}</span><span className="bg-slate-700 text-amber-300 text-xs px-2 py-1 rounded border border-slate-600">{scenario.acuity}</span><HumanFactorBadge hf={scenario.hf} /></div>
                             {scenario.hf && scenario.hf.id !== 'hf0' && <p className="text-xs text-fuchsia-300/80 mt-2 max-w-md">{scenario.hf.description}</p>}
                         </div>
                         {/* The starting obs, so the facilitator sees them before the controller opens. */}
-                        <div className="text-right" data-testid="brief-start-obs">
+                        <div className="text-right max-sm:text-left flex-none" data-testid="brief-start-obs">
                             <div className="text-[10px] text-slate-400 uppercase font-bold">Starting obs</div>
                             {scenario.vitals ? (
-                                <div className="grid grid-cols-3 gap-x-3 gap-y-0.5 font-mono text-sm text-white mt-1">
+                                <div className="grid grid-cols-[auto_auto_auto] justify-end max-sm:justify-start gap-x-3 gap-y-0.5 font-mono text-sm text-white mt-1 whitespace-nowrap">
                                     <span><span className="text-slate-400 text-[10px]">HR </span>{scenario.vitals.hr}</span>
                                     <span><span className="text-slate-400 text-[10px]">BP </span>{scenario.vitals.bpSys}/{scenario.vitals.bpDia}</span>
                                     <span><span className="text-slate-400 text-[10px]">SpO2 </span>{scenario.vitals.spO2}</span>
@@ -1138,7 +1146,7 @@
                 </label>
                 {/* Kept in view at the bottom: on a laptop the button was below the fold. */}
                 {showMarkSheet && MS && <MS.MarkSheetModal scenario={scenario} onClose={() => setShowMarkSheet(false)} />}
-                <div className="sticky bottom-0 z-10 -mx-1 px-1 py-2 bg-slate-900/95 backdrop-blur flex flex-col md:flex-row gap-4"><Button onClick={onBack} variant="secondary" className="flex-1">Back to Setup</Button><Button onClick={() => onStart({ monitored })} className="flex-1 shadow-sky-900/20 shadow-xl h-14 text-xl">Start Scenario</Button></div>
+                <div className="sticky bottom-0 z-10 -mx-1 px-1 py-2 bg-slate-900/95 backdrop-blur flex flex-col md:flex-row gap-4"><Button onClick={onBack} variant="secondary" className="flex-1">Back to Setup</Button>{window.RunAids && <window.RunAids.RunSheetButton scenario={scenario} className="md:flex-none h-auto min-h-10 px-4 text-sm" />}<Button onClick={() => onStart({ monitored })} className="flex-1 shadow-sky-900/20 shadow-xl h-14 text-xl">Start Scenario</Button></div>
                 <p className="text-xs text-slate-400 text-center -mt-1" data-testid="start-hint">This button opens the controller. The patient appears and the clock runs when you press <b>START</b> there, so you can set up before the team comes in.</p>
             </div>
         );

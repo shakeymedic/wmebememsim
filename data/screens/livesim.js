@@ -660,12 +660,12 @@
             "Resus / Cardiac": ["AdrenalineIV", "AdrenalinePush", "AdrenalineInfusion", "Amiodarone", "AmiodaroneInfusion", "Atropine", "Adenosine", "Digoxin", "MagSulph", "MagnesiumInfusion", "Calcium", "CalciumChloride", "SodiumBicarb", "AdrenalineIM"],
             // 'Morphine' was a dead slot here: the intervention key is 'Analgesia' (label "Morphine"),
             // so the group rendered one permanently missing button.
-            "RSI / Induction": ["Propofol", "Ketamine", "KetamineIM", "Etomidate", "Thiopentone", "Midazolam", "Alfentanil", "Fentanyl", "Roc", "Sux", "Sugammadex"],
+            "RSI / Induction": ["Propofol", "Ketamine", "KetamineIM", "Etomidate", "Thiopentone", "Midazolam", "Alfentanil", "Fentanyl", "Roc", "Sux", "Sugammadex", "Neostigmine"],
             "Sedation / Analgesia": ["Analgesia", "MorphineIM", "MorphineOral", "Paracetamol", "ParacetamolOral", "Metoclopramide", "Naloxone", "NaloxoneIM", "NaloxoneIN", "Flumazenil"],
             // NICE NG217 / APLS: buccal midazolam is step 1 when there is no IV/IO access, and PR
             // diazepam is the community alternative. Neither existed before Wave 4a.
             "Seizures (by route)": ["MidazolamBuccal", "MidazolamIN", "MidazolamIM", "Lorazepam", "LorazepamIM", "DiazepamIV", "DiazepamPR", "Levetiracetam", "Phenytoin"],
-            "Vasoactive": ["Metaraminol", "Noradrenaline", "Labetalol", "LabetalolInfusion", "Phentolamine"],
+            "Vasoactive": ["Metaraminol", "Phenylephrine", "Noradrenaline", "Labetalol", "LabetalolInfusion", "Phentolamine"],
             // Osmotherapy lowers the modelled ICP in a neuro scenario (so does a tube with normocapnia).
             "Raised ICP": ["HypertonicSaline", "Mannitol"],
             "Antibiotics": ["Antibiotics", "Ceftriaxone", "Tazocin", "Gentamicin", "Benzylpenicillin", "BenzylpenicillinIM"],
@@ -1507,6 +1507,8 @@
                                 className="h-8 !px-2 font-bold whitespace-nowrap text-red-300 border-red-700/70 hover:border-red-400"><Lucide icon="message-square"/><span className="ml-1 max-xl:hidden">Feedback</span></Button>
                         {hasMarkSheet && <Button variant="outline" onClick={() => setShowMarkSheet(true)} className="h-8 px-2 whitespace-nowrap text-fuchsia-300 border-fuchsia-600/60"><Lucide icon="clipboard-check"/> Mark sheet</Button>}
                         {hasNotes && <Button variant="outline" onClick={() => setShowNotes(true)} data-testid="open-patient-notes" ariaLabel="Patient notes" title="The ambulance record, triage note, EPR summary and the sim details" className="h-8 px-2 whitespace-nowrap text-sky-200 border-sky-600/60"><Lucide icon="file-text"/><span className="ml-1">Notes</span></Button>}
+                        {/* Timed prompts and system issues (data/screens/runaids.js). */}
+                        {window.RunAids && <window.RunAids.ToolbarTools sim={sim} addLogEntry={addLogEntry} />}
                         {/* START/PAUSE lives beside the phone obs on small screens. */}
                         {!isRunning ? ( <Button variant="success" onClick={start} className={`h-8 px-4 font-bold max-md:hidden ${notStarted ? 'ring-2 ring-amber-400' : ''}`}><Lucide icon="play"/> START</Button> ) : ( <Button variant="warning" onClick={pause} className="h-8 px-4 max-md:hidden !bg-amber-400 hover:!bg-amber-300 !text-black font-bold"><Lucide icon="pause"/> PAUSE</Button> )}
                         {notStarted && <NotStartedBadge className="max-md:hidden" />}
@@ -2182,13 +2184,13 @@
                         {/* ---- VENTILATOR: the transport ventilator (vent/index.html) or ICU ventilator (vent/c6.html) or anaesthetic machine (vent/a350.html) on the
                              room monitor or its own tablet. Its settings, tests and alarms arrive in the event log. ---- */}
                         {VP && (
-                        <Section id="vent" title="Ventilator" summary={ventSummary} defaultOpen={!!(rawScenario && rawScenario.ventSim)} remember={!quickSim} className={devFirst ? 'order-[-2]' : ''}>
+                        <Section id="vent" title={VP.isAnaes(VP.modelOf(ventCfg.model)) ? 'Anaesthetic machine' : 'Ventilator'} summary={ventSummary} defaultOpen={!!(rawScenario && rawScenario.ventSim)} remember={!quickSim} className={devFirst ? 'order-[-2]' : ''}>
                             <div className="flex flex-col gap-2 text-[11px] text-slate-300">
                                 {rawScenario && rawScenario.ventSim && (
                                     <div className="bg-cyan-950/40 border border-cyan-700/60 rounded p-2" data-testid="vent-brief">
                                         <div className="font-bold text-cyan-300">Ventilator Sim: {rawScenario.ventSim.name} ({rawScenario.ventSim.mode === 'assessment' ? 'Assessment' : 'Education'})</div>
                                         <div className="text-slate-300">{rawScenario.ventSim.description}</div>
-                                        {VP && rawScenario.ventSim.problems.length > 0 && <div className="mt-1"><span className="text-slate-400">Problems to inject, one at a time: </span>{rawScenario.ventSim.problems.map(id => { const p = VP.PROBLEMS.find(x => x.id === id); return p ? p.label : id; }).join(', ')}.</div>}
+                                        {VP && rawScenario.ventSim.problems.length > 0 && !VP.isAnaes(VP.modelOf(ventCfg.model)) && <div className="mt-1"><span className="text-slate-400">Problems to inject, one at a time: </span>{rawScenario.ventSim.problems.map(id => { const p = VP.PROBLEMS.find(x => x.id === id); return p ? p.label : id; }).join(', ')}.</div>}
                                     </div>
                                 )}
                                 <Button variant="outline" onClick={() => sim.dispatch({ type: 'SET_VENT_PANEL', payload: !ventPanelOpen })}
@@ -2202,7 +2204,7 @@
                                             title="The device the candidate sees. Changing it swaps the ventilator on every screen; it starts switched off."
                                             onChange={e => { sim.dispatch({ type: 'SET_VENT_CONFIG', payload: { model: e.target.value } }); addLogEntry(`Ventilator changed to the ${VP.MODEL_SHORT[e.target.value]} (facilitator)`, 'system'); }}
                                             className="min-w-0 max-w-[16rem] bg-slate-900 border border-slate-600 rounded px-1 py-0.5 text-[11px] text-white">
-                                        {Object.keys(VP.MODELS).map(k => <option key={k} value={k}>{VP.MODELS[k]}</option>)}
+                                        {Object.keys(VP.MODELS).map(k => <option key={k} value={k}>{VP.MODELS[k]}{VP.MODEL_MAKE[k] ? ' (' + VP.MODEL_MAKE[k] + ' style)' : ''}</option>)}
                                     </select>
                                 </label>
                                 {window.VentControls && <window.VentControls.VentPatientPanel sim={sim} cfg={ventCfg} addLogEntry={addLogEntry} />}
@@ -2264,7 +2266,11 @@
                                     </div>
                                 )}
                                 {ventMirrors.length === 0 && (
-                                    <div className="text-slate-500">No ventilator is connected. Show it on the room monitor, or join a tablet with the Ventilator QR code (Screens &gt; Join by QR code).</div>
+                                    <div className="text-slate-500">{VP.isAnaes(VP.modelOf(ventCfg.model)) ? 'No anaesthetic machine is connected' : 'No ventilator is connected'}. Show it on the room monitor, or join a tablet with the Ventilator QR code (Screens &gt; Join by QR code).</div>
+                                )}
+                                {/* the one-press events work on the patient with or without a machine connected (23 Dec 2026 review) */}
+                                {ventMirrors.length === 0 && VP.isAnaes(VP.modelOf(ventCfg.model)) && window.VentControls && window.VentControls.MachineEvents && (
+                                    <div data-testid="vent-events-nomachine"><window.VentControls.MachineEvents sim={sim} cfg={ventCfg} addLogEntry={addLogEntry} /></div>
                                 )}
                                 {ventMirrors.map(m => {
                                     const mon = m.mon || {};

@@ -206,3 +206,80 @@ function machineCommand(type, key, val) {
   }
   return true;
 }
+
+/* ---------- A CASE ALREADY UNDER WAY (the Anaesthetic Quick Sim) ----------
+   The facilitator's scenario can ask for a patient who is already anaesthetised (live.vent.lung.run = 1): the
+   machine is then switched on, checked, ventilating and delivering sevoflurane when the candidate first sees it,
+   with the gases settled as they would be some minutes into a case. Done once (V.pre is kept with the settings),
+   and only on a machine that is still switched off. lung.wt is the patient's weight in kg, when one was given.
+   run = 2 is the same for a patient with no tube in: see preManual below.
+   The start values are the simulator's own: 7 ml/kg (of the weight given, 350 to 600 ml), 12 breaths a minute,
+   PEEP 5, 50% oxygen in air, 2 l/min of fresh gas and about 1 MAC of sevoflurane for the patient's age. */
+let PRE_QUIET = false;
+const logEventLoud = logEvent;
+logEvent = function (t, p) { if (!PRE_QUIET) logEventLoud(t, p); };
+/* ...and nothing is sent to the session or sounded while the case is being prepared (about 300 writes otherwise) */
+const publishMirrorLoud = publishMirror, soundTickLoud = soundTick;
+publishMirror = function () { if (!PRE_QUIET) publishMirrorLoud(); };
+soundTick = function (dt) { if (!PRE_QUIET) soundTickLoud(dt); };
+/* The scenario's own problems (an empty vaporiser, a closed airway) wait until the case has been prepared, so the
+   candidate sees them begin: the agent falling, the alarms arriving and being logged. */
+function preWithoutProblems(run) {
+  const cfg = LIVE.config, had = !!(cfg && cfg.probs);
+  if (had) applyConfig({...cfg, probs:''});
+  try { run(); } finally { if (had) applyConfig(cfg); }
+}
+/* this machine's own mode and settings for the case (the second machine has its own: scripts/flow/overlay.js) */
+function preSettings(wt) {
+  V.mode = 'SCMV';
+  /* 7 ml/kg: of the weight the facilitator gave, else of the ideal body weight for the patient's sex and height */
+  V.set.vt = clamp(Math.round((wt || calcIBW()) * 7 / 10) * 10, 20, 600);
+  if (wt && wt < 30) V.set.rate = wt < 10 ? 30 : 20;
+}
+function preAnaesthetise(config) {
+  const L = (config && config.lung) || {};
+  /* not on a machine that is already running a case; a power press made before the session arrived does not stop it */
+  if ((L.run !== 1 && L.run !== 2) || V.pre || (V.power && !V.standby)) return;
+  V.pre = true;
+  if (L.run === 2) { preManual(); return; }
+  const wt = Number(L.wt) > 0 ? Number(L.wt) : null;
+  PRE_QUIET = true;
+  try {
+    V.power = true; V.selftest = 0; V.standby = true; V.tests = {sys:'ok', leak:'ok'};
+    if (V.agent !== undefined) V.agent = 'sev';
+    V.set.peep = 5; V.set.rate = 12; V.set.o2 = 50; V.set.carrier = 0;
+    preSettings(wt);
+    const mac = macAge(2.1, patientAge());
+    /* wash in at a high flow, then settle at the maintenance flow */
+    V.set.fgf = 6; V.vap = Math.min(AGENTS.sev.max, +(mac * 1.25).toFixed(1));
+    if (V.set.agent !== undefined) V.set.agent = V.vap;
+    preWithoutProblems(() => {
+      startVentilation();
+      for (let t = 0; t < 480; t += 0.05) advance(0.05);
+      V.set.fgf = 2; V.vap = Math.min(AGENTS.sev.max, +(mac * 1.1).toFixed(1));
+      if (V.set.agent !== undefined) V.set.agent = V.vap;
+      for (let t = 0; t < 60; t += 0.05) advance(0.05);
+      mvLimitsFromSettings();
+    });
+    V.audioPause = 0;
+  } finally { PRE_QUIET = false; }
+  logEvent('Case already under way: ventilating (' + modeLabel() + ') with sevoflurane', 'info');
+  renderAll();
+}
+/* run = 2: a patient with no tube in (just extubated, awake under a spinal, or a failed intubation). The machine is
+   on and checked, in manual ventilation with the face mask, 100% oxygen at a high flow and no vapour. */
+function preManual() {
+  PRE_QUIET = true;
+  try {
+    V.power = true; V.selftest = 0; V.standby = true; V.tests = {sys:'ok', leak:'ok'};
+    V.set.o2 = 100; V.set.carrier = 0; V.set.fgf = 8; V.vap = 0; V.apl = 0;   /* the valve fully open: no pressure held */
+    if (V.set.agent !== undefined) V.set.agent = 0;
+    const prev = V.mode; V.mode = 'MAN'; D = null; if (prev !== 'MAN') modeEntered(prev);
+    preWithoutProblems(() => { startVentilation(); for (let t = 0; t < 60; t += 0.05) advance(0.05); });
+    V.audioPause = 0;
+  } finally { PRE_QUIET = false; }
+  logEvent('Case already under way: manual ventilation by face mask with 100% oxygen', 'info');
+  renderAll();
+}
+/* called after each snapshot from the session, once the machine has been set up or restored (make-a350.mjs) */
+function preCheck() { try { preAnaesthetise(LIVE.config); } catch (e) { PRE_QUIET = false; console.error('The case could not be started already under way', e); } }

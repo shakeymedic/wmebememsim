@@ -16,11 +16,11 @@
 (function () {
     var P = {
         normal: { name: 'Normal lungs', paco2: 5.3, hco3: 24, floor: 4.0, rrBase: 16, vtBase: 0.5, C: 0.05, tau: 0.4, vd: 0.15, s0: 0.05, sPeep: 0.002, neuralTi: 1.0, effort: 8, hr: 84, bp: '124/78', fio2Pre: 0.21, R: 8 },
-        copd: { name: 'AECOPD', paco2: 9.6, hco3: 30, floor: 6.5, rrBase: 30, vtBase: 0.32, C: 0.022, tau: 0.5, vd: 0.25, s0: 0.45, sPeep: 0.005, neuralTi: 0.8, effort: 9, hr: 112, bp: '148/86', fio2Pre: 0.28, ipeep: true, R: 18 },
+        copd: { name: 'AECOPD', paco2: 9.6, hco3: 30, floor: 6.5, rrBase: 30, vtBase: 0.32, C: 0.03, tau: 0.9, vd: 0.25, s0: 0.45, sPeep: 0.005, neuralTi: 0.8, effort: 9, hr: 112, bp: '148/86', fio2Pre: 0.28, ipeep: true, R: 22 },
         cpo: { name: 'Cardiogenic pulmonary oedema', paco2: 6.4, hco3: 22, floor: 4.8, rrBase: 34, vtBase: 0.35, C: 0.03, tau: 0.25, vd: 0.15, s0: 0.87, sPeep: 0.011, neuralTi: 0.7, effort: 12, hr: 124, bp: '182/104', fio2Pre: 0.6, R: 9 },
-        ohs: { name: 'Obesity hypoventilation', paco2: 9.0, hco3: 32, floor: 6.5, rrBase: 26, vtBase: 0.30, C: 0.018, tau: 0.35, vd: 0.2, s0: 0.5, sPeep: 0.01, neuralTi: 1.0, effort: 8, hr: 104, bp: '156/92', fio2Pre: 0.28, needEpap: 8, R: 12 },
-        ards: { name: 'ARDS', paco2: 6.5, hco3: 22, floor: 4.5, rrBase: 20, vtBase: 0.42, C: 0.025, tau: 0.3, vd: 0.18, s0: 0.95, sPeep: 0.03, neuralTi: 1.0, effort: 0, hr: 118, bp: '104/62', fio2Pre: 1.0, R: 12, sedated: true },
-        asthma: { name: 'Severe asthma', paco2: 8.0, hco3: 25, floor: 5.0, rrBase: 14, vtBase: 0.5, C: 0.05, tau: 1.3, vd: 0.18, s0: 0.75, sPeep: 0, neuralTi: 1.0, effort: 0, hr: 128, bp: '112/64', fio2Pre: 1.0, R: 26, sedated: true }
+        ohs: { name: 'Obesity hypoventilation', paco2: 9.0, hco3: 32, floor: 6.5, rrBase: 26, vtBase: 0.30, C: 0.025, tau: 0.35, vd: 0.2, s0: 0.5, sPeep: 0.01, neuralTi: 1.0, effort: 8, hr: 104, bp: '156/92', fio2Pre: 0.28, needEpap: 8, R: 12 },
+        ards: { name: 'ARDS', paco2: 6.5, hco3: 22, floor: 4.5, rrBase: 20, vtBase: 0.42, C: 0.03, tau: 0.3, vd: 0.18, s0: 0.95, sPeep: 0.03, neuralTi: 1.0, effort: 0, hr: 118, bp: '104/62', fio2Pre: 1.0, R: 12, sedated: true },
+        asthma: { name: 'Severe asthma', paco2: 8.0, hco3: 25, floor: 5.0, rrBase: 14, vtBase: 0.5, C: 0.05, tau: 2.25, vd: 0.18, s0: 0.75, sPeep: 0, neuralTi: 1.0, effort: 0, hr: 128, bp: '112/64', fio2Pre: 1.0, R: 45, sedated: true }
     };
     var ORDER = ['normal', 'copd', 'cpo', 'ohs', 'ards', 'asthma'];
 
@@ -49,6 +49,11 @@
         o: { name: 'Oxygenation impairment', unit: '%', min: 0, max: 95, step: 2.5, def: function (b) { return Math.round(b.s0 * 1000) / 10; } },
         e: { name: 'Spontaneous rate', unit: '/min', min: 6, max: 40, step: 1, def: function (b) { return b.rrBase; } }
     };
+    // Two more values ride with the lung adjustments but are not sliders (they are not in LUNG_ORDER): the
+    // Anaesthetic Quick Sim's "already anaesthetised" start (run = 1: the anaesthetic machine starts the case
+    // itself, scripts/a350/hardware.js preAnaesthetise) and the patient's weight in kg for it (wt).
+    LUNG_ADJ.run = { name: 'Case already under way', unit: '', min: 0, max: 2, step: 1, def: function () { return 0; } };
+    LUNG_ADJ.wt = { name: 'Weight', unit: 'kg', min: 1, max: 250, step: 1, def: function () { return 0; } };
     var LUNG_ORDER = ['c', 'r', 'm', 'o', 'e'];
 
     // Problems the facilitator can inject (press again to fix). The first ten are the trainer's; the
@@ -84,17 +89,57 @@
         { id: 'embol', label: 'Gas or air embolism' },
         { id: 'brady', label: 'Sudden bradycardia' },
         { id: 'soda', label: 'CO2 absorber exhausted' },
-        { id: 'vapempty', label: 'Vaporiser empty' }
+        { id: 'vapempty', label: 'Vaporiser empty' },
+        // 21 Dec 2026, for the can't intubate, can't oxygenate scenario: nothing goes in by mask or supraglottic
+        // airway whatever is done; only front-of-neck access ends it.
+        { id: 'cico', label: "Airway obstructed (can't oxygenate)" }
     ];
     // The one-press events of the anaesthetic machine panel, in its order. Some are older problems
     // under the name an anaesthetist would use.
     var ANAES_EVENTS = [
         ['Patient', ['aware', 'nmb', 'laryngo', 'bronch', 'anaph', 'mh', 'embol', 'brady']],
-        ['Airway and circuit', ['disc', 'tubeout', 'endo', 'block', 'kink', 'circ']],
+        ['Airway and circuit', ['disc', 'tubeout', 'endo', 'block', 'kink', 'circ', 'cico']],
         ['Machine', ['soda', 'vapempty', 'o2fail', 'mains']]
     ];
     var ANAES_LABEL = { disc: 'Patient disconnection', tubeout: 'Tube in the oesophagus', endo: 'Endobronchial tube', block: 'Blocked tube',
         kink: 'Kinked expiratory limb', circ: 'Leak in the breathing system', o2fail: 'Oxygen supply failure', mains: 'Mains power lost' };
+    // The controller's interventions that end an event when they are given (data/engine.js applyIntervention):
+    // the first-line treatment of each, so the facilitator does not have to press the event off as well.
+    // Events with no single treatment (a disconnection, an embolus, the machine faults) are ended by hand.
+    var ANAES_TREAT = { mh: ['Dantrolene'], aware: ['Propofol', 'Midazolam'], nmb: ['Roc'], cough: ['Propofol', 'Roc', 'Sux'],
+        laryngo: ['Sux', 'Propofol', 'Roc'], cico: ['FONA'], anaph: ['AdrenalineIVSmall', 'AdrenalinePush'], brady: ['Atropine', 'Glycopyrronium'], endo: ['TubeWithdraw'], block: ['Suction', 'Bronchoscopy'] };
+    // What the log says a drug was given as in an anaesthetic scenario (Jake, 23 Dec 2026: the handbook's doses in
+    // the anaesthetic sims only; every other scenario keeps its own wording). Read on 23 Dec 2026 in the
+    // Association of Anaesthetists' Quick Reference Handbook (June 2023 PDF) and, for the two reversal drugs, the BNF.
+    // `all` is every anaesthetic scenario; a scenario's own entry wins.
+    var ANAES_DOSE = {
+        all: {
+            Metaraminol: 'IV Metaraminol bolus administered (adult 500 micrograms, QRH 2-4).',
+            Phenylephrine: 'IV Phenylephrine bolus administered (adult 100 micrograms, QRH 2-4).',
+            Ephedrine: 'IV Ephedrine bolus administered (adult 3-12 mg, QRH 2-4).',
+            Calcium: 'IV Calcium Gluconate administered (adult: 20 mL of 10%, QRH 3-2).',
+            CalciumChloride: 'IV Calcium Chloride administered (adult: 10 mL of 10%, QRH 3-2).',
+            Sugammadex: 'IV Sugammadex administered (routine reversal 2-4 mg/kg; 16 mg/kg is for immediate reversal of rocuronium: BNF). Blockade reversed, spontaneous ventilation returning.'
+        },
+        'an-laryngo': {
+            Propofol: 'IV Propofol administered (laryngospasm: 0.25-0.5 mg/kg, QRH 3-6).',
+            Sux: 'Suxamethonium administered (laryngospasm: 0.25-0.5 mg/kg IV; 4 mg/kg IM, the tongue included, if there is no IV access: QRH 3-6).',
+            Roc: 'IV Rocuronium administered (laryngospasm: 0.25-0.5 mg/kg, QRH 3-6).'
+        },
+        'an-highblock': {
+            Metaraminol: 'IV Metaraminol administered (1-2 mg boluses, repeated: QRH 3-11).',
+            Phenylephrine: 'IV Phenylephrine administered (50-100 microgram boluses, repeated or by infusion: QRH 3-11).',
+            Ephedrine: 'IV Ephedrine administered (6-12 mg boluses, up to 30 mg: QRH 3-11).',
+            Atropine: 'IV Atropine administered (0.6-1.2 mg, QRH 3-11).',
+            Glycopyrronium: 'IV Glycopyrronium (glycopyrrolate) administered (0.2-0.4 mg, QRH 3-11).'
+        }
+    };
+    // The wording for one drug in one scenario, or null (the scenario id is 'VENT_<id>_<time>' in the engine).
+    function anaesDose(scenarioId, key) {
+        var m = /^VENT_(an-[a-z]+)_/.exec(String(scenarioId || ''));
+        if (!m) return null;
+        return (ANAES_DOSE[m[1]] && ANAES_DOSE[m[1]][key]) || ANAES_DOSE.all[key] || null;
+    }
     // The facilitator's problem buttons, grouped as a DOPES check would find them.
     var PROBLEM_GROUPS = [
         ['Tube and circuit', ['tubeout', 'endo', 'block', 'kink', 'disc']],
@@ -105,26 +150,28 @@
     // What the candidate sees in this simulator once a problem is in (checked on an intubated
     // patient with normal lungs in (S)CMV+, 100% oxygen). Only where it has been checked.
     var PROBLEM_SIGNS = {
-        tubeout: 'ETCO2 goes to zero and SpO2 falls over a minute or two. Pressures and volumes look normal.',
+        tubeout: 'ETCO2 goes to zero at once. SpO2 holds while the oxygen in the lungs lasts (two to three minutes after 50% oxygen, about seven after 100%), then falls fast. Pressures and volumes look normal.',
         block: 'Pressure limitation, low tidal volumes, AutoPEEP and a falling BP.',
         kink: 'Exhalation obstructed and High PEEP alarms, high pressures.',
         ptx: 'Pressure limitation, low tidal volumes, SpO2 falls, HR up and BP down. Needle or finger decompression fixes it.',
         bronch: 'Higher pressures, lower tidal volumes and AutoPEEP.',
-        plug: 'Pressure limitation, low tidal volumes, SpO2 in the high 80s that oxygen barely helps and PEEP only partly. Bronchoscopy fixes it.',
+        plug: 'Airway pressures up by about a third or tidal volumes down, SpO2 in the high 80s that oxygen barely helps and PEEP only partly. Bronchoscopy fixes it.',
         endo: 'Higher pressures and smaller breaths on one lung, SpO2 falls and more oxygen helps only a little. Pulling the tube back fixes it.',
         trap: 'AutoPEEP builds, Pplat rises and BP falls. Worse at a high rate; a lower rate and longer expiration help.',
         // The anaesthetic events. The sizes and times are the simulator's own, chosen to be seen in a
         // teaching session; they are not measurements.
         mh: 'End-tidal CO2 climbs over five minutes however hard they ventilate, heart rate rises by up to 50, temperature rises about 1 °C every four minutes and oxygen saturation drifts down. Say out loud: masseter spasm, rigidity. Press again once it is treated (agent off, dantrolene, cooling).',
-        aware: 'Heart rate up about 30 and blood pressure up about 35 within a minute. Say out loud: tears, sweating, moving. Press again once anaesthesia has been deepened.',
+        aware: 'The vaporiser is found turned down to a fifth of a MAC: the end-tidal agent falls, and heart rate (up about 30) and blood pressure (up about 35) climb over three minutes. Say out loud: tears, sweating, moving. Press again once anaesthesia has been deepened.',
         nmb: 'The patient starts to breathe: extra breaths, a notch in the CO2 trace, fighting the ventilator, a small rise in heart rate and blood pressure. Press again once more relaxant has been given.',
-        laryngo: 'Very high airway resistance: almost no tidal volume, high pressures, CO2 trace lost or tiny, oxygen saturation falls. Press again once it has broken (CPAP, deepening, suxamethonium).',
+        laryngo: 'Very high airway resistance: almost no tidal volume, high pressures, CO2 trace lost or tiny, oxygen saturation holds while the oxygen in the lungs lasts (two to three minutes after 50% oxygen, longer after 100%), then falls fast. Press again once it has broken (CPAP, deepening, suxamethonium).',
+        cico: 'Almost nothing goes in by face mask or supraglottic airway: no chest movement, no CO2 trace, oxygen saturation falls fast once the oxygen in the lungs is used up. A relaxant does not end it; front-of-neck access (FONA) does.',
         anaph: 'Blood pressure falls by about 45 and heart rate rises by about 40 over a minute and a half, with bronchospasm (high pressures, smaller breaths). Press again once treated (adrenaline, fluid).',
         embol: 'End-tidal CO2 falls suddenly to under half, oxygen saturation falls, blood pressure down about 35, heart rate up about 25. Press again once treated.',
-        brady: 'Heart rate falls by about 45 within 15 seconds, blood pressure by about 25. Press again once the stimulus stops or atropine or glycopyrronium is given.',
+        brady: 'Heart rate falls by about 35 within 15 seconds, blood pressure by about 40, and the end-tidal CO2 dips with it. Press again once the stimulus stops or atropine or glycopyrronium is given.',
         soda: 'Inspired CO2 rises above zero (the CO2 trace no longer returns to the baseline) and end-tidal CO2 climbs. A fresh-gas flow above the minute volume hides it. Press again once the absorber is changed.',
         vapempty: 'No agent leaves the vaporiser whatever the setting: inspired and end-tidal agent fall and the low xMAC alarm follows. Press again once it is refilled.',
-        disc: 'Low pressure and low volume alarms, no CO2 trace, the bag empties. Press again once it is reconnected.',
+        disc: 'Low pressure and low volume alarms, expired volume and minute volume zero, no CO2 trace, the bag empties. A paralysed patient desaturates after two to three minutes on 50% oxygen. Press again once it is reconnected.',
+        mains: 'The machine alarms and runs on its battery (about 45 minutes; use "Mains lost with the battery low" for a machine that stops within two). Press again to restore the mains.',
         o2fail: 'Oxygen supply alarm; the machine cannot deliver its oxygen. Press again to restore the supply.',
         circ: 'The bag slowly empties at low flows and the leak test fails. Press again once it is fixed.'
     };
@@ -151,14 +198,29 @@
     // screen, a MAN/AUTO switch and a list of automatic modes. Same engine modes, its own names.
     var MODES_FLOW = [['MAN', 'Manual'], ['SCMV', 'Volume Control'], ['PCV+', 'Pressure Control'], ['APVcmv', 'PRVC'], ['SPONT', 'Pressure Support'],
         ['SIMV', 'SIMV (VC) + PS'], ['PSIMV+', 'SIMV (PC) + PS']];
-    var MODELS = { t1: 'Transport ventilator', c6: 'ICU ventilator', a350: 'Anaesthetic machine', flow: 'Anaesthetic machine 2 (touch screen)' };
+    // The third anaesthetic machine (vent/aisys.html, scripts/aisys/): the second machine underneath, with its own
+    // screen, keys and mode names.
+    var MODES_AISYS = [['MAN', 'Bag'], ['SCMV', 'VCV'], ['PCV+', 'PCV'], ['APVcmv', 'PCV-VG'], ['SPONT', 'PSVPro'], ['SIMV', 'SIMV VCV'], ['PSIMV+', 'SIMV PCV'], ['APVsimv', 'SIMV PCV-VG']];
+    // The second transport ventilator (vent/oxylog.html, scripts/oxylog/): a key for each mode, four control knobs
+    // and a small screen. NIV is its spontaneous mode with the NIV setting on.
+    var MODES_OXYLOG = [['SCMV', 'VC-CMV / VC-AC'], ['SIMV', 'VC-SIMV'], ['PSIMV+', 'PC-BIPAP'], ['SPONT', 'SpnCPAP'], ['NIV', 'SpnCPAP with NIV on']];
+    // The fourth anaesthetic machine (vent/primus.html, scripts/primus/): the first machine underneath, with keys
+    // beside and under a pale screen and one key for each family of modes.
+    var MODES_PRIMUS = [['MAN', 'Man. Spont.'], ['SCMV', 'Volume Mode'], ['PCV+', 'Pressure Mode'], ['SPONT', 'Press. Supp.'], ['SIMV', 'Volume Mode + PS'], ['PSIMV+', 'Pressure Mode + PS']];
+    // The fifth anaesthetic machine (vent/prima.html, scripts/prima/): mechanical flowmeters and a bellows, with a
+    // separate ventilator whose modes are tabs down the edge of a small touch screen.
+    var MODES_PRIMA = [['MAN', 'SPONT (bag)'], ['SCMV', 'VOLUME'], ['PCV+', 'PRESS'], ['SPONT', 'PSV'], ['SIMV', 'SIMV']];
+    var MODELS = { t1: 'Transport ventilator', oxylog: 'Transport ventilator 2 (knobs and keys)', c6: 'ICU ventilator', a350: 'Anaesthetic machine', flow: 'Anaesthetic machine 2 (touch screen)', aisys: 'Anaesthetic machine 3 (touch screen and keys)', primus: 'Anaesthetic machine 4 (keys and knob)', prima: 'Anaesthetic machine 5 (flowmeters and bellows)' };
     // Both anaesthetic machines share the gas model, the bag and the facilitator's machine panel.
-    function isAnaes(m) { return m === 'a350' || m === 'flow'; }
+    function isAnaes(m) { return m === 'a350' || m === 'flow' || m === 'aisys' || m === 'primus' || m === 'prima'; }
     // A model key as stored, from anything (unknown means the transport ventilator, as before the ICU ventilator existed).
     function modelOf(m) { return Object.prototype.hasOwnProperty.call(MODELS, m) ? m : 't1'; }
     // The name on the device, for the controller's mirror.
-    var MODEL_SHORT = { t1: 'transport ventilator', c6: 'ICU ventilator', a350: 'anaesthetic machine', flow: 'anaesthetic machine' };   // in running text: 'on the ...'
-    function modesFor(m) { return m === 'c6' ? MODES_C6 : m === 'a350' ? MODES_A350 : m === 'flow' ? MODES_FLOW : MODES; }
+    // The real machine each anaesthetic machine is styled on: shown to the facilitator only, where the machine is
+    // chosen (Jake, 22 Dec 2026). The machine pages themselves carry no maker's name.
+    var MODEL_MAKE = { t1: 'Hamilton-T1', oxylog: 'Dr\u00e4ger Oxylog 3000 plus', c6: 'Hamilton-C6', a350: 'Dr\u00e4ger Atlan A350', flow: 'Maquet Flow-i', aisys: 'GE Aisys CS2', primus: 'Dr\u00e4ger Primus', prima: 'Penlon Prima SP2' };   // shown on the device choice buttons as '<make> style' (Jake, 23 Dec 2026)
+    var MODEL_SHORT = { t1: 'transport ventilator', oxylog: 'transport ventilator', c6: 'ICU ventilator', a350: 'anaesthetic machine', flow: 'anaesthetic machine', aisys: 'anaesthetic machine', primus: 'anaesthetic machine', prima: 'anaesthetic machine' };   // in running text: 'on the ...'
+    function modesFor(m) { return m === 'oxylog' ? MODES_OXYLOG : m === 'c6' ? MODES_C6 : m === 'a350' ? MODES_A350 : m === 'flow' ? MODES_FLOW : m === 'aisys' ? MODES_AISYS : m === 'primus' ? MODES_PRIMUS : m === 'prima' ? MODES_PRIMA : MODES; }
 
     // The lung the breath engine uses: the profile, with breathing effort switched off when the
     // facilitator says the patient is not breathing for themselves (sedated and paralysed), the
@@ -183,13 +245,14 @@
         if (num('o') !== null) out.s0 = num('o') / 100;
         if (num('e') !== null) out.rrBase = num('e');
         var probs = probList(c.probs);
-        if (probs.indexOf('bronch') !== -1) setR(Math.min(60, out.R * 4));
-        if (probs.indexOf('block') !== -1) setR(Math.min(80, out.R + 35));
+        // (22 Dec 2026: severe enough to reach the pressure limit in volume control and to halve the breath in pressure control)
+        if (probs.indexOf('bronch') !== -1) setR(Math.min(80, Math.max(50, out.R * 6)));
+        if (probs.indexOf('block') !== -1) setR(Math.min(90, out.R + 50));
         if (probs.indexOf('ptx') !== -1) { setC(out.C * 0.4); out.s0 = Math.min(0.97, out.s0 + 0.25); out.ptxShunt = 0.3; }
         // A mucus plug collapses a lobe: fewer lung units to inflate (stiffer), secretions in the
         // airways (more resistance), and blood flowing past unventilated lung. That true shunt (plug)
         // is mixed in by engine-vent.js: more oxygen cannot reach it, and PEEP only partly reopens it.
-        if (probs.indexOf('plug') !== -1) { setC(out.C * 0.3); setR(Math.min(80, out.R + 20)); out.plug = PLUG_SHUNT; }
+        if (probs.indexOf('plug') !== -1) { setC(out.C * 0.6); setR(Math.min(80, out.R + 10)); out.plug = PLUG_SHUNT; }
         // Breath stacking: expiratory flow limitation, so the lungs take four times as long to empty.
         // Each breath starts before the last has gone out: intrinsic PEEP builds, worse at a high rate.
         if (probs.indexOf('trap') !== -1) out.trapX = 4;
@@ -200,13 +263,16 @@
         // The anaesthetic events that change the lungs: closed cords (laryngospasm) and the
         // bronchospasm of anaphylaxis raise the resistance; when the relaxant wears off the patient
         // breathes again.
-        if (probs.indexOf('laryngo') !== -1) setR(Math.min(90, out.R + 60));
+        if (probs.indexOf('laryngo') !== -1) setR(Math.min(700, out.R + 600));   // next to nothing passes the cords
+        if (probs.indexOf('cico') !== -1) setR(Math.min(2500, out.R + 2000));     // nothing useful passes at all
+        // ...and the patient's own efforts against a closed airway move almost nothing
+        if (probs.indexOf('laryngo') !== -1 || probs.indexOf('cico') !== -1) out.vtBase = Math.min(out.vtBase, 0.03);
         if (probs.indexOf('anaph') !== -1) setR(Math.min(60, out.R * 3));
         if (probs.indexOf('nmb') !== -1) { out.sedated = false; if (!out.effort || out.effort < 6) out.effort = 6; }
         return out;
     }
 
     window.VENT_PROFILES = { profiles: P, order: ORDER, profileForScenario: profileForScenario, lungFor: lungFor,
-        LUNG_ADJ: LUNG_ADJ, LUNG_ORDER: LUNG_ORDER, PROBLEMS: PROBLEMS, PROBLEM_GROUPS: PROBLEM_GROUPS, PROBLEM_SIGNS: PROBLEM_SIGNS, ANAES_EVENTS: ANAES_EVENTS, ANAES_LABEL: ANAES_LABEL, probList: probList, MODES: MODES, MODES_C6: MODES_C6, MODES_A350: MODES_A350, MODELS: MODELS,
-        MODEL_SHORT: MODEL_SHORT, modelOf: modelOf, modesFor: modesFor, MODES_FLOW: MODES_FLOW, isAnaes: isAnaes };
+        LUNG_ADJ: LUNG_ADJ, LUNG_ORDER: LUNG_ORDER, PROBLEMS: PROBLEMS, PROBLEM_GROUPS: PROBLEM_GROUPS, PROBLEM_SIGNS: PROBLEM_SIGNS, ANAES_EVENTS: ANAES_EVENTS, ANAES_LABEL: ANAES_LABEL, ANAES_TREAT: ANAES_TREAT, ANAES_DOSE: ANAES_DOSE, anaesDose: anaesDose, probList: probList, MODES: MODES, MODES_C6: MODES_C6, MODES_OXYLOG: MODES_OXYLOG, MODES_A350: MODES_A350, MODELS: MODELS,
+        MODEL_SHORT: MODEL_SHORT, MODEL_MAKE: MODEL_MAKE, modelOf: modelOf, modesFor: modesFor, MODES_FLOW: MODES_FLOW, isAnaes: isAnaes };
 })();
