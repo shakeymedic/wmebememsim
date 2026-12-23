@@ -628,7 +628,7 @@
             { id: 'quick', label: 'Quick Sim', icon: 'sliders', text: 'A blank patient. You set the obs and the rhythm as you go.' },
             { id: 'vent', label: 'Ventilator Sim', icon: 'wind', text: 'Transport ventilator scenarios, in Education or Assessment mode.' },
             { id: 'icu', label: 'Anaesthetics / ICU', icon: 'bed', text: 'Anaesthetic emergencies for novice anaesthetists on an anaesthetic machine, and ICU ventilation on the ICU ventilator.' },
-            { id: 'defib', label: 'Defib Sim', icon: 'zap', text: 'Defibrillator skills on a tablet defib.' },
+            { id: 'defib', label: 'Defib Sim', icon: 'zap', text: 'Defibrillator skills on a tablet defib (Zoll R Series style).' },
             { id: 'custom', label: 'My scenarios', icon: 'folder', text: 'Scenarios you have built or imported, and the scenario builder.' }
         ];
         const modeGroup = mode === 'builder' ? 'custom' : mode;
