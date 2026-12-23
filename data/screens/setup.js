@@ -35,6 +35,7 @@
                         <Lucide icon="monitor" className="w-4 h-4"/> Connect patient screens <Lucide icon={open ? 'chevron-down' : 'chevron-right'} className="w-3 h-3"/>
                     </button>
                 </div>
+                {window.RunAids && <window.RunAids.NetworkCheck sessionID={sessionID} />}
                 {open && (
                     <>
                         <h2 id="setup-heading" className="text-lg font-bold text-white">Patient screens</h2>
@@ -607,7 +608,9 @@
                     <div className="font-bold text-slate-200 group-hover:text-white flex flex-wrap items-center gap-2">{s.title} {s.acuity === 'Resus' && <span className="text-[9px] bg-red-900/50 text-red-400 px-1 rounded border border-red-800">RESUS</span>} <DiffBadge d={s.difficulty}/></div>
                     <div className="text-xs text-slate-400">{(t => t.length > 60 ? t.substring(0, 60) + '…' : t)(getScenarioPreviewText(s))}</div>
                 </div>
-                <div className="flex gap-2 flex-none ml-auto">
+                <div className="flex flex-wrap gap-2 justify-end ml-auto max-w-full">
+                    {window.RunAids && <Button onClick={() => window.RunAids.addToPlan(s)} variant="outline" className="h-8 text-xs px-2" title="Add to the session plan (top of the library)" data-testid="add-to-plan">+ Plan</Button>}
+                    {window.RunAids && <window.RunAids.RunSheetButton scenario={s} example className="h-8 text-xs px-2" />}
                     <Button onClick={() => loadIntoBuilder(s)} variant="secondary" className="h-8 text-xs px-3">Edit</Button>
                     <Button onClick={() => handleGenerate(s)} variant="primary" className="h-8 text-xs px-3">Load</Button>
                 </div>
@@ -762,6 +765,7 @@
                     )}
                     {mode === 'premade' && (
                         <div className="animate-fadeIn min-h-[300px]">
+                            {window.RunAids && <window.RunAids.SessionPlanPanel />}
                             {!premadeCategory ? (<>
                                 <div className="mb-3 relative">
                                     <Lucide icon="search" className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1138,7 +1142,7 @@
                 </label>
                 {/* Kept in view at the bottom: on a laptop the button was below the fold. */}
                 {showMarkSheet && MS && <MS.MarkSheetModal scenario={scenario} onClose={() => setShowMarkSheet(false)} />}
-                <div className="sticky bottom-0 z-10 -mx-1 px-1 py-2 bg-slate-900/95 backdrop-blur flex flex-col md:flex-row gap-4"><Button onClick={onBack} variant="secondary" className="flex-1">Back to Setup</Button><Button onClick={() => onStart({ monitored })} className="flex-1 shadow-sky-900/20 shadow-xl h-14 text-xl">Start Scenario</Button></div>
+                <div className="sticky bottom-0 z-10 -mx-1 px-1 py-2 bg-slate-900/95 backdrop-blur flex flex-col md:flex-row gap-4"><Button onClick={onBack} variant="secondary" className="flex-1">Back to Setup</Button>{window.RunAids && <window.RunAids.RunSheetButton scenario={scenario} className="md:flex-none h-auto min-h-10 px-4 text-sm" />}<Button onClick={() => onStart({ monitored })} className="flex-1 shadow-sky-900/20 shadow-xl h-14 text-xl">Start Scenario</Button></div>
                 <p className="text-xs text-slate-400 text-center -mt-1" data-testid="start-hint">This button opens the controller. The patient appears and the clock runs when you press <b>START</b> there, so you can set up before the team comes in.</p>
             </div>
         );
