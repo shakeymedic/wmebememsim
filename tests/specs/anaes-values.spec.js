@@ -10,7 +10,7 @@ const { test } = require('@playwright/test');
 const { useFakeFirebase, openController, pressStart, live, expect } = require('./helpers');
 test.beforeEach(async ({ context }) => { await useFakeFirebase(context); });
 
-for (const device of ['flow', 'aisys', 'a350', 'primus']) {
+for (const device of ['flow', 'aisys', 'a350', 'primus', 'prima']) {
   test(`the numbers match the story in a disconnection, bronchospasm and a stopped machine (${device})`, async ({ page, context }) => {
     test.setTimeout(420000);
     const code = await openController(page);
