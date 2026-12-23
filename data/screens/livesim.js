@@ -2136,13 +2136,13 @@
                         {/* ---- VENTILATOR: the transport ventilator (vent/index.html) or ICU ventilator (vent/c6.html) or anaesthetic machine (vent/a350.html) on the
                              room monitor or its own tablet. Its settings, tests and alarms arrive in the event log. ---- */}
                         {VP && (
-                        <Section id="vent" title="Ventilator" summary={ventSummary} defaultOpen={!!(rawScenario && rawScenario.ventSim)} remember={!quickSim} className={devFirst ? 'order-[-2]' : ''}>
+                        <Section id="vent" title={VP.isAnaes(VP.modelOf(ventCfg.model)) ? 'Anaesthetic machine' : 'Ventilator'} summary={ventSummary} defaultOpen={!!(rawScenario && rawScenario.ventSim)} remember={!quickSim} className={devFirst ? 'order-[-2]' : ''}>
                             <div className="flex flex-col gap-2 text-[11px] text-slate-300">
                                 {rawScenario && rawScenario.ventSim && (
                                     <div className="bg-cyan-950/40 border border-cyan-700/60 rounded p-2" data-testid="vent-brief">
                                         <div className="font-bold text-cyan-300">Ventilator Sim: {rawScenario.ventSim.name} ({rawScenario.ventSim.mode === 'assessment' ? 'Assessment' : 'Education'})</div>
                                         <div className="text-slate-300">{rawScenario.ventSim.description}</div>
-                                        {VP && rawScenario.ventSim.problems.length > 0 && <div className="mt-1"><span className="text-slate-400">Problems to inject, one at a time: </span>{rawScenario.ventSim.problems.map(id => { const p = VP.PROBLEMS.find(x => x.id === id); return p ? p.label : id; }).join(', ')}.</div>}
+                                        {VP && rawScenario.ventSim.problems.length > 0 && !VP.isAnaes(VP.modelOf(ventCfg.model)) && <div className="mt-1"><span className="text-slate-400">Problems to inject, one at a time: </span>{rawScenario.ventSim.problems.map(id => { const p = VP.PROBLEMS.find(x => x.id === id); return p ? p.label : id; }).join(', ')}.</div>}
                                     </div>
                                 )}
                                 <Button variant="outline" onClick={() => sim.dispatch({ type: 'SET_VENT_PANEL', payload: !ventPanelOpen })}

@@ -1057,17 +1057,17 @@
         return (
             <div className="max-w-5xl mx-auto space-y-6 animate-fadeIn p-4 overflow-y-auto h-full">
                 <div className="bg-slate-800 border-l-4 border-sky-500 shadow-lg rounded-lg overflow-hidden">
-                    <div className="p-6 bg-slate-800 border-b border-slate-700 flex justify-between items-center">
-                        <div>
-                            <h2 className="text-3xl font-bold text-white mb-2">{scenario.title}</h2>
+                    <div className="p-6 max-sm:p-4 bg-slate-800 border-b border-slate-700 flex flex-wrap justify-between items-center gap-3">
+                        <div className="min-w-0">
+                            <h2 className="text-3xl max-sm:text-2xl font-bold text-white mb-2">{scenario.title}</h2>
                             <div className="flex gap-2 mt-2"><span className="bg-slate-700 text-sky-300 text-xs px-2 py-1 rounded border border-slate-600">{scenario.category}</span><span className="bg-slate-700 text-emerald-300 text-xs px-2 py-1 rounded border border-slate-600">{scenario.ageRange}</span><span className="bg-slate-700 text-amber-300 text-xs px-2 py-1 rounded border border-slate-600">{scenario.acuity}</span><HumanFactorBadge hf={scenario.hf} /></div>
                             {scenario.hf && scenario.hf.id !== 'hf0' && <p className="text-xs text-fuchsia-300/80 mt-2 max-w-md">{scenario.hf.description}</p>}
                         </div>
                         {/* The starting obs, so the facilitator sees them before the controller opens. */}
-                        <div className="text-right" data-testid="brief-start-obs">
+                        <div className="text-right max-sm:text-left flex-none" data-testid="brief-start-obs">
                             <div className="text-[10px] text-slate-400 uppercase font-bold">Starting obs</div>
                             {scenario.vitals ? (
-                                <div className="grid grid-cols-3 gap-x-3 gap-y-0.5 font-mono text-sm text-white mt-1">
+                                <div className="grid grid-cols-[auto_auto_auto] justify-end max-sm:justify-start gap-x-3 gap-y-0.5 font-mono text-sm text-white mt-1 whitespace-nowrap">
                                     <span><span className="text-slate-400 text-[10px]">HR </span>{scenario.vitals.hr}</span>
                                     <span><span className="text-slate-400 text-[10px]">BP </span>{scenario.vitals.bpSys}/{scenario.vitals.bpDia}</span>
                                     <span><span className="text-slate-400 text-[10px]">SpO2 </span>{scenario.vitals.spO2}</span>

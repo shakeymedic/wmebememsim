@@ -398,6 +398,8 @@ body.embedded .vbar .standalone-only{display:none}
 .t1-wrap{flex:1 1 auto;min-height:0;height:auto;border-radius:0;padding:4px 0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,#4a5058 0,#2a2e33 60%,#1b1e22 100%)}
 .t1-scaler{margin:0}
 .under{flex:0 0 auto;margin:0;padding:4px 8px 6px;background:#14171a}
+/* On the room monitor the Monitor / Ventilator switch sits bottom left: on a narrow screen the knob keys keep clear of it. */
+@media (max-width:700px){body.embedded .under{padding-bottom:58px}}
 .under button{padding:6px 12px;font-size:.85rem}
 .hands{flex:0 0 auto;padding:6px 10px 8px;background:#2a2108;border-top:2px solid #d08700}
 .hands[hidden]{display:none}
