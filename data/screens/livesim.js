@@ -1443,7 +1443,7 @@
                             </div>
         );
         const conditionSection = (extraClass = '') => (
-                        <div data-section="condition" className={`flex-none ${extraClass}`}>{pulseless ? arrestBar : conditionButtons}</div>
+                        <div data-section="condition" className={`flex-none ${extraClass}`}>{pulseless ? arrestBar : conditionButtons}{window.SimStages && <window.SimStages.StagePanel sim={sim} />}</div>
         );
 
         return (
