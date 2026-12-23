@@ -42,7 +42,8 @@
             c6: 'ICU ventilator skills',
             a350: 'Anaesthetic machine skills',
             flow: 'Anaesthetic machine 2 skills',
-            aisys: 'Anaesthetic machine 3 skills'
+            aisys: 'Anaesthetic machine 3 skills',
+            primus: 'Anaesthetic machine 4 skills'
         };
 
         const groups = [];
@@ -57,8 +58,8 @@
         const [cold, setCold] = useState(false);
         // the wording of the Mode choice follows the machine that will be used
         const usedDev = kind === 'quick' && hasQuick ? quickDevice : device;
-        const anaesDev = usedDev === 'a350' || usedDev === 'flow' || usedDev === 'aisys';
-        const canCold = !!sel && (device === 'a350' || device === 'flow' || device === 'aisys') && !!sel.lung && sel.lung.run === 1;
+        const anaesDev = usedDev === 'a350' || usedDev === 'flow' || usedDev === 'aisys' || usedDev === 'primus';
+        const canCold = !!sel && (device === 'a350' || device === 'flow' || device === 'aisys' || device === 'primus') && !!sel.lung && sel.lung.run === 1;
         const label = (id) => { const p = VP.PROBLEMS.find(x => x.id === id); return p ? p.label : id; };
         const optionClass = (on) => `text-left p-3 rounded border transition-colors ${on ? 'bg-sky-900/40 border-sky-400 text-white' : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'}`;
 
@@ -69,11 +70,12 @@
                     <p className="font-bold text-cyan-300 mb-1 flex items-center gap-2"><Lucide icon="wind" className="w-4 h-4"/> {DEV_TEXT[device]}</p>
                     {device === 'a350' && <p className="text-xs text-slate-400 mb-1">A recreation of an anaesthetic machine: the machine check, the breathing system with the bag and APL valve, fresh gas and a sevoflurane vaporiser, and its ventilator (Man/Spon, volume, pressure and pressure support modes). Built from the manufacturer's published instructions for use and product information, but the screen layout, colours and some wording, alarm delays and the gas model are the simulator's approximations. For training only; it is not the manufacturer's software.</p>}
                     {device === 'flow' && <p className="text-xs text-slate-400 mb-1">A second anaesthetic machine, of the touch-screen type: the agent is set on the screen (an electronic vaporiser), a MAN/AUTO switch changes between the bag and the ventilator, the automatic mode is chosen from a list, and Start case and End case are keys beside the screen. It shares the gas, uptake and breathing model of the first machine. Everything on it works by touch.</p>}
+                    {device === 'primus' && <p className="text-xs text-slate-400 mb-1">A fourth anaesthetic machine, of the older type worked with keys and one rotary knob: a pale screen with black curves, a grey key beside each menu label and under each setting, mode keys under the screen, and vaporisers on the back bar. Press a key, turn the knob, press the knob to confirm. For training only; it is not a manufacturer's software.</p>}
                     {device === 'aisys' && <p className="text-xs text-slate-400 mb-1">A third anaesthetic machine, of the type with a touch screen, a column of menu keys down its right edge and one large rotary control: fresh gas and ventilator quick keys along the bottom, an electronic vaporiser, a Bag / Vent switch, and the modes VCV, PCV, PCV-VG, SIMV and PSVPro. Underneath it is the same simulator as machine 2.</p>}
                     {device === 'oxylog' && <p className="text-xs text-slate-400 mb-1">A second transport ventilator, of the type with a small screen, a key for each mode, one rotary knob and four control knobs for tidal volume, rate, maximum pressure and oxygen. Its modes, ranges and start-up values follow the manufacturer's published instructions for use; the position of the keys, the colours, the alarm wording and the device check are the simulator's. For training only; it is not a manufacturer's software.</p>}
-                    {device === 'c6' && <p className="text-xs text-slate-400 mb-1">A recreation of an intensive care ventilator: a widescreen touch display with the controls along the bottom, volume- and pressure-controlled modes, ASV and NIV. For training only; it is not a manufacturer software.</p>}
+                    {device === 'c6' && <p className="text-xs text-slate-400 mb-1">A recreation of an intensive care ventilator: a widescreen touch display with the controls along the bottom, volume- and pressure-controlled modes, ASV and NIV. For training only; it is not a manufacturer's software.</p>}
                     {device !== 't1' && device !== 'oxylog' && <p className="text-xs text-slate-400 mb-1">The <b>Anaesthetic emergencies</b> follow the Association of Anaesthetists' Quick Reference Handbook (QRH, June 2023 edition): the guideline number is in each name (one, the patient who does not wake, has no guideline). The scenario text, patients and effect sizes are the simulator's and should be checked by the facilitator.</p>}
-                    <p className="text-xs text-slate-400">The candidate uses the {devName} on the room monitor tablet (it opens there; they can flip to the obs and back) or on its own tablet (<b>Screens</b> → <b>Join by QR code</b> → Ventilator). You run it from the controller's <b>Ventilator</b> section: problems, lungs, and full remote control of the device. The ventilator drives SpO2, CO2 and the breathing rate.</p>
+                    <p className="text-xs text-slate-400">The candidate uses the {devName} on the room monitor tablet (it opens there; they can flip to the obs and back) or on its own tablet (<b>Screens</b> → <b>Join by QR code</b> → Ventilator). You run it from the controller's <b>{anaesDev ? 'Anaesthetic machine' : 'Ventilator'}</b> section: problems, lungs, and full remote control of the device. The ventilator drives SpO2, CO2 and the breathing rate.</p>
                 </div>
                 {hasQuick && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" role="group" aria-label="What to run">
@@ -104,7 +106,7 @@
                     <div className="space-y-3" data-testid="an-quick-form">
                         <div>
                             <div className="text-[10px] text-slate-400 uppercase font-bold mb-1">Machine</div>
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 {quickDevices.map(d => (
                                     <button key={d} type="button" data-quick-device={d} onClick={() => pickDevice(d)} className={optionClass(quickDevice === d)} aria-pressed={quickDevice === d}>
                                         <div className="font-bold">{VP.MODEL_MAKE[d] ? VP.MODEL_MAKE[d] + ' style' : VP.MODELS[d]}</div>
@@ -138,7 +140,7 @@
                         </div>
                         <div className="bg-slate-900 border border-slate-700 rounded p-3 text-xs text-slate-300 space-y-1">
                             <div><b className="text-white">Starts with:</b> the patient intubated, paralysed and on the ventilator, sevoflurane at about 1 MAC in oxygen and air, monitoring and capnography on. The machine has passed its check and the case is running.</div>
-                            <div><b className="text-white">While it runs:</b> change any number from the controller, or press an event in the Ventilator section (disconnection, malignant hyperthermia, awareness, the relaxant wearing off and more). The treatments are listed first under Interventions; giving the first-line one ends its event.</div>
+                            <div><b className="text-white">While it runs:</b> change any number from the controller, or press an event in the Anaesthetic machine section (disconnection, malignant hyperthermia, awareness, the relaxant wearing off and more). The treatments are listed first under Interventions; giving the first-line one ends its event.</div>
                         </div>
                         <button type="button" data-testid="an-quick-start" disabled={ptInvalid} onClick={() => onStart({ scenario: quickId, mode, device: quickDevice, patient: pt })}
                                 className={`w-full py-4 text-lg font-bold rounded text-white shadow-lg shadow-sky-900/20 ${ptInvalid ? 'bg-slate-700 opacity-60' : 'bg-sky-600 hover:bg-sky-500'}`}>Start Anaesthetic Quick Sim</button>

@@ -1625,6 +1625,8 @@ function logEvent(t, p) {
   if (win === 'alarms') renderWindow();
 }
 let msgCycle = 0;
+/* how long the first apnoea alarm stands before the second, higher one (the later machines give their own time) */
+let APNEA2_AFTER = () => 30;
 function topAlarms() {
   return [...active.keys()].map(id => ({id, ...ALARMS[id]})).sort((a, b) => PRI_ORDER[b.p] - PRI_ORDER[a.p]);
 }
@@ -1674,7 +1676,8 @@ function evalAlarms() {
   /* gas measurement. Inspired CO2: 0.7 kPa unless the machine has its own limit (V.lim.fico2high, the second machine) */
   macAlarms(dt);
   if ((G.ico2 || 0) > (V.lim.fico2high || 0.7) && etco2kPa() !== null) raise('inco2'); else if ((G.ico2 || 0) < 0.5) clear('inco2');
-  if (G.fio2 < L.o2low) raise('o2low'); else clear('o2low');
+  /* not in the first 30 s of a case: the circle starts on room air and the fresh gas has to wash in (23 Dec 2026 review) */
+  if (G.fio2 < L.o2low && B.now - V.caseStart > 30) raise('o2low'); else clear('o2low');
   if (L.o2high <= ALIM.o2high.max && G.fio2 > L.o2high) raise('o2high'); else clear('o2high');
   const et = etco2kPa();
   if (et !== null && et > 0.5) G.lastCO2 = B.now;
@@ -1684,7 +1687,7 @@ function evalAlarms() {
   /* Apnoea: no breath and no CO2 for the Apnoea time (20 s, the simulator's); !! then !!! after another 30 s */
   const sinceBreath = B.now - Math.max(B.lastStart, V.caseStart), sinceCO2 = B.now - Math.max(G.lastCO2, V.caseStart, V.modeSince);
   const apnoeic = (m === 'MAN' && sinceBreath >= L.apnoea) || (sinceBreath >= L.apnoea && !V.backupOn) || sinceCO2 >= L.apnoea + 10;
-  if (apnoeic) { G.apneaT += dt; if (G.apneaT > 30) { clear('apnea'); raise('apnea2'); } else raise('apnea'); }
+  if (apnoeic) { G.apneaT += dt; if (G.apneaT > APNEA2_AFTER()) { clear('apnea'); raise('apnea2'); } else raise('apnea'); }
   else { G.apneaT = 0; clear('apnea'); clear('apnea2'); }
   if (B.apnoeaVent) raise('apvent'); else clear('apvent');
   if (!V.backupOn) B.apnoeaVent = false;
@@ -3106,7 +3109,7 @@ const VP = window.VENT_PROFILES;
 /* Which machine this page is. The pages share this link layer; the session's live.vent.model says
    which one the facilitator wants, and the others hand over to it (keeping the address's query). */
 const DEVICE_MODEL = 'a350';
-const MODEL_PAGES = {t1:'index.html', c6:'c6.html', a350:'a350.html', flow:'flow.html', aisys:'aisys.html', oxylog:'oxylog.html'};
+const MODEL_PAGES = {t1:'index.html', c6:'c6.html', a350:'a350.html', flow:'flow.html', aisys:'aisys.html', primus:'primus.html', oxylog:'oxylog.html'};
 let switching = false;
 function switchModel(model) {
   if (switching || !MODEL_PAGES[model]) return;

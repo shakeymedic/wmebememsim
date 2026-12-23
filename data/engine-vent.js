@@ -138,7 +138,9 @@
         var cfg = configFor(cur);
         var lung = VP.lungFor(cfg);
         var ph = driver.phys || {};
-        var fio2 = clamp(num(ph.fio2, 0.21), 0.21, 1);
+        // An anaesthetic machine's circle can hold less oxygen than air (an oxygen supply failure at low flow,
+        // nitrous oxide at low flow): the patient breathes what is there. The ventilators never give less than air.
+        var fio2 = clamp(num(ph.fio2, 0.21), VP && VP.isAnaes(cfg.model) ? 0.05 : 0.21, 1);
         var peep = clamp(num(ph.peep, 0), 0, 40);
         var r = clamp(num(ph.r, 1), 0, 4);
         var gap = co2Gap(lung);
@@ -165,7 +167,8 @@
         var p = prev && prev.active ? prev : {
             active: true,
             spo2: clamp(num(shown && shown.spO2, 95), 40, 100),
-            paco2: clamp(num(shown && shown.etco2, lung.paco2 - gap) + gap, 3, 15),
+            // no CO2 on the screen at the start (a closed airway, a tube in the oesophagus) says nothing about the blood's
+            paco2: clamp((num(shown && shown.etco2, 0) >= 2 ? num(shown.etco2, 0) : lung.paco2 - gap) + gap, 3, 15),
             fa: fio2,
             applied: { hr: 0, bpSys: 0, bpDia: 0 }
         };
@@ -177,6 +180,16 @@
         // lives on the oxygen already in the lungs: about 250 ml/min from a 2 litre reservoir, so the fraction
         // falls by roughly 11% a minute. From 45% oxygen that gives 90% saturation at about three minutes; from
         // 100% about eight. Standard apnoea physiology; the sizes are approximations.
+        // A case that starts with no gas reaching the lungs (can't oxygenate, laryngospasm, a tube in the oesophagus)
+        // and a low saturation starts with the oxygen store that saturation stands for, not a lungful of the
+        // machine's oxygen: otherwise the saturation would climb for minutes before it fell (23 Dec 2026 review).
+        if (!(prev && prev.active) && (rO2 < 0.05 || hasProb(cfg, 'cico') || hasProb(cfg, 'laryngo')) && p.spo2 < 97) {
+            var faLo = 0.03, faHi = fio2;
+            for (var it = 0; it < 20; it++) { var faMid = (faLo + faHi) / 2; if (sev(faMid * 95 * (1 - shunt) * 7.5) < p.spo2) faLo = faMid; else faHi = faMid; }
+            // a closed airway starts exactly there ("84% and falling"); a tube in the wrong place or a circuit that is off
+            // keeps at least 15% in the lungs, about 45 seconds above 90% to notice it (the simulator's own figure)
+            p.fa = hasProb(cfg, 'cico') || hasProb(cfg, 'laryngo') ? faHi : Math.max(faHi, Math.min(fio2, 0.15));
+        }
         var fa = clamp(num(p.fa, fio2), 0.02, 1);
         var pao2;
         if (anaes) {

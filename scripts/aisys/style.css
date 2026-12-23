@@ -152,3 +152,8 @@
 .t1.aisys .scr-toast{left:150px}
 .t1.aisys.portrait .t1-name{color:#c9d1d9}.t1.aisys.portrait .t1-name small{color:#9aa5b1}
 .t1.aisys .tctl.fp.dim{opacity:1}
+/* seven automatic modes: two columns, so the list clears the Close key on a tablet */
+.t1.aisys .selm{grid-template-columns:110px 1fr}
+.t1.aisys .selm .fbox.auto{display:grid;grid-template-columns:1fr 1fr;gap:0 6px}
+.t1.aisys .selm .fbox.auto legend,.t1.aisys .selm .fbox.auto .fbh{grid-column:1 / 3}
+.t1.aisys .selm .fbox.auto .frad{font-size:12px;line-height:1.1}

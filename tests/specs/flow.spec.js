@@ -383,7 +383,7 @@ test('the facilitator runs the second machine from the controller with its own m
   await expect(dev.locator('#manauto')).toHaveClass(/auto/);
   await panel.getByRole('button', { name: 'PC above PEEP up' }).click();
   await expect.poll(() => W(dev, () => window.__vent.V.set.pcab)).toBe(13);
-  await panel.getByRole('group', { name: 'Sevoflurane dial quick values' }).getByRole('button', { name: '2', exact: true }).click();
+  await panel.getByRole('group', { name: 'Sevoflurane setting quick values' }).getByRole('button', { name: '2', exact: true }).click();
   await expect.poll(() => W(dev, () => [window.__vent.V.vap, window.__vent.V.set.agent])).toEqual([2, 2]);
   await expect(dev.locator('#fgctl [data-key="agent"]')).toContainText('2.0');
   // automatic gas control: refused without a System checkout, then on with its targets

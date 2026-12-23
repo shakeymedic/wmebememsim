@@ -15,17 +15,17 @@
     const Step = ({ label, onDown, onUp, disabled, children }) => (
         <div className="flex items-center gap-1">
             <button type="button" aria-label={`${label} down`} disabled={disabled} onClick={onDown}
-                    className="w-6 h-6 rounded bg-slate-700 text-white font-bold disabled:opacity-30">{'−'}</button>
+                    className="w-11 h-11 rounded bg-slate-700 text-white font-bold touch-manipulation disabled:opacity-30">{'−'}</button>
             {children}
             <button type="button" aria-label={`${label} up`} disabled={disabled} onClick={onUp}
-                    className="w-6 h-6 rounded bg-slate-700 text-white font-bold disabled:opacity-30">+</button>
+                    className="w-11 h-11 rounded bg-slate-700 text-white font-bold touch-manipulation disabled:opacity-30">+</button>
         </div>
     );
     const Seg = ({ label, options, value, onChange }) => (
         <div className="flex gap-1" role="group" aria-label={label}>
             {options.map(([v, text]) => (
                 <button key={text} type="button" aria-pressed={value === v} onClick={() => { if (value !== v) onChange(v); }}
-                        className={`px-2 py-0.5 rounded border text-[10px] font-bold ${value === v ? 'bg-cyan-700 border-cyan-400 text-white' : 'bg-slate-900 border-slate-600 text-slate-300'}`}>{text}</button>
+                        className={`px-2 min-h-[2.75rem] rounded border text-xs font-bold touch-manipulation ${value === v ? 'bg-cyan-700 border-cyan-400 text-white' : 'bg-slate-900 border-slate-600 text-slate-300'}`}>{text}</button>
             ))}
         </div>
     );
@@ -55,7 +55,7 @@
         return (
             <div className={'flex flex-col gap-2' + (VP.isAnaes(VP.modelOf(cfg.model)) ? ' order-first' : '')} data-testid="vent-patient">
                 <div className="flex items-center justify-between gap-2">
-                    <span className="whitespace-nowrap text-slate-400 uppercase font-bold text-[10px]">On the ventilator</span>
+                    <span className="whitespace-nowrap text-slate-400 uppercase font-bold text-[10px]">{VP.isAnaes(VP.modelOf(cfg.model)) ? 'On the anaesthetic machine' : 'On the ventilator'}</span>
                     <Seg label="Education or Assessment" value={cfg.assess === true}
                          options={[[false, 'Education'], [true, 'Assessment']]}
                          onChange={(v) => { setCfg({ assess: v }); addLogEntry(v ? 'Ventilator: Assessment (no alarm help on the screen) (facilitator)' : 'Ventilator: Education (alarm help on the screen) (facilitator)', 'system'); }} />
@@ -73,7 +73,7 @@
                 <div data-testid="vent-problems" className={VP.isAnaes(VP.modelOf(cfg.model)) ? 'order-first' : ''}>
                     <div className="flex items-center justify-between">
                         <span className="text-slate-400 uppercase font-bold text-[10px]">{VP.isAnaes(VP.modelOf(cfg.model)) ? 'Events (press to start, press again to end)' : 'Problems (press again to fix)'}</span>
-                        {probs.length > 0 && <button type="button" className="px-2 py-0.5 rounded bg-emerald-700 text-white text-[10px] font-bold"
+                        {probs.length > 0 && <button type="button" className="px-3 min-h-[2.75rem] rounded bg-emerald-700 text-white text-xs font-bold touch-manipulation"
                                 onClick={() => { setCfg({ probs: [] }); addLogEntry('Ventilator problems: all fixed (facilitator)', 'system'); }}>Fix all</button>}
                     </div>
                     {VP.PROBLEM_GROUPS.map(([group, ids]) => (
@@ -84,7 +84,7 @@
                                     const on = probs.indexOf(p.id) !== -1;
                                     return (
                                         <button key={p.id} type="button" aria-pressed={on} onClick={() => toggleProb(p)} title={VP.PROBLEM_SIGNS[p.id] || undefined}
-                                                className={`text-left px-2 py-2 min-h-[40px] rounded border text-[11px] leading-tight ${on ? 'bg-red-800 border-red-400 text-white font-bold' : 'bg-slate-900 border-slate-600 text-slate-200'}`}>
+                                                className={`text-left px-2 py-2 min-h-[2.75rem] rounded border text-xs leading-tight touch-manipulation ${on ? 'bg-red-800 border-red-400 text-white font-bold' : 'bg-slate-900 border-slate-600 text-slate-200'}`}>
                                             {on ? 'Fix: ' : ''}{p.label}
                                         </button>
                                     );
@@ -100,11 +100,11 @@
                         </div>
                     )}
                     {probs.indexOf('plug') !== -1 && sim.applyIntervention && (
-                        <button type="button" className="mt-1 w-full px-2 py-1 rounded bg-emerald-700 text-white text-[10px] font-bold"
+                        <button type="button" className="mt-1 w-full px-2 min-h-[2.75rem] rounded bg-emerald-700 text-white text-xs font-bold touch-manipulation"
                                 onClick={() => sim.applyIntervention('Bronchoscopy')}>Bronchoscopy done: clear the plug</button>
                     )}
                     {probs.indexOf('endo') !== -1 && sim.applyIntervention && (
-                        <button type="button" className="mt-1 w-full px-2 py-1 rounded bg-emerald-700 text-white text-[10px] font-bold"
+                        <button type="button" className="mt-1 w-full px-2 min-h-[2.75rem] rounded bg-emerald-700 text-white text-xs font-bold touch-manipulation"
                                 onClick={() => sim.applyIntervention('TubeWithdraw')}>Tube pulled back: fix the endobronchial tube</button>
                     )}
                 </div>
@@ -312,6 +312,10 @@
             <BigRow key={r[0]} label={label || r[1]} shown={r[3]} value={r[2]} unit={r[4]} disabled={!on} note={note}
                     onStep={(d) => send('setstep', r[0], d)} onSet={r[0] === 'ie' ? null : (v) => send('set', r[0], v)} presets={presets} />
         );
+        const quiet = Math.round((Date.now() - Number(m.ts)) / 1000);
+        const lost = quiet > 15 && (
+            <div role="status" data-testid="mc-lost" className="rounded-lg bg-amber-500 text-black font-bold text-sm px-3 py-2">Machine not responding for {quiet} s: check its tablet and its connection. Buttons pressed now may not reach it.</div>
+        );
         const body = (
             <div className="columns-1 md:columns-2 xl:columns-3 gap-3">
                 {cfg && <MachineEvents sim={sim} cfg={cfg} addLogEntry={addLogEntry} />}
@@ -352,7 +356,7 @@
                 </Group>
                 <Group title="Vaporiser" testid="mc-vap" hint={running ? `End-tidal ${Number.isFinite(mon.etag) ? (Math.round(mon.etag * 10) / 10).toFixed(1) : '0.0'}% \u00b7 xMAC ${Number.isFinite(mon.xmac) ? mon.xmac.toFixed(1) : '0.0'}` : 'Agent reaches the patient once therapy has started'}>
                     <BigSeg label="Agent" value={agent[0]} onChange={(v) => send('agent', v)} options={AGENT_LIST.map(a => [a[0], a[1]])} cols="grid-cols-3" />
-                    <BigRow label={`${agent[1]} dial`} shown={vap.toFixed(1)} value={vap} unit="%" onStep={(d) => send('vapstep', null, d)} onSet={(v) => send('vap', null, v)}
+                    <BigRow label={VP.modelOf(m.model) === 'a350' ? `${agent[1]} dial` : `${agent[1]} setting`} shown={vap.toFixed(1)} value={vap} unit="%" onStep={(d) => send('vapstep', null, d)} onSet={(v) => send('vap', null, v)}
                             presets={agent[2].map(v => [v, v === 0 ? 'Off' : String(v)])} />
                 </Group>
                 {VP.modelOf(m.model) === 'flow' && (
@@ -369,7 +373,7 @@
                                 onStep={(d) => send('agcset', 'speed', Math.max(1, Math.min(9, num('spd', 4) + d)))} onSet={null} />
                     </Group>
                 )}
-                <Group title="Bag, valve and Y-piece" testid="mc-bag" hint={manual ? null : 'The bag works in Man/Spon'}>
+                <Group title="Bag, valve and Y-piece" testid="mc-bag" hint={manual ? null : `The bag works in ${((VP.modesFor(VP.modelOf(m.model)).find(r => r[0] === 'MAN') || [])[1]) || 'manual'}`}>
                     <BigRow label="APL valve" shown={apl > 0 ? String(apl) : 'Spont'} value={apl} unit="cmH2O" onStep={(d) => send('aplstep', null, d)} onSet={null} />
                     <div className="flex flex-wrap gap-1 justify-end pr-14" role="group" aria-label="APL valve quick values">
                         {[[0, 'Spont'], [20, '20'], [30, '30'], [40, '40'], [70, '70']].map(([v, text]) => (
@@ -391,7 +395,7 @@
                 )}
                 <Group title="Screen and oxygen outlet" testid="mc-screen">
                     <BigSeg label="Curves or loops" value={num('loops', 0) === 1} disabled={!on} onChange={(v) => send('view', v ? 'loops' : 'wave')} options={[[false, 'Show curves'], [true, 'Show loops']]} />
-                    <BigSeg label="O2 switch" value={addO2} onChange={(v) => send('o2sw', v ? 'add' : 'aux')} options={[[false, 'Aux. O2 (outlet)'], [true, 'Add. O2 (into circuit)']]} />
+                    {VP.modelOf(m.model) === 'a350' && <BigSeg label="O2 switch" value={addO2} onChange={(v) => send('o2sw', v ? 'add' : 'aux')} options={[[false, 'Aux. O2 (outlet)'], [true, 'Add. O2 (into circuit)']]} />}
                     <BigRow label="O2 flowmeter" shown={String(aux)} value={aux} unit="L/min" onStep={(d) => send('aux', null, aux + d)} onSet={(v) => send('aux', null, v)} />
                 </Group>
                 {on && lv.length > 0 && (
@@ -417,6 +421,7 @@
                     <span className="text-cyan-300 font-bold text-xs">Control this machine</span>
                     <button type="button" className="min-h-[2.75rem] px-3 rounded-lg bg-cyan-700 text-white text-xs font-bold touch-manipulation" onClick={() => setLarge(true)}>Large controls</button>
                 </div>
+                {lost}
                 {!large && body}
                 {large && ReactDOM.createPortal((
                     <div role="dialog" aria-modal="true" aria-label="Anaesthetic machine controls" data-testid="mc-large" className="fixed inset-0 z-[80] bg-slate-950 text-slate-100 flex flex-col">
@@ -424,7 +429,7 @@
                             <span className="font-bold text-cyan-300 text-sm">Anaesthetic machine{' \u00b7 '}{m.embedded ? 'on the room monitor' : 'tablet'}</span>
                             <button type="button" className="min-h-[2.75rem] px-4 rounded-lg bg-slate-700 text-white text-sm font-bold touch-manipulation" onClick={() => setLarge(false)}>Close</button>
                         </div>
-                        <div className="flex-1 overflow-y-auto overscroll-contain p-3">{body}</div>
+                        <div className="flex-1 overflow-y-auto overscroll-contain p-3">{lost}{body}</div>
                     </div>
                 ), document.body)}
             </div>
@@ -477,5 +482,5 @@
         );
     };
 
-    window.VentControls = { VentPatientPanel, VentRemotePanel };
+    window.VentControls = { VentPatientPanel, VentRemotePanel, MachineEvents };
 })();

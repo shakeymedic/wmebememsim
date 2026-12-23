@@ -286,7 +286,7 @@
                     <rect x="155" y="11" width="56" height="22" rx="2" fill="#020617" />
                     {a.ventilating && <path d="M157 28 l4 -12 h10 l3 12 h4 l4 -12 h10 l3 12 h4 l4 -12 h4" stroke={ventCol} strokeWidth="1" fill="none" />}
                     {!a.ventilating && <text x="183" y="25" fontSize="7" textAnchor="middle" fill={ventCol} fontWeight="bold">{a.vent.state === 'ventilating' ? (a.highFlow ? 'HFO' : a.manual ? 'MAN' : 'no link') : a.vent.state}</text>}
-                    <text x="183" y="44" fontSize="7.5" textAnchor="middle" fill={ventCol} fontWeight="bold">{a.model === 'a350' || a.model === 'flow' || a.model === 'aisys' ? 'ANAESTHETIC' : a.model === 'c6' ? 'ICU' : 'TRANSPORT'}</text>
+                    <text x="183" y="44" fontSize="7.5" textAnchor="middle" fill={ventCol} fontWeight="bold">{a.model === 'a350' || a.model === 'flow' || a.model === 'aisys' || a.model === 'primus' ? 'ANAESTHETIC' : a.model === 'c6' ? 'ICU' : 'TRANSPORT'}</text>
                 </g>}
                 {a.pads && <g data-part="defib">
                     <rect x="150" y="112" width="66" height="34" rx="5" fill="#1c1917" stroke="#f97316" strokeWidth="1.5" />
@@ -767,7 +767,7 @@
                                     {Object.keys(VP.MODELS).map(m => (
                                         <button key={m} type="button" aria-pressed={model === m} title={VP.MODELS[m]} onClick={() => setModel(m)}
                                                 className={`px-2 py-1 rounded border text-[10px] font-bold ${model === m ? 'bg-cyan-700 border-cyan-400 text-white' : 'bg-slate-900 border-slate-600 text-slate-300 hover:border-cyan-500'}`}>
-                                            {{ t1: 'Transport', oxylog: 'Transport 2', c6: 'ICU', a350: 'Anaesthetic', flow: 'Anaesthetic 2', aisys: 'Anaesthetic 3' }[m] || m}
+                                            {{ t1: 'Transport', oxylog: 'Transport 2', c6: 'ICU', a350: 'Anaesthetic', flow: 'Anaesthetic 2', aisys: 'Anaesthetic 3', primus: 'Anaesthetic 4' }[m] || m}
                                         </button>
                                     ))}
                                 </div>
