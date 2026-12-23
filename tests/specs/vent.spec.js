@@ -457,7 +457,7 @@ test('Ventilator Sim: ARDS in Assessment, on the room monitor, through to the ve
   // Long enough for the ventilator record (every 15 s) to hold the new tidal volume
   await expect.poll(() => page.evaluate(() => (window.__simEngine.state.ventSamples || []).filter(s => s.vte > 0).length), { timeout: 40000 }).toBeGreaterThan(1);
 
-  await page.getByRole('button', { name: 'Finish' }).first().click();
+  await page.getByRole('button', { name: 'Finish' }).first().click(); await page.getByTestId('end-debrief').click();
   await expect(page.getByText('Simulation Complete')).toBeVisible();
   const fb = page.getByTestId('vent-feedback');
   await expect(fb).toContainText('ARDS: lung-protective ventilation');

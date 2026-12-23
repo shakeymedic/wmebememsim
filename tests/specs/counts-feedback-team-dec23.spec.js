@@ -7,7 +7,7 @@ const { useFakeFirebase, trackErrors, openController, startQuickSim, pressStart,
 test.beforeEach(async ({ context }) => { await useFakeFirebase(context); });
 
 const E = (page, fn, arg) => page.evaluate(fn, arg);
-const finish = async (page) => { await page.getByRole('button', { name: 'Finish' }).first().click(); await expect(page.getByText('Simulation Complete')).toBeVisible(); };
+const finish = async (page) => { await page.getByRole('button', { name: 'Finish' }).first().click(); await page.getByTestId('end-debrief').click(); await expect(page.getByText('Simulation Complete')).toBeVisible(); };
 
 test('usage counts: known names only, once per run, by category and age, never when the browser opts out', async ({ page }) => {
   const errors = trackErrors(page);

@@ -67,7 +67,7 @@ test('"Back to scenario" after Finish comes back paused, with the patient still 
   await monitor.goto(`/index.html?mode=monitor&session=${code}`);
   await expect.poll(() => monitor.evaluate(() => !!(window.__monitorEngine && window.__monitorEngine.state.lastUpdate))).toBe(true);
   page.once('dialog', d => d.accept());
-  await page.getByRole('button', { name: /finish/i }).first().click();   // while RUNNING
+  await page.getByRole('button', { name: /finish/i }).first().click(); await page.getByTestId('end-debrief').click();   // while RUNNING
   await page.getByRole('button', { name: 'Back to scenario' }).click();
   await expect(page.getByTestId('not-started')).toHaveCount(0);
   await expect(page.getByTestId('paused-badge')).toBeVisible();

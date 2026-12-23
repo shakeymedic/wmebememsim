@@ -129,7 +129,7 @@ test('in a live run the wrong drugs no longer tick a judgement objective, and th
   await expect.poll(() => page.evaluate(() => (window.__simEngine.state.interventionCounts || {}).Chlorphenamine || 0)).toBe(1);
   expect(await page.evaluate(() => Array.from(window.__simEngine.state.completedObjectives))).toEqual([]);
 
-  await page.getByRole('button', { name: 'Finish' }).first().click();
+  await page.getByRole('button', { name: 'Finish' }).first().click(); await page.getByTestId('end-debrief').click();
   await expect(page.getByText('Simulation Complete')).toBeVisible();
   await expect(page.getByText('Objectives Met: 0/3')).toBeVisible();
   const tick = page.getByRole('button', { name: 'Tick: Distinguish bradykinin angio-oedema from anaphylaxis' });

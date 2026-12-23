@@ -280,7 +280,7 @@
             if (first) first.focus();
             return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); };
         }, [open]);
-        const itemClass = 'w-full flex items-center gap-2 px-3 py-2 rounded text-left text-sm text-slate-200 hover:bg-slate-700 focus:bg-slate-700 outline-none whitespace-nowrap';
+        const itemClass = 'w-full flex items-center gap-2 px-3 py-2 [@media(pointer:coarse)]:min-h-[44px] rounded text-left text-sm text-slate-200 hover:bg-slate-700 focus:bg-slate-700 outline-none whitespace-nowrap';
         return (
             <div className="relative" ref={ref}>
                 <button type="button" aria-haspopup="menu" aria-expanded={open} aria-label={ariaLabel || undefined} onClick={() => {

@@ -105,7 +105,7 @@ test('team leader assessment: briefing and controller open the sheet, the debrie
   await expect(page.getByRole('dialog', { name: /Mark sheet: Assessment 3/ })).toBeVisible();
   await page.getByRole('dialog', { name: /Mark sheet: Assessment 3/ }).getByRole('button', { name: 'Close', exact: true }).click();
 
-  await page.getByRole('button', { name: 'Finish' }).first().click();
+  await page.getByRole('button', { name: 'Finish' }).first().click(); await page.getByTestId('end-debrief').click();
   await expect(page.getByText('Simulation Complete')).toBeVisible();
   const deb = page.getByTestId('debrief-marksheet');
   await expect(deb).toBeVisible();

@@ -27,7 +27,7 @@ test('CPR from the strip and shocks from the defib meet the ALS objective in the
   await expect.poll(() => E(page, () => window.__simEngine.state.log.some(l => /^Shock delivered 150J/.test(l.msg)))).toBe(true);
   // Neither path adds the intervention itself (that is what the debrief now reads from the log).
   expect(await E(page, () => ({ cpr: window.__simEngine.state.interventionCounts.CPR || 0, defib: window.__simEngine.state.interventionCounts.Defib || 0 }))).toEqual({ cpr: 0, defib: 0 });
-  await page.getByRole('button', { name: 'Finish' }).first().click();
+  await page.getByRole('button', { name: 'Finish' }).first().click(); await page.getByTestId('end-debrief').click();
   await expect(page.getByText('Simulation Complete')).toBeVisible();
   await expect(page.getByText('Objectives Met: 1/1')).toBeVisible();
   expect(errors).toEqual([]);
@@ -44,7 +44,7 @@ test('a shock alone is only part of the ALS objective', async ({ page }) => {
   await page.waitForFunction(() => (window.__simEngine.state.scenario || {}).id === 'CA001');
   await E(page, () => window.__simEngine.start());
   await E(page, () => window.__simEngine.deliverShock(150, 'facilitator'));
-  await page.getByRole('button', { name: 'Finish' }).first().click();
+  await page.getByRole('button', { name: 'Finish' }).first().click(); await page.getByTestId('end-debrief').click();
   await expect(page.getByText('Simulation Complete')).toBeVisible();
   await expect(page.getByText('Objectives Met: 0/1')).toBeVisible();
 });

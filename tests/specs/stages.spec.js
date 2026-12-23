@@ -129,7 +129,7 @@ test('PT008: the seizure stops 2 minutes after the first benzodiazepine, even on
   await expect(page.getByTestId('stage-note')).toContainText('right 4 mm, left 3 mm');
 
   // A benzodiazepine given before the seizure: it stops 2 minutes into the seizure
-  await page.getByRole('button', { name: 'Finish' }).first().click();
+  await page.getByRole('button', { name: 'Finish' }).first().click(); await page.getByTestId('end-debrief').click();
   await expect(page.getByText('Simulation Complete')).toBeVisible();
   await page.getByRole('button', { name: 'Exit to Menu' }).first().click();
   await run(page, 'PT008');

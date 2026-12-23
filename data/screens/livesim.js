@@ -577,6 +577,35 @@
         const drugCalcWeightError = window.validateBuilderField ? window.validateBuilderField('weight', drugCalcWeightStr) : null;
         const drugCalcWeight = drugCalcWeightError ? 0 : parseFloat(drugCalcWeightStr);
         const [showTimerModal, setShowTimerModal] = useState(false);
+        // The slim bar on a phone (rhythm, clock, HR / BP / SpO2 and START/PAUSE) shows only once the obs
+        // have scrolled off the screen, so the first screen is as it was. Two blocks hold the obs (the
+        // phone block, and the tablet tiles a phone on its side uses); only the one on show counts.
+        const phoneObsRef = useRef(null);
+        const tabletObsRef = useRef(null);
+        const [obsOffScreen, setObsOffScreen] = useState(false);
+        useEffect(() => {
+            if (typeof IntersectionObserver === 'undefined') return undefined;
+            const seen = new Map();
+            const io = new IntersectionObserver((entries) => {
+                entries.forEach(en => seen.set(en.target, en));
+                const shown = Array.from(seen.values()).filter(en => en.boundingClientRect.height > 0);
+                setObsOffScreen(shown.length > 0 && shown.every(en => !en.isIntersecting));
+            });
+            [phoneObsRef.current, tabletObsRef.current].forEach(el => { if (el) io.observe(el); });
+            return () => io.disconnect();
+        }, []);
+        // A phone: narrower than Tailwind's md, or under 500 px high (a phone on its side). The bar is not
+        // in the page at all on a tablet or a computer.
+        const PHONE_BAR_QUERY = '(max-width: 767.98px), (max-height: 500px)';
+        const [phoneBarScreen, setPhoneBarScreen] = useState(() => { try { return !!window.matchMedia(PHONE_BAR_QUERY).matches; } catch (e) { return false; } });
+        useEffect(() => {
+            let mq = null;
+            try { mq = window.matchMedia(PHONE_BAR_QUERY); } catch (e) { return undefined; }
+            const onChange = () => setPhoneBarScreen(!!mq.matches);
+            onChange();
+            if (mq.addEventListener) mq.addEventListener('change', onChange); else if (mq.addListener) mq.addListener(onChange);
+            return () => { if (mq.removeEventListener) mq.removeEventListener('change', onChange); else if (mq.removeListener) mq.removeListener(onChange); };
+        }, []);
         // Timer alerts and a running preset belong to the run, not to this screen: Back to the menu
         // unmounts it, so they are kept per run id and picked up again on "Return to scenario".
         const keepStore = window.__liveSimKeep || (window.__liveSimKeep = {});
@@ -773,9 +802,10 @@
             if (!sensors.nibp) { sim.dispatch({ type: 'SET_NOTIFICATION', payload: { msg: 'No NIBP cuff attached — attach it first.', type: 'warning', id: Date.now() } }); return; }
             triggerNIBP();
         };
-        const confirmFinish = () => { if (window.confirm('End the simulation and go to debrief?')) onFinish(); };
-        // Ends the run and puts the feedback board on the patient monitor at once (data/screens/debrief.js).
-        const confirmFinishWithFeedback = () => { if (window.confirm('End the simulation and show the feedback on the patient monitor?')) onFinish(true); };
+        // ONE End button opens a small sheet (no browser pop-up): "End and debrief" or "End and show the
+        // feedback on the patient monitor" (data/screens/debrief.js), with Keep going to close it.
+        const [showEndMenu, setShowEndMenu] = useState(false);
+        const confirmFinish = () => setShowEndMenu(true);
 
         const formatTime = (s) => `${Math.floor(s/60).toString().padStart(2,'0')}:${(s%60).toString().padStart(2,'0')}`;
         // Individual sensors, derived from the shared engine helper so the
@@ -1053,12 +1083,12 @@
                      {activeDurations[key] && (<div className="absolute bottom-0 left-0 h-1 bg-emerald-400 transition-all duration-1000" style={{width: `${Math.max(0, 100 - ((time - activeDurations[key].startTime)/activeDurations[key].duration*100))}%`}}></div>)}
                  </button>
                  {isActive && action.type === 'continuous' && (
-                     <button type="button" aria-label={`Stop ${action.label}`} className="absolute top-1 right-1 text-red-400 bg-slate-900/80 hover:bg-red-600 hover:text-white rounded-full p-1 cursor-pointer transition-colors z-10" onClick={(e) => handleRemove(e, key, 'continuous')}>
+                     <button type="button" aria-label={`Stop ${action.label}`} className="tap44-in absolute top-1 right-1 text-red-400 bg-slate-900/80 hover:bg-red-600 hover:text-white rounded-full p-1 cursor-pointer transition-colors z-10" onClick={(e) => handleRemove(e, key, 'continuous')}>
                          <Lucide icon="x" className="w-3 h-3"/>
                      </button>
                  )}
                  {!isActive && count > 0 && action.type !== 'continuous' && (
-                     <button type="button" aria-label={`Remove one ${action.label} from the count`} className="absolute top-1 right-1 text-red-400 bg-slate-900/80 hover:bg-red-600 hover:text-white rounded-full p-1 cursor-pointer transition-colors z-10" onClick={(e) => handleRemove(e, key, 'bolus')}>
+                     <button type="button" aria-label={`Remove one ${action.label} from the count`} className="tap44-in absolute top-1 right-1 text-red-400 bg-slate-900/80 hover:bg-red-600 hover:text-white rounded-full p-1 cursor-pointer transition-colors z-10" onClick={(e) => handleRemove(e, key, 'bolus')}>
                          <Lucide icon="minus" className="w-3 h-3"/>
                      </button>
                  )}
@@ -1312,6 +1342,13 @@
             <VitalDisplay key="bm" compact visible label="Glucose" value={vitals.bm} unit="mmol" onClick={()=>openVitalControl('bm')} trend={getTrend('bm')} note={pocReadings.bm ? `POC ${pocReadings.bm.clock}` : 'POC not checked'} />
         ];
         const renderVitalTiles = () => <>{coreTiles(true)}{moreTiles()}</>;
+        // The same three for the phone's sticky bar, as text: only what is attached (as the tiles' notes say).
+        const stickyNum = (v) => (Number.isFinite(Number(v)) ? String(Math.round(Number(v))) : '--');
+        const stickyObs = [
+            sEcg ? ['HR', stickyNum(vitals.hr)] : null,
+            sensors.art || sensors.nibp ? ['BP', `${stickyNum(vitals.bpSys)}/${stickyNum(vitals.bpDia)}`] : null,
+            sSpo2 ? ['SpO2', stickyNum(vitals.spO2)] : null
+        ].filter(Boolean);
 
         // One-line summaries shown on a closed section.
         const yesNo = (b) => (b ? '\u2713' : '\u2717');
@@ -1410,7 +1447,7 @@
         );
 
         return (
-            <div className={`h-full overflow-hidden max-md:h-auto max-md:overflow-visible flex flex-col p-2 bg-slate-900 relative ${flash === 'red' ? 'flash-red' : (flash === 'green' ? 'flash-green' : '')}`}>
+            <div className={`h-full overflow-hidden max-md:h-auto max-md:overflow-visible [@media(max-height:500px)]:h-auto [@media(max-height:500px)]:overflow-visible flex flex-col p-2 bg-slate-900 relative ${flash === 'red' ? 'flash-red' : (flash === 'green' ? 'flash-green' : '')}`}>
                 {/* The ARREST and ROSC sheets sit at the top level, so they open from the arrest bar too,
                     even with the Rhythm & resus section folded. */}
                 {showArrestMenu && (
@@ -1470,12 +1507,40 @@
                     </div>
                 )}
 
+                {/* ===================== PHONE STICKY BAR =====================
+                    Once the obs have scrolled away (the defib, the drug tiles, the log), this slim bar keeps
+                    the rhythm, the clock, HR / BP / SpO2 and START/PAUSE in reach. Phones only: below md, or
+                    any screen under 500 px high (a phone on its side). It sits under the windows (z-50) and
+                    clears the notch and the rounded corners (safe-area insets). The numbers are the tiles'
+                    own, and only for what is attached. The button's accessible name is longer than the
+                    block's ("Pause the scenario"), so "PAUSE" still names one button only. */}
+                {obsOffScreen && phoneBarScreen && (
+                    <div data-testid="phone-sticky-bar" role="region" aria-label="Patient at a glance"
+                         className="fixed top-0 inset-x-0 z-40 md:hidden [@media(max-height:500px)]:block bg-slate-950 border-b border-slate-600 shadow-lg shadow-black/60"
+                         style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'max(0.5rem, env(safe-area-inset-left, 0px))', paddingRight: 'max(0.5rem, env(safe-area-inset-right, 0px))' }}>
+                        <div className="flex items-center gap-2 h-11">
+                            <div className="min-w-0 flex-1 leading-tight">
+                                <div data-testid="phone-sticky-rhythm" className={`text-xs font-bold truncate ${RG.isPulseless(state.rhythm) ? 'text-red-300' : 'text-white'}`}>{RG.labelFor(state.rhythm)}</div>
+                                <div data-testid="phone-sticky-obs" className="text-[11px] font-mono truncate text-slate-400">
+                                    {stickyObs.length
+                                        ? stickyObs.map(([k, v]) => <span key={k} className="mr-2">{k} <b className="text-white">{v}</b></span>)
+                                        : <span className="text-amber-400 font-sans font-bold">{sensors.any ? 'HR, BP, SpO2 not on monitor' : 'none on monitor'}</span>}
+                                </div>
+                            </div>
+                            <div className="flex-none font-mono text-lg font-bold text-white">{formatTime(clockSeconds)}</div>
+                            {!isRunning
+                                ? <Button variant="success" onClick={start} ariaLabel="Start the scenario" className={`tap44 relative flex-none h-9 px-3 font-bold text-sm ${notStarted ? 'ring-2 ring-amber-400' : ''}`}><Lucide icon="play" className="w-4 h-4"/> START</Button>
+                                : <Button variant="warning" onClick={pause} ariaLabel="Pause the scenario" className="tap44 relative flex-none h-9 px-3 font-bold text-sm !bg-amber-400 hover:!bg-amber-300 !text-black"><Lucide icon="pause" className="w-4 h-4"/> PAUSE</Button>}
+                        </div>
+                    </div>
+                )}
+
                 {/* ===================== PHONE OBS (below md only) =====================
                     On a phone the obs come FIRST: every vital as a compact tile (tap to change),
                     with the clock, the current rhythm and START/PAUSE beside them, so the whole
                     patient can be driven from one screen without scrolling. The page scrolls as one
                     below this (no fixed toolbar eating the screen). */}
-                <div className="md:hidden mb-2">
+                <div ref={phoneObsRef} className="md:hidden mb-2">
                     <div className="flex items-center gap-2 mb-1">
                         <div className="min-w-0 flex-1">
                             <div className="text-[9px] uppercase tracking-widest text-slate-400 font-bold leading-none whitespace-nowrap">Obs &middot; {sensors.any ? 'tap to change' : <span className="text-amber-400" data-testid="phone-none-on-monitor">none on monitor</span>}</div>
@@ -1501,10 +1566,9 @@
                 <div data-testid="controller-toolbar" data-setup={notStarted ? 'true' : undefined} className={`flex flex-wrap justify-between items-center gap-y-2 p-2 rounded mb-2 border ${notStarted ? 'bg-amber-950/70 border-amber-500 ring-2 ring-amber-400/70' : 'bg-slate-800 border-slate-700'}`}>
                     <div className="flex flex-wrap gap-2 items-center relative z-20">
                         <Button variant="secondary" ariaLabel="Back" onClick={onBack} className="h-8 !px-2 whitespace-nowrap"><Lucide icon="arrow-left"/><span className="max-xl:hidden ml-1">Back</span></Button>
-                        <Button variant="danger" onClick={confirmFinish} className="h-8 px-2 font-bold whitespace-nowrap"><Lucide icon="square"/> Finish</Button>
-                        <Button variant="outline" onClick={confirmFinishWithFeedback} data-testid="finish-feedback" ariaLabel="End and show feedback on the monitor"
-                                title="End the simulation and show the feedback (objectives, key moments, teaching points) on the patient monitor"
-                                className="h-8 !px-2 font-bold whitespace-nowrap text-red-300 border-red-700/70 hover:border-red-400"><Lucide icon="message-square"/><span className="ml-1 max-xl:hidden">Feedback</span></Button>
+                        {/* Neutral, not red (red is the patient's colour); opens the End sheet. */}
+                        <Button variant="secondary" onClick={confirmFinish} data-testid="end-menu" ariaLabel="Finish" title="End the simulation (debrief, or feedback on the monitor)"
+                                aria-haspopup="dialog" className="h-8 px-2 font-bold whitespace-nowrap border border-slate-500"><Lucide icon="square"/> Finish<Lucide icon="chevron-down" className="w-3 h-3 ml-0.5"/></Button>
                         {hasMarkSheet && <Button variant="outline" onClick={() => setShowMarkSheet(true)} className="h-8 px-2 whitespace-nowrap text-fuchsia-300 border-fuchsia-600/60"><Lucide icon="clipboard-check"/> Mark sheet</Button>}
                         {hasNotes && <Button variant="outline" onClick={() => setShowNotes(true)} data-testid="open-patient-notes" ariaLabel="Patient notes" title="The ambulance record, triage note, EPR summary and the sim details" className="h-8 px-2 whitespace-nowrap text-sky-200 border-sky-600/60"><Lucide icon="file-text"/><span className="ml-1">Notes</span></Button>}
                         {/* Timed prompts and system issues (data/screens/runaids.js). */}
@@ -1646,12 +1710,12 @@
                     can carry a dragged pixel width, with the right pane taking the remainder. Below
                     md it stacks exactly as before (flex-col, full width), so the verified 375 px
                     layout is untouched. */}
-                <div ref={panel.rowRef} className="flex-1 flex flex-col md:flex-row gap-2 overflow-hidden min-h-0 max-md:flex-none max-md:overflow-visible">
-                    <div style={rightFolded ? undefined : panel.panelStyle} className={`w-full ${rightFolded ? 'md:flex-1 md:min-w-0' : 'md:w-[34%] md:max-w-[72%]'} flex flex-col ${shortScreen ? 'gap-1' : 'gap-2'} md:overflow-y-auto md:h-full md:pr-1`}>
+                <div ref={panel.rowRef} className="flex-1 flex flex-col md:flex-row gap-2 overflow-hidden min-h-0 max-md:flex-none max-md:overflow-visible [@media(max-height:500px)]:flex-none [@media(max-height:500px)]:overflow-visible">
+                    <div style={rightFolded ? undefined : panel.panelStyle} className={`w-full ${rightFolded ? 'md:flex-1 md:min-w-0' : 'md:w-[34%] md:max-w-[72%]'} flex flex-col ${shortScreen ? 'gap-1' : 'gap-2'} md:overflow-y-auto md:h-full md:pr-1 [@media(max-height:500px)]:overflow-visible [@media(max-height:500px)]:h-auto`}>
                          {/* ---- OBS AT THE TOP of the column on desktop/tablet (Jake's request), so the obs you
                               change are the first thing in it; the monitor strip stays lower down. Being its own block adds a gap,
                               so a short screen tightens the column's gaps to keep ARREST on screen (start-rule.spec). ---- */}
-                         <div className={`hidden md:block flex-none bg-black border border-slate-800 rounded overflow-hidden ${devFirst ? 'order-[-3]' : ''}`} data-testid="obs-top">
+                         <div ref={tabletObsRef} className={`hidden md:block flex-none bg-black border border-slate-800 rounded overflow-hidden ${devFirst ? 'order-[-3]' : ''}`} data-testid="obs-top">
                              {/* Desktop/tablet tiles. On a phone the same tiles render compactly at the
                                  very top of the page instead (see PHONE OBS below). */}
                              <div className={`hidden md:grid ${compactTiles ? 'grid-cols-3' : 'grid-cols-2'} gap-1 p-1 bg-black`}>
@@ -1752,7 +1816,7 @@
                             monitoring is its own clearly-labelled button. */}
                         <Section id="monitoring" title="Monitoring & access" summary={monitoringSummary} defaultOpen={false} remember={!quickSim}
                             right={!sensors.standard && (
-                                <Button onClick={attachStandard} variant="primary" className="h-6 px-2 text-[10px] uppercase font-bold flex-none" ariaLabel="Attach standard monitoring"
+                                <Button onClick={attachStandard} variant="primary" className="tap44 relative h-6 px-2 text-[10px] uppercase font-bold flex-none" ariaLabel="Attach standard monitoring"
                                         title="Attach the standard four: ECG electrodes, SpO2 probe, NIBP cuff and temperature probe.">Attach</Button>
                             )}>
                             <div className="flex items-center justify-between mb-1 gap-2">
@@ -1830,25 +1894,25 @@
                                      resizable panel below makes the panel narrower still. The cluster
                                      is therefore OUT of the trace area entirely, in its own toolbar
                                      row above the strip. Nothing overlaps the label at any width. */}
-                                 <div className="flex items-center gap-1 bg-slate-900/90 border-b border-slate-800 px-1 py-0.5">
-                                     <button onClick={() => sim.dispatch({type: 'TOGGLE_MONITOR_TIMER'})} className={`${state.monitorTimer?.visible ? '' : 'max-md:hidden'} bg-slate-800 hover:bg-slate-700 border ${state.monitorTimer?.visible ? 'border-sky-500 text-sky-400' : 'border-slate-600 text-white'} px-2 py-0.5 text-[10px] rounded font-bold uppercase tracking-wider`}>
+                                 <div className="relative z-20 flex items-center gap-1 bg-slate-900/90 border-b border-slate-800 px-1 py-0.5">
+                                     <button onClick={() => sim.dispatch({type: 'TOGGLE_MONITOR_TIMER'})} className={`tap44-down relative max-md:[@media(pointer:coarse)]:min-h-[44px] ${state.monitorTimer?.visible ? '' : 'max-md:hidden'} bg-slate-800 hover:bg-slate-700 border ${state.monitorTimer?.visible ? 'border-sky-500 text-sky-400' : 'border-slate-600 text-white'} px-2 py-0.5 text-[10px] rounded font-bold uppercase tracking-wider`}>
                                          <Lucide icon="clock" className="w-3 h-3 inline mr-1"/>{state.monitorTimer?.visible ? 'Hide Timer' : 'Show Timer'}
                                      </button>
                                      {state.monitorTimer?.visible && (
                                          <>
-                                             <button onClick={() => sim.dispatch({type: state.monitorTimer?.active ? 'PAUSE_MONITOR_TIMER' : 'START_MONITOR_TIMER'})} className="bg-slate-800 border border-slate-600 px-2 py-0.5 text-[10px] rounded text-white font-bold uppercase hover:bg-slate-700">
+                                             <button onClick={() => sim.dispatch({type: state.monitorTimer?.active ? 'PAUSE_MONITOR_TIMER' : 'START_MONITOR_TIMER'})} className="tap44-down relative max-md:[@media(pointer:coarse)]:min-h-[44px] bg-slate-800 border border-slate-600 px-2 py-0.5 text-[10px] rounded text-white font-bold uppercase hover:bg-slate-700">
                                                  {state.monitorTimer?.active ? 'Pause' : 'Start'}
                                              </button>
-                                             <button onClick={() => sim.dispatch({type: 'RESET_MONITOR_TIMER'})} className="bg-slate-800 border border-slate-600 px-2 py-0.5 text-[10px] rounded text-white font-bold uppercase hover:bg-slate-700">
+                                             <button onClick={() => sim.dispatch({type: 'RESET_MONITOR_TIMER'})} className="tap44-down relative max-md:[@media(pointer:coarse)]:min-h-[44px] bg-slate-800 border border-slate-600 px-2 py-0.5 text-[10px] rounded text-white font-bold uppercase hover:bg-slate-700">
                                                  Reset
                                              </button>
                                          </>
                                      )}
                                      <button type="button" onClick={() => setPhoneTrace(v => !v)} aria-expanded={phoneTrace} data-testid="phone-trace-toggle"
-                                             className="md:hidden bg-slate-800 border border-slate-600 px-2 py-0.5 text-[10px] text-white rounded font-bold uppercase tracking-wider">
+                                             className="tap44-down relative max-md:[@media(pointer:coarse)]:min-h-[44px] md:hidden bg-slate-800 border border-slate-600 px-2 py-0.5 text-[10px] text-white rounded font-bold uppercase tracking-wider">
                                          <Lucide icon="activity" className="w-3 h-3 inline mr-1"/>{phoneTrace ? 'Hide trace' : 'Trace'}
                                      </button>
-                                     <button onClick={()=>setShowRhythmModal(true)} className="ml-auto bg-slate-800 hover:bg-slate-700 border border-slate-600 px-2 py-0.5 text-[10px] text-white rounded font-bold uppercase tracking-wider">Change Rhythm</button>
+                                     <button onClick={()=>setShowRhythmModal(true)} className="tap44-down relative max-md:[@media(pointer:coarse)]:min-h-[44px] ml-auto bg-slate-800 hover:bg-slate-700 border border-slate-600 px-2 py-0.5 text-[10px] text-white rounded font-bold uppercase tracking-wider">Change Rhythm</button>
                                  </div>
                                  {/* The strip height is the facilitator's dragged value. ECGMonitor
                                      re-measures parentElement.clientWidth/clientHeight every frame and
@@ -1873,7 +1937,7 @@
                                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black z-10 p-2 text-center">
                                          <div className="text-slate-400 text-xs font-mono uppercase tracking-widest">No monitoring attached</div>
                                          <div className="text-[10px] text-slate-400">The team's monitor reads "No sensor detected".</div>
-                                         <Button onClick={attachStandard} variant="primary" className="min-h-8 h-auto py-1 px-3 max-w-full text-[11px] uppercase font-bold leading-tight text-center"
+                                         <Button onClick={attachStandard} variant="primary" className="tap44 relative min-h-8 h-auto py-1 px-3 max-w-full text-[11px] uppercase font-bold leading-tight text-center"
                                                  title="Attach the standard four: ECG electrodes, SpO2 probe, NIBP cuff and temperature probe.">
                                              Attach standard monitoring
                                          </Button>
@@ -2335,7 +2399,7 @@
                     </div>
                     <div id="right-column" className={`contents ${rightFolded ? 'md:[&>*]:hidden' : ''}`}>
                     {quickSim ? (
-                    <div className="flex-1 min-w-0 flex flex-col bg-slate-800 rounded border border-slate-700 md:overflow-hidden relative">
+                    <div className="flex-1 min-w-0 flex flex-col bg-slate-800 rounded border border-slate-700 md:overflow-hidden [@media(max-height:500px)]:overflow-visible relative">
                         <div className="bg-slate-900 p-3 max-md:p-2 border-b border-slate-700 flex flex-wrap gap-2 items-center">
                             <div className="flex-1 min-w-[12rem] max-md:hidden">
                                 <div className="text-[9px] uppercase tracking-widest text-slate-400 font-bold">Rhythm</div>
@@ -2345,7 +2409,7 @@
                             <Button onClick={() => {sim.dispatch({type: 'TRIGGER_DETERIORATE'}); addLogEntry("Patient Deteriorating (Trend)", "danger")}} variant="danger" className="h-11 w-24 max-md:w-auto max-md:flex-1 shrink-0 text-xs px-2 flex-col gap-0 leading-tight"><span>Trend</span><span className="font-bold">Worse</span></Button>
                         </div>
 
-                        <div className="md:flex-1 md:overflow-y-auto p-3 space-y-3">
+                        <div className="md:flex-1 md:overflow-y-auto [@media(max-height:500px)]:overflow-visible p-3 space-y-3">
                             {/* SCRIPTED PRESETS: one press runs a timed sequence of rhythm/obs changes.
                                 Simple view keeps only a running preset (so it can be stopped) and a link
                                 to the list in Full view. */}
@@ -2459,7 +2523,7 @@
                         </div>
                     </div>
                     ) : (
-                    <div className="flex-1 min-w-0 flex flex-col bg-slate-800 rounded border border-slate-700 md:overflow-hidden relative">
+                    <div className="flex-1 min-w-0 flex flex-col bg-slate-800 rounded border border-slate-700 md:overflow-hidden [@media(max-height:500px)]:overflow-visible relative">
                         {searchTerm.length > 0 && searchResults.length > 0 && (
                             <div className="absolute top-[64px] left-2 right-2 bg-slate-800 border border-slate-600 rounded shadow-2xl z-40 max-h-64 overflow-y-auto">
                                 {searchResults.map(key => (
@@ -2485,7 +2549,7 @@
                              ))}
                         </div>
                         
-                        <div className="md:flex-1 p-3 md:overflow-y-auto bg-slate-800 relative">
+                        <div className="md:flex-1 p-3 md:overflow-y-auto [@media(max-height:500px)]:overflow-visible bg-slate-800 relative">
                             {activeTab === 'Assessment' ? (
                                 <div className="space-y-4 p-2">
                                     <div className="bg-sky-900/20 border border-sky-500/30 p-4 rounded-lg">
@@ -2591,7 +2655,7 @@
                                     {state.log.length === 0 && <div className="text-slate-400 py-2">Nothing logged yet.</div>}
                                     {state.log.map((entry, i) => ({ entry, i })).reverse().slice(0, 60).map(({ entry, i }) => (
                                         <div key={i} className={`flex gap-2 items-start ${entry.flagged ? 'bg-amber-900/20 rounded' : ''}`}>
-                                            <button type="button" aria-label={`${entry.flagged ? 'Unflag' : 'Flag'} log entry at ${entry.simTime}`} onClick={() => sim.dispatch({type: 'TOGGLE_FLAG', payload: i})} className={`flex-none mt-0.5 ${entry.flagged ? 'text-amber-500' : 'text-slate-500 hover:text-amber-500'}`}><Lucide icon="flag" className="w-3 h-3"/></button>
+                                            <button type="button" aria-label={`${entry.flagged ? 'Unflag' : 'Flag'} log entry at ${entry.simTime}`} onClick={() => sim.dispatch({type: 'TOGGLE_FLAG', payload: i})} className={`flex-none mt-0.5 [@media(pointer:coarse)]:mt-0 [@media(pointer:coarse)]:min-w-[44px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:inline-flex [@media(pointer:coarse)]:items-center [@media(pointer:coarse)]:justify-center ${entry.flagged ? 'text-amber-500' : 'text-slate-500 hover:text-amber-500'}`}><Lucide icon="flag" className="w-3 h-3 [@media(pointer:coarse)]:w-4 [@media(pointer:coarse)]:h-4"/></button>
                                             <span className="text-slate-400 w-11 flex-none" title={entry.time ? `Clock time ${entry.time}` : undefined}>{entry.simTime}</span>
                                             <span title={entry.msg} className={`flex-1 min-w-0 line-clamp-2 ${entry.type==='danger' ? 'text-red-400 font-bold' : entry.type==='warning' ? 'text-amber-300' : entry.type==='success' ? 'text-emerald-400' : 'text-slate-300'}`}>{entry.msg}</span>
                                         </div>
@@ -2619,7 +2683,7 @@
                             <div className="flex-1 overflow-y-auto bg-slate-900 p-4 rounded border border-slate-700 font-mono text-sm space-y-2">
                                 {state.log.map((entry, i) => (
                                     <div key={i} className={`flex gap-4 border-b border-slate-800 pb-1 items-center ${entry.flagged ? 'bg-amber-900/20 -mx-2 px-2' : ''}`}>
-                                        <button aria-label={`${entry.flagged ? 'Unflag' : 'Flag'} log entry at ${entry.simTime}`} onClick={() => sim.dispatch({type: 'TOGGLE_FLAG', payload: i})} className={`text-slate-400 hover:text-amber-500 transition-colors ${entry.flagged ? 'text-amber-500' : ''}`}><Lucide icon="flag" className="w-4 h-4"/></button>
+                                        <button aria-label={`${entry.flagged ? 'Unflag' : 'Flag'} log entry at ${entry.simTime}`} onClick={() => sim.dispatch({type: 'TOGGLE_FLAG', payload: i})} className={`flex-none [@media(pointer:coarse)]:min-w-[44px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:inline-flex [@media(pointer:coarse)]:items-center [@media(pointer:coarse)]:justify-center text-slate-400 hover:text-amber-500 transition-colors ${entry.flagged ? 'text-amber-500' : ''}`}><Lucide icon="flag" className="w-4 h-4"/></button>
                                         <span className="text-slate-400 w-20 flex-shrink-0">{entry.simTime}</span>
                                         <span className={`flex-grow ${entry.type==='danger' ? 'text-red-400 font-bold' : entry.type==='warning' ? 'text-amber-300 font-bold' : entry.type==='success' ? 'text-emerald-400 font-bold' : 'text-slate-300'}`}>{entry.msg}</span>
                                     </div>
@@ -3068,6 +3132,26 @@
 
                 {showNotes && hasNotes && <window.NotesView.NotesViewer facilitator notes={window.PatientNotes.build(window.PatientNotes.inputFor(scenario))} scenario={scenario}
                     shown={scenario.notesShown !== false} onToggleShown={toggleNotesShown} onClose={() => setShowNotes(false)} />}
+                {showEndMenu && (
+                    <Modal label="End the simulation" fixed onClose={() => setShowEndMenu(false)} className="w-full max-w-md">
+                        <div data-testid="end-sheet" className="bg-slate-900 border border-slate-600 rounded-lg shadow-2xl p-4">
+                            <h2 className="text-lg font-bold text-white mb-1">End the simulation?</h2>
+                            <p className="text-xs text-slate-400 mb-3">You can still go back to the scenario from the debrief.</p>
+                            <div className="flex flex-col gap-2">
+                                <button type="button" data-testid="end-debrief" onClick={() => { setShowEndMenu(false); onFinish(); }}
+                                        className="min-h-[52px] px-4 rounded bg-slate-100 text-slate-900 font-bold text-left flex items-center gap-3 hover:bg-white">
+                                    <Lucide icon="clipboard-check" className="w-5 h-5 flex-none"/><span>End and debrief<span className="block text-xs font-normal text-slate-600">Opens the debrief on this screen</span></span>
+                                </button>
+                                <button type="button" data-testid="finish-feedback" onClick={() => { setShowEndMenu(false); onFinish(true); }}
+                                        className="min-h-[52px] px-4 rounded bg-slate-800 border border-slate-500 text-white font-bold text-left flex items-center gap-3 hover:bg-slate-700">
+                                    <Lucide icon="message-square" className="w-5 h-5 flex-none"/><span>End and show feedback on the monitor<span className="block text-xs font-normal text-slate-400">Objectives, key moments and teaching points on the patient screen</span></span>
+                                </button>
+                                <button type="button" data-testid="end-cancel" onClick={() => setShowEndMenu(false)}
+                                        className="min-h-[44px] px-4 rounded text-slate-300 hover:text-white hover:bg-slate-800 font-bold">Keep going</button>
+                            </div>
+                        </div>
+                    </Modal>
+                )}
                 {showMarkSheet && hasMarkSheet && <window.MarkScheme.MarkSheetModal scenario={scenario} onClose={() => setShowMarkSheet(false)} onShowImage={showCourseImage} onClearImage={clearInvOnMonitor} />}
                 {showWetflagModal && (
                     <WetflagPicker onClose={() => setShowWetflagModal(false)} scenarioWf={scenarioWf} card={state.wetflagCard} shown={showWetflag && !!shownWf}
