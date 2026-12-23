@@ -68,7 +68,9 @@ for (const device of ['flow', 'aisys', 'a350', 'primus', 'prima']) {
     await page.evaluate(() => window.__simEngine.triggerArrest('VF')); await run(30);
     c = await agree('VF arrest');
     expect([c.rhythm, c.hr, c.sys]).toEqual(['VF', 0, 0]);
-    expect((await machine()).etco2).toBe(c.etco2);         // a low trace from the ventilated, pulseless patient
+    // a low trace from the ventilated, pulseless patient. It is still falling, and the machine's figure reaches the
+    // controller a moment later, so the two are read together until they meet (one reading each was 1.5 against 1.6 on CI)
+    await expect.poll(async () => { const m = (await machine()).etco2, k = (await ctrl()).etco2; return m === k ? 'same' : `machine ${m}, controller ${k}`; }, { timeout: 15000, message: 'VF arrest: machine etCO2' }).toBe('same');
 
     await page.evaluate(() => window.__simEngine.triggerROSC()); await run(45);
     c = await agree('return of circulation');
