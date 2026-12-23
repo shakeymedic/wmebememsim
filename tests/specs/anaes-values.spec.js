@@ -7,7 +7,7 @@
 //     and a saturation in the mid 90s;
 //   - a machine that has stopped (mains lost with the battery low) measures nothing, and the patient is apnoeic.
 const { test } = require('@playwright/test');
-const { useFakeFirebase, openController, pressStart, live, expect } = require('./helpers');
+const { useFakeFirebase, openController, live, expect } = require('./helpers');
 test.beforeEach(async ({ context }) => { await useFakeFirebase(context); });
 
 for (const device of ['flow', 'aisys', 'a350', 'primus', 'prima']) {
@@ -22,7 +22,12 @@ for (const device of ['flow', 'aisys', 'a350', 'primus', 'prima']) {
     await dev.goto(`/vent/index.html?session=${code}`);
     await expect.poll(() => dev.evaluate(() => window.__vent && window.__vent.ventStateNow().state), { timeout: 30000 }).toBe('ventilating');
     await page.bringToFront();
-    if (await page.getByRole('button', { name: 'START', exact: true }).count()) await pressStart(page);
+    // The machine starting can start the run itself, so START may vanish between seeing it and
+    // pressing it (a click would then wait for the whole test timeout). Press it only if it is
+    // still there, then require the run to be going either way.
+    const start = page.getByRole('button', { name: 'START', exact: true });
+    if (await start.count()) await start.click({ timeout: 5000 }).catch(() => {});
+    await expect(page.getByRole('button', { name: 'PAUSE', exact: true })).toBeVisible();
     // machine time and patient time advance together in 15 s steps, so each sees the other's change
     const run = async (s) => {
       for (let t = 0; t < s; t += 15) {

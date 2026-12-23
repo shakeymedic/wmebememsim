@@ -387,6 +387,87 @@ window.RAW_SCENARIOS = [
       "pocus": "Lung ultrasound: scattered B-lines and small subpleural consolidations on both sides. No effusion, no pneumothorax.",
       "ct": "CT is not indicated in bronchiolitis."
     },
+    "stages": [
+      {
+        "id": "arrival",
+        "name": "Arrival: high-risk bronchiolitis",
+        "note": "Apnoea comes at about 3 minutes unless CPAP is already on.",
+        "next": [
+          {
+            "to": "better",
+            "given": [
+              "CPAP"
+            ]
+          },
+          {
+            "to": "apnoea",
+            "after": 180
+          }
+        ]
+      },
+      {
+        "id": "apnoea",
+        "name": "Apnoea",
+        "vitals": {
+          "hr": 110,
+          "rr": 5,
+          "spO2": 78
+        },
+        "over": 20,
+        "note": "RR about 5 with long pauses. Recovers with stimulation, airway opening and bag-mask ventilation.",
+        "next": [
+          {
+            "to": "better",
+            "given": [
+              "CPAP"
+            ]
+          },
+          {
+            "to": "recovered",
+            "givenHere": [
+              "Bagging"
+            ]
+          },
+          {
+            "to": "recovered",
+            "active": [
+              "Bagging"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "recovered",
+        "name": "Breathing again after the apnoea",
+        "vitals": {
+          "hr": 175,
+          "rr": 68,
+          "spO2": 89
+        },
+        "over": 45,
+        "note": "Back to the arrival obs. Now step up: low-flow oxygen, humidified high flow 2 L/kg/min (8 L/min), then CPAP.",
+        "next": [
+          {
+            "to": "better",
+            "given": [
+              "CPAP"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "better",
+        "name": "Improving on CPAP",
+        "vitals": {
+          "hr": 160,
+          "rr": 55,
+          "spO2": 95
+        },
+        "stable": true,
+        "end": true,
+        "note": "Salbutamol, ipratropium, adrenaline nebulisers, steroids and routine antibiotics do not help."
+      }
+    ],
     "evolution": {
       "deteriorated": {
         "vitals": {
@@ -600,6 +681,56 @@ window.RAW_SCENARIOS = [
       "cxr": "Chest X-ray: lungs clear. No rib fracture seen on this film; a skeletal survey is needed to look for fractures properly.",
       "pocus": "Not indicated."
     },
+    "stages": [
+      {
+        "id": "arrival",
+        "name": "Arrival: 'rolled off the sofa'",
+        "note": "The bruises only show once she is fully undressed. Seizure at about 6 minutes.",
+        "next": [
+          {
+            "to": "seizure",
+            "after": 360
+          }
+        ]
+      },
+      {
+        "id": "seizure",
+        "name": "Generalised seizure",
+        "vitals": {
+          "hr": 185,
+          "rr": 20,
+          "spO2": 89
+        },
+        "over": 20,
+        "note": "It stops 2 minutes after the first benzodiazepine.",
+        "next": [
+          {
+            "to": "postictal",
+            "given": [
+              "Lorazepam",
+              "MidazolamBuccal",
+              "Midazolam",
+              "MidazolamIN",
+              "MidazolamIM"
+            ],
+            "givenFor": 120
+          }
+        ]
+      },
+      {
+        "id": "postictal",
+        "name": "Post-ictal",
+        "vitals": {
+          "hr": 160,
+          "rr": 30,
+          "spO2": 97,
+          "gcs": 11
+        },
+        "stable": true,
+        "end": true,
+        "note": "Set the pupils by hand: right 4 mm, left 3 mm. Then the CT result and the safeguarding conversation with mum."
+      }
+    ],
     "evolution": {
       "deteriorated": {
         "vitals": {
@@ -831,6 +962,70 @@ window.RAW_SCENARIOS = [
     "investigations": {
       "ct": "CT chest, abdomen and pelvis (contrast): grade III splenic laceration with moderate haemoperitoneum, no active contrast blush. Left lower lobe contusion. Left femoral shaft fracture. No other injury."
     },
+    "stages": [
+      {
+        "id": "arrival",
+        "name": "Compensated haemorrhagic shock",
+        "note": "Heart rate and capillary refill change before blood pressure. Worse at about 3 minutes unless blood is given.",
+        "next": [
+          {
+            "to": "better",
+            "given": [
+              "Blood"
+            ]
+          },
+          {
+            "to": "worse",
+            "after": 180
+          }
+        ]
+      },
+      {
+        "id": "worse",
+        "name": "Worsening shock",
+        "vitals": {
+          "hr": 170,
+          "bpSys": 84,
+          "bpDia": 50,
+          "rr": 34
+        },
+        "over": 45,
+        "note": "Repeated crystalloid instead of blood does not help.",
+        "next": [
+          {
+            "to": "better",
+            "given": [
+              "Blood"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "better",
+        "name": "Responding to blood",
+        "vitals": {
+          "hr": 135,
+          "bpSys": 98,
+          "bpDia": 60,
+          "rr": 24
+        },
+        "stable": true,
+        "end": true,
+        "note": "After the first 10 mL/kg of blood."
+      },
+      {
+        "id": "noresponse",
+        "name": "Harder version: no response to blood",
+        "vitals": {
+          "hr": 180,
+          "bpSys": 70,
+          "bpDia": 40
+        },
+        "over": 45,
+        "end": true,
+        "note": "Only if you choose it. He needs haemorrhage control, not CT."
+      }
+    ],
     "evolution": {
       "deteriorated": {
         "vitals": {
@@ -1082,6 +1277,73 @@ window.RAW_SCENARIOS = [
     "investigations": {
       "ct": "CT is not indicated."
     },
+    "stages": [
+      {
+        "id": "arrival",
+        "name": "Shock as the duct closes",
+        "note": "Probe and cuff are on a foot and leg (post-ductal). Right arm only if measured: SpO2 95%, BP 78/48. Femoral pulses absent: only say so if felt. A second quick fluid bolus makes him worse (bigger liver; drop the saturations 3% by hand). At about 6 minutes the consultant says 'Start prostaglandin'.",
+        "next": [
+          {
+            "to": "apnoea",
+            "given": [
+              "Prostin"
+            ],
+            "runAfter": 480
+          }
+        ]
+      },
+      {
+        "id": "apnoea",
+        "name": "Apnoea from prostaglandin",
+        "vitals": {
+          "hr": 150,
+          "rr": 5,
+          "spO2": 74
+        },
+        "over": 20,
+        "note": "Ventilate, and do NOT stop the infusion.",
+        "next": [
+          {
+            "to": "better",
+            "givenHere": [
+              "Bagging",
+              "RSI"
+            ],
+            "active": [
+              "Prostin"
+            ]
+          },
+          {
+            "to": "better",
+            "activeAll": [
+              "Bagging",
+              "Prostin"
+            ]
+          },
+          {
+            "to": "better",
+            "activeAll": [
+              "RSI",
+              "Prostin"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "better",
+        "name": "Ventilated, prostaglandin running",
+        "vitals": {
+          "hr": 175,
+          "rr": 40,
+          "spO2": 90,
+          "bpSys": 58,
+          "bpDia": 36
+        },
+        "stable": true,
+        "end": true,
+        "note": "Femoral pulses now weakly palpable."
+      }
+    ],
     "evolution": {
       "deteriorated": {
         "vitals": {
