@@ -67,7 +67,8 @@ const G_ICON = {
 /* ---------- the keys ---------- */
 function gKey(id) {
   if (!V.power || V.selftest > 0) return;
-  if (A_S.lock && id !== 'lock') { scrToast('The screen is locked: press the screen lock key under the screen.'); return; }
+  /* the lock is for the touch screen: the keys under it still work (23 Dec 2026 review) */
+  if (A_S.lock && !['lock', 'audio', 'home', 'case'].includes(id)) { scrToast('The screen is locked: press the screen lock key under the screen.'); return; }
   E = null;
   switch (id) {
     case 'audio': $('#kAudio').click(); break;
@@ -88,6 +89,16 @@ function gKey(id) {
     case 'home': flowKey('home'); break;
   }
 }
+/* a locked screen: the rotary control changes nothing either */
+const aTurn0 = turn, aPress0 = pressKnob;
+turn = function (dir) { if (A_S.lock) { scrToast('The screen is locked: press the screen lock key under the screen.'); return; } aTurn0(dir); };
+pressKnob = function () { if (A_S.lock) { scrToast('The screen is locked: press the screen lock key under the screen.'); return; } aPress0(); };
+/* the synchronised volume-guarantee mode is on this machine's list, and the backup of the support mode cannot be switched off */
+AUTO_MODES.push('APVsimv');
+F_MODE.APVsimv = {main:['peep', 'rate', 'vt'], groups:[['Basic', ['peep', 'rate', 'vt', 'ps']], ['I:E', ['fie', 'frise']], ['Trigger', ['ftrig', 'ets']]]};
+MODE_LONG.APVsimv = 'SIMV PCV-VG: Synchronized Volume Guarantee';
+MODE_TIP_F.APVsimv = 'Pressure-regulated breaths that deliver the set tidal volume at the SIMV rate, timed with the patient; the breaths they take in between get pressure support.';
+CTRL.rrmin.off0 = false;
 const flowActF = flowAct;
 flowAct = function (what, arg) {
   if (what === 'gkey') return gKey(arg);
@@ -177,13 +188,13 @@ renderSMP = function () {
   if (!V.power || V.selftest > 0) { el.innerHTML = ''; return; }
   const sb = V.standby, fg = G.fg || freshGas(), n2o = V.set.carrier === 1, cur = agentKey();
   const tot = sb ? 0 : fg.total, fO2 = sb ? 0 : fg.mixer * V.set.o2 / 100, fB = sb ? 0 : fg.mixer - fO2;
-  const vap = sb ? 0 : Math.max(0, V.vap), mlh = tot * vap / 100 * 60 * 1000 / AGENTS[cur].liq;
+  const vap = sb ? 0 : Math.max(0, V.vap), mlh = (sb || evOn('vapempty') ? 0 : fg.mixer) * vap / 100 * 60 * 1000 / AGENTS[cur].liq;   /* the flush bypasses the vaporiser; an empty one uses nothing */
   const y = f => clamp(f <= 1 ? f * 30 : f <= 5 ? 30 + (f - 1) * 8.75 : f <= 10 ? 65 + (f - 5) * 4 : 85 + (f - 10) * 1.5, 0, 100);
   el.innerHTML = `<div class="gh2"><span>Total Flow<small>l/min</small></span><span>Agent</span></div>`
     + `<div class="tube" data-tip="Total flow: the fresh gas going into the breathing system, in litres a minute. The lower part of the scale is stretched so low flows can be read."><div class="sc">${[15, 10, 5, 2, 1, 0.5].map(v => `<i style="bottom:${y(v)}%">${v}</i>`).join('')}</div><div class="col"><i style="height:${y(tot)}%"></i><em style="bottom:${y(fO2)}%"></em></div><b class="tv">${fmt(tot, 2)}</b></div>`
     + `<div class="abar" style="--gc:${AGENTS[cur].colour}" data-tip="Agent: how far the vaporiser is open, and the liquid agent it is using an hour."><div class="col"><i style="height:${clamp(vap / AGENTS[cur].max * 100, 0, 100)}%"></i></div></div>`
     + `<div class="gf"><span>O2 <small>l/min</small></span><b>${fmt(fO2, 2)}</b></div><div class="gf"><span>${n2o ? 'N2O' : 'Air'} <small>l/min</small></span><b>${fmt(fB, 2)}</b></div>`
-    + `<div class="gf ag" style="--gc:${AGENTS[cur].colour}"><span>${esc(AGENTS[cur].short)} <small>ml/h</small></span><b>${vap > 0 ? fmt(mlh, 0) : '--'}</b></div>`;
+    + `<div class="gf ag" style="--gc:${AGENTS[cur].colour}"><span>${esc(AGENTS[cur].short)} <small>ml/h</small></span><b>${vap > 0 && mlh > 0 ? fmt(mlh, 0) : '--'}</b></div>`;
 };
 
 /* ---------- the top of the screen and the hardware ---------- */

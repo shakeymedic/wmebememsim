@@ -103,6 +103,12 @@ alarmText('plimit', () => V.mode === 'APVcmv' ? 'Regulated Pressure Limited' : '
 Object.assign(ALARMS.plow, {t:'Check breathing circuit', p:'hi'});
 Object.assign(ALARMS.apnea, {t:'Apnea'}); alarmPri('apnea', () => V.mode === 'MAN' ? 'med' : 'hi');
 alarmText('apnea2', () => V.mode === 'MAN' ? (V.cat === 'infant' ? 'Apnea >60 s' : 'Apnea >120 s') : 'Apnea');
+/* the second apnoea alarm says how long it has been, so it comes at that time and not before (23 Dec 2026 review) */
+APNEA2_AFTER = () => V.mode === 'MAN' ? Math.max(30, (V.cat === 'infant' ? 60 : 120) - V.lim.apnoea) : 30;
+/* the minute volume limit keeps this machine's own start value: the first machine's rule (VT x RR - 40%) is not applied */
+mvLimitsFromSettings = function () {};
+/* the first machine's O2 switch is not on this machine */
+HELP.nofg = '<ul><li>No fresh gas is flowing. Set a fresh gas flow.</li><li>If the gas mixer has failed, use the O2 flush, or ventilate with a self-inflating bag and an oxygen cylinder.</li></ul>';
 Object.assign(ALARMS.apnea2, {p:'hi'}); Object.assign(ALARMS.apvent, {t:'Backup ventilation', p:'low'});
 Object.assign(ALARMS.mvlow, {t:'Expiratory Minute Volume: Low', p:'hi'}); Object.assign(ALARMS.mvhigh, {t:'Expiratory Minute Volume: High', p:'med'});
 Object.assign(ALARMS.inco2, {t:'FiCO2: High', p:'med'}); Object.assign(ALARMS.o2low, {t:'FiO2: Low', p:'hi'}); Object.assign(ALARMS.o2high, {t:'FiO2: High', p:'med'});
@@ -362,6 +368,8 @@ deviceDefaults = function () {
    100% at 10 l/min, are the simulator's. */
 function o2Guard(dt) {
   if (!V.power || V.standby || V.selftest > 0 || B.now - B.lastStart > 12) { FL.o2T = 0; return; }
+  /* with no oxygen supply the machine has no oxygen to flush or to add: the alarms stand, the settings are left alone */
+  if (P && P.o2fail) { FL.o2T = 0; FL.sflush = 0; return; }
   if (G.fio2 < 17.5 && !FL.sflush) {
     FL.sflush = 10; V.set.carrier = 0; V.set.o2 = 100; V.set.fgf = Math.max(V.set.fgf, 10); if (V.agc) V.set.tfio2 = Math.max(V.set.tfio2, 60);
     logEvent('Safety flush: inspired oxygen very low. Gas mix O2/AIR, O2 100 %, fresh gas flow ' + fmt(V.set.fgf, 1) + ' l/min', 'hi');

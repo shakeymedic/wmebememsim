@@ -10,7 +10,7 @@ const { test } = require('@playwright/test');
 const { useFakeFirebase, openController, pressStart, live, expect } = require('./helpers');
 test.beforeEach(async ({ context }) => { await useFakeFirebase(context); });
 
-for (const device of ['flow', 'aisys', 'a350']) {
+for (const device of ['flow', 'aisys', 'a350', 'primus']) {
   test(`the numbers match the story in a disconnection, bronchospasm and a stopped machine (${device})`, async ({ page, context }) => {
     test.setTimeout(420000);
     const code = await openController(page);
@@ -68,7 +68,7 @@ for (const device of ['flow', 'aisys', 'a350']) {
     await set(['bronch']); await page.waitForTimeout(600);
     await run(120);
     m = await machine(); p = await patient();
-    if (device !== 'a350') expect(m.vte).toBeLessThan(330);      // pressure control: the pressure holds, the breath shrinks
+    if (device === 'flow' || device === 'aisys') expect(m.vte).toBeLessThan(330);      // pressure control: the pressure holds, the breath shrinks
     else expect(m.ppeak).toBeGreaterThan(33);                    // volume control: the pressure climbs towards the limit
     expect(p.spo2).toBeLessThan(98); expect(p.spo2).toBeGreaterThan(88);
     await set([]); await page.waitForTimeout(600);

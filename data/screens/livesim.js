@@ -2218,7 +2218,11 @@
                                     </div>
                                 )}
                                 {ventMirrors.length === 0 && (
-                                    <div className="text-slate-500">No ventilator is connected. Show it on the room monitor, or join a tablet with the Ventilator QR code (Screens &gt; Join by QR code).</div>
+                                    <div className="text-slate-500">{VP.isAnaes(VP.modelOf(ventCfg.model)) ? 'No anaesthetic machine is connected' : 'No ventilator is connected'}. Show it on the room monitor, or join a tablet with the Ventilator QR code (Screens &gt; Join by QR code).</div>
+                                )}
+                                {/* the one-press events work on the patient with or without a machine connected (23 Dec 2026 review) */}
+                                {ventMirrors.length === 0 && VP.isAnaes(VP.modelOf(ventCfg.model)) && window.VentControls && window.VentControls.MachineEvents && (
+                                    <div data-testid="vent-events-nomachine"><window.VentControls.MachineEvents sim={sim} cfg={ventCfg} addLogEntry={addLogEntry} /></div>
                                 )}
                                 {ventMirrors.map(m => {
                                     const mon = m.mon || {};

@@ -69,7 +69,7 @@ test('all eight are offered on both anaesthetic machines and not on the ICU vent
   expect(shut.cico).toBeLessThanOrEqual(0.03);
 });
 
-for (const device of ['flow', 'aisys', 'a350']) {
+for (const device of ['flow', 'aisys', 'a350', 'primus']) {
   test(`machine ${device}: an intubated emergency starts ventilating with sevoflurane and its event in`, async ({ page, context }) => {
     test.setTimeout(120000);
     const errors = trackErrors(page);

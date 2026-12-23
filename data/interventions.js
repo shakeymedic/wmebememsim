@@ -218,7 +218,7 @@ window.INTERVENTIONS = {
     'Bisphosphonate': { label: 'Bisphosphonate', route: 'IV', effect: {}, category: 'Drugs', log: 'IV Bisphosphonate administered.', type: 'bolus', duration: 60, expects: ['IV Access'] },
     'IVIG': { label: 'IVIG', route: 'IV', effect: {}, category: 'Drugs', log: 'Intravenous Immunoglobulin administered.', type: 'bolus', duration: 60, expects: ['IV Access'] },
     'Chlorphenamine': { label: 'Chlorphenamine', route: 'IV', effect: {}, category: 'Drugs', log: 'IV Chlorphenamine administered.', type: 'bolus', duration: 10, expects: ['IV Access'] },
-    'Lipid': { label: 'Intralipid 20%', route: 'IV', effect: { BP: 10 }, category: 'Drugs', log: 'Intralipid 20% emulsion administered (1.5 mL/kg bolus, then an infusion).', type: 'bolus', duration: 60, expects: ['IV Access'], pk: { onset: 60, peak: 300, offset: 1800, maxDoses: 2 } },
+    'Lipid': { label: 'Intralipid 20%', route: 'IV', effect: { BP: 10 }, category: 'Drugs', log: 'Intralipid 20% emulsion administered (1.5 mL/kg bolus, then an infusion).', type: 'bolus', duration: 60, expects: ['IV Access'], pk: { onset: 60, peak: 300, offset: 1800, maxDoses: 3 } },
     'Desferrioxamine': { label: 'Desferrioxamine', route: 'IV infusion', effect: {}, category: 'Drugs', log: 'IV Desferrioxamine infusion started.', type: 'continuous', duration: 0, expects: ['IV Access'] },
     'Fomepizole': { label: 'Fomepizole', route: 'IV', effect: {}, category: 'Drugs', log: 'IV Fomepizole administered.', type: 'bolus', duration: 30, expects: ['IV Access'] },
     // Temp is a modelled vital now: dantrolene cools over 15-60 min and holds.
