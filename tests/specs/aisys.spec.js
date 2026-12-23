@@ -196,3 +196,34 @@ test('the third machine shows its own alarm names, not the second machine\'s', a
   await page.waitForFunction(() => window.__vent);
   expect(await page.evaluate(() => ALARMS.phigh.t)).toBe('Airway pressure: High');
 });
+
+test('the third machine has a balance gas choice in Gas Setup and its own ranges', async ({ page }) => {
+  await page.goto('/vent/aisys.html');
+  await page.waitForFunction(() => window.__vent);
+  const r = await page.evaluate(() => {
+    const out = { fgf: [CTRL.fgf.min, CTRL.fgf.max], ets: [CTRL.ets.min, CTRL.ets.max], pmax: [ALIM.phigh.min, ALIM.phigh.max, ALIM.phigh.label] };
+    V.power = true; V.selftest = 0; renderAll();
+    flowAct('gas');
+    out.title = document.querySelector('#screen').textContent.includes('Balance gas');
+    out.noAgc = !document.querySelector('[data-fl="gsel:agc"]');
+    out.before = V.set.carrier;
+    flowAct('gbal', '1');
+    out.picked = document.querySelector('[data-fl="gbal:1"]').getAttribute('aria-checked');
+    V.set.o2 = 21;
+    flowAct('gok');
+    out.after = V.set.carrier; out.o2 = V.set.o2;
+    flowAct('gas'); flowAct('gbal', '0'); flowAct('gok');
+    out.back = V.set.carrier;
+    return out;
+  });
+  expect(r.fgf).toEqual([0.2, 15]);
+  expect(r.ets).toEqual([5, 75]);
+  expect(r.pmax).toEqual([12, 100, 'Pmax']);
+  expect(r.title).toBe(true);
+  expect(r.noAgc).toBe(true);
+  expect(r.before).not.toBe(1);
+  expect(r.picked).toBe('true');
+  expect(r.after).toBe(1);
+  expect(r.o2).toBe(25);   // nitrous oxide as the balance gas: oxygen not below 25%
+  expect(r.back).toBe(0);
+});

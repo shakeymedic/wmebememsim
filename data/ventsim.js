@@ -158,11 +158,13 @@
         { id: 'an-mh', devices: ['a350', 'flow', 'aisys', 'primus', 'prima', 'c6'], name: 'Malignant hyperthermia crisis (QRH 3-8)', group: 'Anaesthetic emergencies',
           description: '22-year-old having a knee arthroscopy under sevoflurane, intubated and ventilated. ETCO2 rising despite more ventilation, tachycardia, then a rising temperature. Call for help and the MH kit, turn off the vapour and keep the patient asleep with intravenous anaesthesia and a non-depolarising relaxant, maximum oxygen flow, hyperventilate (2-3 times the minute volume), give dantrolene (2-3 mg/kg, then 1 mg/kg every 5 minutes until the ETCO2 is below 6 kPa and the temperature below 38.5) and start active cooling. Take the vaporiser off the machine, put activated charcoal filters on both limbs of the circuit, and send a blood gas, potassium and creatine kinase. CO2 production starts at twice normal; dantrolene brings it back. The facilitator raises the temperature by hand.',
           profile: 'normal', breathing: false, airway: 'tube', age: 22, sex: 'Male',
-          vitals: { hr: 128, bpSys: 136, bpDia: 78, rr: 12, spO2: 96, etco2: 7.4, gcs: 3, temp: 37.6 },
+          // The crisis is the malignant hyperthermia event (23 Dec 2026 review), so it unfolds over minutes from
+          // early signs (CO2 production doubling, pulse climbing, then temperature) and dantrolene ends it.
+          vitals: { hr: 104, bpSys: 132, bpDia: 76, rr: 12, spO2: 98, etco2: 6.0, gcs: 3, temp: 37.0 },
           targets: { spo2: [94, 100], etco2: [0, 6.0] },   // QRH 3-8: hyperventilate until ETCO2 is below 6 kPa (no lower limit)
-          lung: { m: 200, run: 1 }, stabilisers: ['Dantrolene'],
+          lung: { run: 1 }, stabilisers: ['Dantrolene'],
           recommended: ['Dantrolene', 'Cooling', 'CheckVBG', 'SodiumBicarb', 'InsulinDextrose', 'CalciumChloride'],
-          problems: [] },
+          problems: ['mh'], startProblems: ['mh'] },
         { id: 'an-equip', devices: ['a350', 'flow', 'aisys', 'primus', 'prima', 'c6'], name: 'Oxygen and power failure in theatre (QRH 4-1, 4-2)', group: 'Anaesthetic emergencies',
           description: '50-year-old under general anaesthesia, intubated and ventilated. The facilitator fails the oxygen supply, the mains power, or disconnects the circuit. Recognise it from the alarms, check the patient, switch to a cylinder or hand ventilation with a self-inflating bag, and keep the patient anaesthetised (intravenous anaesthesia if the vapour stops).',
           profile: 'normal', breathing: false, airway: 'tube', age: 50, sex: 'Male',
@@ -222,7 +224,7 @@
           description: '52-year-old with a BMI of 41, induced for an emergency laparotomy. Three attempts at intubation have failed, a supraglottic airway would not seat, and face-mask ventilation with two people and an oral airway now moves nothing. SpO2 84% and falling, no CO2 trace. Check that the best airway management is in place with 100% oxygen and keep the patient anaesthetised; one final attempt at rescue oxygenation if not already made. Declare CICO out loud, call for help, the airway rescue trolley and the arrest trolley, and give a neuromuscular blocker now. Neck fully extended, laryngeal handshake, then scalpel cricothyroidotomy: stab, twist, bougie, tube (cuffed 6 mm). A vertical incision and blunt dissection if the membrane cannot be felt. Only front-of-neck access (FONA) ends the obstruction.',
           profile: 'normal', breathing: false, airway: 'none', age: 52, sex: 'Male',
           vitals: { hr: 118, bpSys: 152, bpDia: 92, rr: 0, spO2: 84, etco2: 0, gcs: 3, temp: 36.6 },
-          targets: { spo2: [90, 100] },
+          targets: { spo2: [90, 100], fonaWithin: 180 },
           lung: { run: 2 },
           recommended: ['Bagging', 'Manoeuvres', 'OPA', 'NPA', 'i-gel', 'Roc', 'Sux', 'Propofol', 'CICO', 'FONA', 'TubeConfirm', 'CPR', 'AdrenalineIV'],
           problems: ['cico'], startProblems: ['cico'] },
@@ -261,13 +263,32 @@
           problems: ['apnoea', 'cough', 'nmb'] },
         // 22 Dec 2026 (Jake): something in the tube. Follows QRH 2-3 (increased airway pressure) and 2-2 (hypoxia).
         { id: 'an-fb', devices: ['a350', 'flow', 'aisys', 'primus', 'prima'], name: 'Foreign body or plug blocking the tube (QRH 2-3, 2-2)', group: 'Anaesthetic emergencies',
-          description: '34-year-old, 70 kg, under general anaesthesia for a tonsillectomy, intubated and ventilated. A throat pack and a mouth gag are in. Part way through, the airway pressure climbs, the tidal volume falls, the capnogram slopes upwards like a shark fin and the SpO2 starts to drift down. Tell the surgeon and pause. 100% oxygen and a high fresh-gas flow. Confirm the high pressure by hand (fewer than three breaths; you can only feel up to the APL setting). Work from the machine to the patient: look along the whole circuit, check the capnogram, then pass a suction catheter down the tube. It will not pass: the tube is blocked (a blood clot, a plug of secretions, a fragment of tissue or swab, or the gag kinking the tube). Take the patient off the circuit and ventilate with a self-inflating bag straight on the tube connector to rule out the machine. Suction or bronchoscopy clears it; if not, change the tube. The handbook lists a foreign body among the causes of a high airway pressure. In a tonsillectomy, first ask the surgeon to release the gag and check the throat pack: a gag pressing on the tube is the commonest cause and no suction catheter cures it. Suction or bronchoscopy ends the blockage here; if nothing will pass, take the tube out and re-intubate.',
+          description: '34-year-old, 70 kg, under general anaesthesia for a tonsillectomy, intubated and ventilated, with a mouth gag and a throat pack in. Part way through, the airway pressure climbs, the tidal volume falls, the capnogram slopes upwards like a shark fin and the SpO2 starts to drift down. Tell the surgeon and pause. 100% oxygen and a high fresh-gas flow. Confirm the high pressure by hand (fewer than three breaths; you can only feel up to the APL setting). In a tonsillectomy, ask the surgeon first to release the gag and check the throat pack: a gag pressing on the tube is a common cause, and no suction catheter cures it. Here that changes nothing, so work from the machine to the patient: look along the whole circuit, check the capnogram, then pass a suction catheter down the tube. It meets resistance part way: the tube is blocked (a blood clot, a plug of secretions, or a fragment of tissue or swab). Take the patient off the circuit and ventilate with a self-inflating bag straight on the tube connector to rule out the machine. Suction or bronchoscopy clears the blockage in this scenario; if nothing will clear it, take the tube out and re-intubate. The handbook lists a foreign body among the causes of a high airway pressure.',
           profile: 'normal', breathing: false, airway: 'tube', age: 34, sex: 'Male',
           vitals: { hr: 96, bpSys: 128, bpDia: 78, rr: 12, spO2: 95, etco2: 5.6, gcs: 3, temp: 36.6 },
           targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5, pplatMax: 30 },
           lung: { run: 1 },
           recommended: ['Suction', 'Bronchoscopy', 'Bagging', 'Bougie', 'RSI', 'Propofol', 'Roc', 'Nebs'],
           problems: ['block', 'kink', 'bronch', 'endo', 'cough'], startProblems: ['block'] },
+        // Two scenarios the 23 Dec 2026 review asked for. Neither has a page of its own in the handbook: the stories
+        // follow its pages on hypoxia, high airway pressure and bronchospasm (airway soiling box) and ordinary
+        // anaesthetic teaching, and are marked for a consultant to read through.
+        { id: 'an-asp', devices: ['a350', 'flow', 'aisys', 'primus', 'prima'], name: 'Aspiration at induction (QRH 2-1, 3-4 Box C)', group: 'Anaesthetic emergencies',
+          description: '61-year-old, 85 kg, with a small bowel obstruction, for an emergency laparotomy. At induction he regurgitated before the tube was in: gastric contents were seen in the pharynx. He has just been intubated and the cuff is up. SpO2 88%, airway pressures raised, wheeze and coarse crackles on the right. Call for help. Head down and suction the pharynx; suction down the tube before much positive pressure ventilation if the oxygen level allows. 100% oxygen, then PEEP and lung-protective ventilation. Treat bronchospasm if it follows. Pass a nasogastric tube and empty the stomach. Consider bronchoscopy if there is solid matter or a lobe has collapsed. Decide with the surgeon whether to go on, and plan for critical care. The facilitator can add bronchospasm or a plugged lobe.',
+          profile: 'normal', breathing: false, airway: 'tube', age: 61, sex: 'Male',
+          vitals: { hr: 112, bpSys: 104, bpDia: 62, rr: 14, spO2: 88, etco2: 5.4, gcs: 3, temp: 36.8 },
+          targets: { spo2: [94, 100], vtMin: 6, vtMax: 8, pplatMax: 30 },
+          lung: { c: 70, r: 12, o: 30, run: 1 },
+          recommended: ['Suction', 'Bronchoscopy', 'NGTube', 'Nebs', 'SalbutamolIV', 'Bagging', 'Metaraminol', 'Fluids', 'CheckVBG'],
+          problems: ['bronch', 'plug'] },
+        { id: 'an-ptx', devices: ['a350', 'flow', 'aisys', 'primus', 'prima', 'c6'], name: 'Tension pneumothorax under anaesthesia (QRH 2-1, 2-3)', group: 'Anaesthetic emergencies',
+          description: '45-year-old, 78 kg, under general anaesthesia for a laparoscopic fundoplication, intubated and ventilated. A right internal jugular line went in after induction. Forty minutes in, the airway pressure climbs, the tidal volume falls, the SpO2 drifts down, the pulse rises and the blood pressure falls. 100% oxygen. Confirm the high pressure by hand, check the tube and the circuit, then examine the chest: less movement and no breath sounds on the right, the trachea pushed to the left. Tell the surgeon and ask for the gas to be let out of the abdomen. Do not wait for an X-ray: decompress the chest (finger or needle), then place a chest drain. Stop nitrous oxide if it is running. The facilitator gives the pneumothorax when ready and can add other causes of a high pressure first.',
+          profile: 'normal', breathing: false, airway: 'tube', age: 45, sex: 'Female',
+          vitals: { hr: 82, bpSys: 118, bpDia: 70, rr: 12, spO2: 98, etco2: 4.9, gcs: 3, temp: 36.4 },
+          targets: { spo2: [94, 100], vtMin: 6, vtMax: 8.5 },
+          lung: { run: 1 },
+          recommended: ['Bagging', 'Needle', 'FingerThoracostomy', 'SurgicalDrain', 'SeldingerDrain', 'Suction', 'TubeWithdraw', 'Fluids', 'Metaraminol', 'Phenylephrine'],
+          problems: ['ptx', 'endo', 'bronch', 'kink'] },
         // ---- the Anaesthetic Quick Sim: no story. The patient is already anaesthetised, intubated and on the
         // ventilator with sevoflurane running (lung.run: the machine starts the case itself), and stable. The
         // facilitator sets the patient before starting (buildScenario opts.patient) and then changes what they
@@ -459,6 +480,16 @@
         if (tg.vc && (starts.length || pre)) {
             if (usedMode(/^(\(S\)CMV|SIMV|VC-CMV|VC-AC|VC-SIMV(\/PS)?)$/)) good.push('A volume-controlled mode was used, so Ppeak and Pplateau could be compared');
             else improve.push('No volume-controlled mode ((S)CMV or SIMV; on the anaesthetic machine, VC-CMV or VC-SIMV) was used: in volume control a rise in Ppeak with a normal Pplateau points to resistance (tube, bronchospasm), and a rise in both to compliance (pneumothorax, stiff lungs)');
+        }
+        // Can't intubate, can't oxygenate: the mark is how long it took to reach front-of-neck access, from the
+        // start (the airway is already lost when the scenario opens). The three-minute line is the simulator's own.
+        if (tg.fonaWithin) {
+            var fona = find(/^Emergency FONA performed/);
+            var declared = find(/^CAN'T INTUBATE, CAN'T OXYGENATE declared/);
+            if (declared.length) good.push("\"Can't intubate, can't oxygenate\" was declared at " + clock(t(declared[0])));
+            if (!fona.length) improve.push("Front-of-neck access was never performed: once a final attempt at rescue oxygenation fails, declare it and do a scalpel cricothyroidotomy without delay (QRH 3-3)");
+            else if (t(fona[0]) <= tg.fonaWithin) good.push('Front-of-neck access at ' + clock(t(fona[0])) + ', within ' + Math.round(tg.fonaWithin / 60) + ' minutes of the start');
+            else improve.push('Front-of-neck access came at ' + clock(t(fona[0])) + ': aim to be there within ' + Math.round(tg.fonaWithin / 60) + ' minutes of losing the airway (the time line is the simulator\'s own, not a published standard)');
         }
         if (tg.spont && starts.length) {
             if (usedMode(/^(SPONT|CPAP\/PSV|SpnCPAP(\/PS)?)$/)) good.push('The trial was run on pressure support (SPONT, or CPAP/PSV on the anaesthetic machine)');

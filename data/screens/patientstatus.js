@@ -661,7 +661,7 @@
             // Bring the controller's own defib controls (charge, shock) into view as well.
             if (!defibOpen) setTimeout(() => { try { const el = document.querySelector('[data-testid="defib-panel"]'); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 80);
         };
-        const resusButtons = a.arrest ? (
+        const resusButtons = (a.arrest || cprOn) ? (
             <span className="inline-flex gap-1 flex-none" data-testid="status-resus">
                 <button type="button" data-testid="status-cpr" onClick={() => sim.toggleCPR && sim.toggleCPR()} aria-pressed={cprOn}
                         title={cprOn ? 'Stop chest compressions (logged)' : 'Start chest compressions (logged)'}
@@ -704,6 +704,16 @@
                     <div className="min-w-0 flex-1 max-lg:basis-[calc(100%-1.5rem)]">
                         <span className="text-[9px] uppercase tracking-widest font-bold text-slate-400 mr-2">Patient now</span>
                         <span data-testid="patient-headline" className="text-sm md:text-base font-bold">{a.headline}</span>
+                        {/* A child's age and weight stay in sight: doses and energies depend on them. */}
+                        {(() => {
+                            const sc = state.scenario || {};
+                            const age = Number(sc.patientAge);
+                            const kg = Number((sc.wetflag && sc.wetflag.weight) || sc.weight);
+                            if (!(sc.ageRange === 'Paediatric' || (Number.isFinite(age) && age < 16))) return null;
+                            const ageTxt = !Number.isFinite(age) ? '' : age < 0.25 ? `${Math.max(1, Math.round(age * 52))} wk` : age < 2 ? `${Math.max(1, Math.round(age * 12))} mo` : `${Math.round(age)} y`;
+                            const txt = [ageTxt, Number.isFinite(kg) && kg > 0 ? `${kg} kg` : ''].filter(Boolean).join(' \u00b7 ');
+                            return txt ? <span data-testid="child-age-weight" className="ml-2 inline-block px-1.5 rounded bg-sky-900/70 border border-sky-500 text-sky-100 text-xs font-bold align-middle whitespace-nowrap">{txt}</span> : null;
+                        })()}
                     </div>
                     {/* The "Screens show: Monitor | Defib | Ventilator" switch (data/screens/screenspanel.js). On a
                         phone it takes its own full-width row under the headline, so the headline is not squeezed. */}

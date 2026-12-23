@@ -126,6 +126,15 @@
             Sux: 'Suxamethonium administered (laryngospasm: 0.25-0.5 mg/kg IV; 4 mg/kg IM, the tongue included, if there is no IV access: QRH 3-6).',
             Roc: 'IV Rocuronium administered (laryngospasm: 0.25-0.5 mg/kg, QRH 3-6).'
         },
+        'an-bronch': {
+            Nebs: 'Nebulised Salbutamol 5 mg and Ipratropium 0.5 mg given into the circuit (remove the HME filter or nebulise downstream of it: QRH 3-4).',
+            SalbutamolIV: 'IV Salbutamol given (adult 250 micrograms diluted, slowly; then an infusion of 5-20 micrograms/min: QRH 3-4). Expect tachycardia.',
+            MagSulph: 'IV Magnesium Sulphate given (adult 2 g over 20 minutes, QRH 3-4).',
+            Ketamine: 'IV Ketamine bolus given (adult 20 mg for bronchospasm; infusion 1-3 mg/kg/h: QRH 3-4).',
+            Hydrocortisone: 'IV Hydrocortisone given (adult 200 mg, QRH 3-4). Takes hours to work.',
+            AdrenalineIVSmall: 'IV Adrenaline given as a slow bolus (adult 10-100 micrograms, QRH 3-4).',
+            Aminophylline: 'IV Aminophylline given (5 mg/kg over 20 minutes; omit if already on theophylline: QRH 3-4).'
+        },
         'an-highblock': {
             Metaraminol: 'IV Metaraminol administered (1-2 mg boluses, repeated: QRH 3-11).',
             Phenylephrine: 'IV Phenylephrine administered (50-100 microgram boluses, repeated or by infusion: QRH 3-11).',

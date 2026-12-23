@@ -50,6 +50,20 @@ sub("logEvent('MAN/AUTO switch: ' + (man ? 'MAN' : 'AUTO'), 'info');", "logEvent
 sub("'The MAN/AUTO switch is at MAN: Accept presets this mode for when the switch goes to AUTO.'", "'The Bag / Vent switch is at Bag: Accept presets this mode for when the switch goes to Vent.'");
 sub("<div class=\"wtitle\">Select ventilation mode</div>", "<div class=\"wtitle\">Ventilation Mode</div>");
 html = html.split('MAN/AUTO switch').join('Bag / Vent switch').split('Start case').join('Start Case').split('End case').join('End Case');
+/* this machine's own gas rules (23 Dec 2026 review; the manual's flow specifications and Gas Setup pages): oxygen is
+   21%, or 25 to 100% (25% is the least with nitrous oxide); the balance gas is chosen in Gas Setup */
+sub("if (key === 'o2') return {...d, min:s.carrier === 1 ? 28 : 21};", "if (key === 'o2') return {...d, min:s.carrier === 1 ? 25 : 21};");
+sub("if (s.carrier === 1 && s.o2 < 28) s.o2 = 28;", "if (s.carrier === 1 && s.o2 < 25) s.o2 = 25;");
+sub("With O2/N2O it cannot be set below 28%.", "With nitrous oxide as the balance gas it cannot be set below 25%.");
+sub("case 'gas': FS.gas = {agc:!!V.agc, agent:agentKey()};", "case 'gas': FS.gas = {agc:!!V.agc, agent:agentKey(), bal:V.set.carrier === 1 ? 1 : 0};");
+sub("const g = FS.gas, ch = g.agc !== !!V.agc || g.agent !== agentKey();", "const g = FS.gas, ch = g.agc !== !!V.agc || g.agent !== agentKey() || g.bal !== (V.set.carrier === 1 ? 1 : 0);");
+{
+    const a = html.indexOf('<fieldset class="fbox"><legend>Select gas delivery</legend>'), b = html.indexOf('</p></fieldset>', a);
+    if (a < 0 || b < 0) fail('the gas delivery box of the gas window was not found in vent/flow.html');
+    html = html.slice(0, a) + '<fieldset class="fbox"><legend>Balance gas</legend>${radio(g.bal !== 1, \'gbal:0\', \'Air\', `data-tip="Oxygen with air as the balance gas."`)}${radio(g.bal === 1, \'gbal:1\', \'N<sub>2</sub>O\', `data-tip="Oxygen with nitrous oxide as the balance gas. The oxygen cannot then be set below 25%."`)}'
+        + '<p class="wnote">The gas that makes up the rest of the fresh gas with the oxygen. Set the O2 %, the total flow and the agent with the quick keys.' + html.slice(b);
+}
+sub("if (g.agc !== !!V.agc && !setAgc(g.agc)) break;", "if (g.bal !== (V.set.carrier === 1 ? 1 : 0)) { V.set.carrier = g.bal; flowDerive(V.set); logEvent('Setting changed: Balance gas ' + (g.bal === 1 ? 'N2O' : 'Air'), 'info'); }");
 sub('</style>', read('style.css') + '</style>');
 sub('/* ---------- start-up ---------- */', read('screen.js') + '\n/* ---------- start-up ---------- */');
 
