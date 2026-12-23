@@ -13,8 +13,13 @@ Object.assign(CTRL.peep, {max:30});
 Object.assign(CTRL.ps, {label:'Psupport', max:40});
 Object.assign(CTRL.pcab, {label:'Pinsp', min:5, max:60});
 Object.assign(CTRL.o2, {label:'O2'});
-Object.assign(CTRL.fgf, {label:'Total Flow'});
-Object.assign(CTRL.ets, {label:'End of Breath'});
+/* this machine's own ranges, from the manual's specification pages (23 Dec 2026 review): total flow 200 ml/min to
+   15 l/min, End of Breath 5 to 75% of the peak flow, Pmax 12 to 100 cmH2O. The trigger stays a pressure trigger and
+   the rise a percentage here (the manual: a flow trigger of 0.2 to 10 l/min, and Rise Rate Auto or 1 to 10). */
+Object.assign(CTRL.fgf, {label:'Total Flow', min:0.2, max:15});
+Object.assign(CTRL.ets, {label:'End of Breath', min:5, max:75});
+Object.assign(ALIM.phigh, {label:'Pmax', min:12});
+Object.defineProperty(ALIM.phigh, 'max', {get:() => 100, enumerable:true, configurable:true});
 Object.assign(CTRL.frise, {label:'Rise Rate'});
 Object.assign(CTRL.fpause, {label:'Tpause'});
 Object.assign(CTRL.ftrig, {label:'Trigger'});
@@ -102,6 +107,7 @@ CTRL.rrmin.off0 = false;
 const flowActF = flowAct;
 flowAct = function (what, arg) {
   if (what === 'gkey') return gKey(arg);
+  if (what === 'gbal') { if (FS.gas) { FS.gas.bal = arg === '1' || arg === 1 ? 1 : 0; renderWindow(); } return; }
   if (what === 'pick' && arg === 'MAN') { scrToast('Manual ventilation is chosen with the Bag / Vent switch beside the APL valve.'); return; }
   if ((what === 'gsel' && arg === 'agc') || what === 'agcset') { scrToast('This machine has no automatic gas control: set the fresh gas and the agent with the quick keys.'); return; }
   return flowActF(what, arg);

@@ -129,7 +129,8 @@ test('laryngospasm ends with rocuronium; the scenario feedback does not say the 
 
 test('the older emergencies start with the case running too, or switched off if the facilitator asks; never on the ICU ventilator', async ({ page }) => {
   let code = await start0(page, 'an-mh', 'flow', false);
-  await expect.poll(() => live(page, code, '/vent/lung')).toEqual({ m: 200, run: 1 });
+  await expect.poll(() => live(page, code, '/vent/lung')).toEqual({ run: 1 });
+  expect(await live(page, code, '/vent/probs')).toBe('mh');
   const r = await page.evaluate(() => {
     const VS = window.VentSim, ids = ['an-arrest', 'an-hypoxia', 'an-paw', 'an-bronch', 'an-anaph', 'an-hypo', 'an-mh', 'an-equip', 'an-oeso', 'an-disc'];
     return ids.map(id => [VS.buildScenario({ scenario: id, device: 'a350' }).ventSim.lung.run, VS.buildScenario({ scenario: id, device: 'a350', cold: true }).ventSim.lung.run,

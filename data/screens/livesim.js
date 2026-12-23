@@ -2226,7 +2226,7 @@
                                 {ventMirrors.length === 0 && VP.isAnaes(VP.modelOf(ventCfg.model)) && window.VentControls && window.VentControls.MachineEvents && (
                                     <div data-testid="vent-events-nomachine"><window.VentControls.MachineEvents sim={sim} cfg={ventCfg} addLogEntry={addLogEntry} /></div>
                                 )}
-                                {ventMirrors.map(m => {
+                                {ventMirrors.map((m, mi) => {
                                     const mon = m.mon || {};
                                     const ibw = Number(m.ibw) || 0;
                                     const alarms = String(m.alarms || '').split('|').filter(Boolean).map(a => { const i = a.indexOf(':'); return { p: a.slice(0, i), t: a.slice(i + 1) }; });
@@ -2254,7 +2254,7 @@
                                             )}
                                             <div className="text-slate-400">{m.sex}, {m.height} cm, IBW {ibw} kg{' \u00b7 '}Tests: {m.tests}{m.win && m.win !== 'standby' ? ` \u00b7 Window open: ${m.win}` : ''}</div>
                                             {m.lim && !m.lv && <details><summary className="cursor-pointer text-slate-400">Alarm limits</summary><div>{m.lim}</div></details>}
-                                            {window.VentControls && <window.VentControls.VentRemotePanel sim={sim} m={m} cfg={ventCfg} addLogEntry={addLogEntry} />}
+                                            {window.VentControls && <window.VentControls.VentRemotePanel sim={sim} m={m} cfg={ventCfg} addLogEntry={addLogEntry} first={!ventMirrors.slice(0, mi).some(x => VP.isAnaes(VP.modelOf(x.model)))} />}
                                         </div>
                                     );
                                 })}

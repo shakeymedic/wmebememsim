@@ -7,6 +7,8 @@ function anaesPhys() {
   else if (P.disc && still) p.r = 0;
   /* a breath well short of the dead space (a closed airway, a total leak) ventilates nothing */
   else if (still && p.on && P.vtAvg < 0.12) p.r = 0;
+  /* the depth of anaesthesia the patient is at: end-tidal agent and N2O as a multiple of MAC (the patient model uses it) */
+  p.mac = Math.round(xMAC() * 100) / 100;
   return p;
 }
 function ventStateNow() {

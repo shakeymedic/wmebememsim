@@ -108,7 +108,7 @@ sub(`  if (peepM < base - 3) B.lowPeepBr = (B.lowPeepBr || 0) + 1; else B.lowPee
   return true;
 }
 /* a spontaneous breath taken on top of a pressure level`);
-sub("  M.ppeak = Math.max(br.maxP, br.peepM);", "  M.ppeak = Math.max(br.maxP, br.peepM);\n  if (M.ppeak >= V.lim.phigh - 0.01 && !(br.kind === 'manual' && V.mode === 'MAN')) { raise('phigh'); B.highPT = 3; }");
+sub("  M.ppeak = Math.max(br.maxP, br.peepM);", "  M.ppeak = Math.max(br.maxP, br.peepM);\n  if (M.ppeak >= V.lim.phigh - 0.01) { raise('phigh'); B.highPT = 3; }   /* in Man/Spon too (23 Dec 2026 review) */");
 sub("  if (M.ppeak < V.lim.plow) raise('plow'); else clear('plow');\n", '');
 sub("  if (isInvasive(m) && !V.cpr && V.o2Enrich <= 0 && M.vti > 50 && M.vte < M.vti / 8) raise('discpat'); else clear('discpat');   /* suppressed during O2 enrichment (10.4) */\n", '');
 sub("  if (B.vlimit) raise('vlimit'); else clear('vlimit');\n", '');

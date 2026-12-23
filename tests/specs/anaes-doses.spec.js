@@ -20,6 +20,10 @@ test('the wording map: handbook doses for anaesthetic scenario ids only', () => 
   expect(d('VENT_an-highblock_1', 'Metaraminol')).toContain('1-2 mg');
   expect(d('VENT_an-bleed_1', 'Calcium')).toContain('20 mL of 10%');
   expect(d('VENT_an-wake_1', 'Sugammadex')).toContain('2-4 mg/kg');
+  expect(d('VENT_an-bronch_1', 'Ketamine')).toContain('20 mg');
+  expect(d('VENT_an-bronch_1', 'MagSulph')).toContain('2 g over 20 minutes');
+  expect(d('VENT_an-bronch_1', 'SalbutamolIV')).toContain('250 micrograms');
+  expect(d('VENT_an-hypo_1', 'Ketamine')).toBe(null);
   // not an anaesthetic scenario: nothing changes
   for (const id of ['AM001', 'VENT_ards_1', 'VENT_asthma_1', '', undefined]) expect(d(id, 'Calcium')).toBe(null);
 });
