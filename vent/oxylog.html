@@ -2388,7 +2388,7 @@ const VP = window.VENT_PROFILES;
 /* Which machine this page is. The pages share this link layer; the session's live.vent.model says
    which one the facilitator wants, and the others hand over to it (keeping the address's query). */
 const DEVICE_MODEL = 'oxylog';
-const MODEL_PAGES = {t1:'index.html', c6:'c6.html', a350:'a350.html', flow:'flow.html', oxylog:'oxylog.html'};
+const MODEL_PAGES = {t1:'index.html', c6:'c6.html', a350:'a350.html', flow:'flow.html', aisys:'aisys.html', oxylog:'oxylog.html'};
 let switching = false;
 function switchModel(model) {
   if (switching || !MODEL_PAGES[model]) return;

@@ -16,7 +16,7 @@ async function startQuick(page, fields, device) {
   return code;
 }
 
-for (const device of ['flow', 'a350']) {
+for (const device of ['flow', 'aisys', 'a350']) {
   test(`machine ${device}: starts already ventilating with sevoflurane, with the patient the facilitator typed`, async ({ page, context }) => {
     test.setTimeout(120000);
     const errors = trackErrors(page);
@@ -37,9 +37,9 @@ for (const device of ['flow', 'a350']) {
     const m = await dev.evaluate(() => { const v = window.__vent; return { mode: v.V.mode, pre: v.V.pre, tests: v.V.tests, et: v.G.etag, fi: v.G.fiag, fgf: v.V.set.fgf, o2: v.V.set.o2, age: v.V.set.age, wt: v.V.set.weight, vt: v.V.set.vt, mac: v.xMAC(), alarms: v.alarmIds() }; });
     expect(m.pre).toBe(true);
     expect(m.tests).toEqual({ sys: 'ok', leak: 'ok' });
-    expect(m.mode).toBe(device === 'flow' ? 'PCV+' : 'SCMV');
+    expect(m.mode).toBe(device !== 'a350' ? 'PCV+' : 'SCMV');
     expect(m.age).toBe(62);
-    if (device === 'flow') expect(m.wt).toBe(80); else expect(m.vt).toBe(560);
+    if (device !== 'a350') expect(m.wt).toBe(80); else expect(m.vt).toBe(560);
     expect(m.fgf).toBe(2); expect(m.o2).toBe(50);
     expect(m.mac).toBeGreaterThan(0.8); expect(m.mac).toBeLessThan(1.3);       // about 1 MAC, already settled
     expect(m.alarms.filter(a => !/^(mv|etco2)/.test(a))).toEqual([]);
