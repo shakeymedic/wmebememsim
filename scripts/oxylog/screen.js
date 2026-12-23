@@ -301,7 +301,10 @@ function oxRender() {
   /* top line: the mode at the left, the alarm of the highest priority at the right */
   let alm = '';
   if (list.length) {
-    const a = list[Math.floor(OX.cyc / 8) % list.length];
+    /* list is sorted, highest priority first: only the alarms of that priority take turns on the line, so a
+       high-priority alarm is never hidden behind a lower one (23 Dec 2026: it was, half the time) */
+    const top = list.filter(x => x.p === list[0].p);
+    const a = top[Math.floor(OX.cyc / 8) % top.length];
     alm = `<div class="alm inv${a.p === 'hi' ? ' blink' : ''}" role="alert">${a.p === 'hi' ? '!!!' : a.p === 'med' ? '!!' : '!'} ${esc(a.t)}</div>`;
   }
   const pendTxt = OX.pend ? (OX_MODE_TXT[OX.pend.mode] + (OX.pend.mode === 'SCMV' ? '' : '')) : '';

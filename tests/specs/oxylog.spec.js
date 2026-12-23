@@ -153,7 +153,8 @@ test('a mask patient: SpnCPAP with NIV switched on, pressure support, and a disc
   expect(s.mon.ftot).toBeGreaterThan(8);
   // the facilitator pulls the circuit off: a high-priority alarm on the top line and the red lamp
   await page.evaluate(() => window.__simEngine.dispatch({ type: 'SET_VENT_CONFIG', payload: { probs: 'disc' } }));
-  await expect(dev.locator('#oxTop .alm')).toContainText('!!!', { timeout: 40000 });
+  // (the low minute volume alarm needs 30 to 40 seconds of no expired volume before it comes in)
+  await expect(dev.locator('#oxTop .alm')).toContainText('!!!', { timeout: 70000 });
   await expect(dev.locator('#oxLampR')).toHaveClass(/on/);
   // Alarm silence lights its key
   await dev.locator('#oxSilence').click();
