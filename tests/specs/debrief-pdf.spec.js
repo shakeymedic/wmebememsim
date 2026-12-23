@@ -7,7 +7,7 @@ const { useFakeFirebase, trackErrors, openController, startQuickSim, expect } = 
 test.beforeEach(async ({ context, page }) => { await useFakeFirebase(context); page.on('dialog', d => d.accept()); });
 
 const E = (page, fn, arg) => page.evaluate(fn, arg);
-const finish = async (page) => { await page.getByRole('button', { name: 'Finish' }).first().click(); await expect(page.getByText('Simulation Complete')).toBeVisible(); };
+const finish = async (page) => { await page.getByRole('button', { name: 'Finish' }).first().click(); await page.getByTestId('end-debrief').click(); await expect(page.getByText('Simulation Complete')).toBeVisible(); };
 
 const longRun = async (page) => {
   await openController(page);

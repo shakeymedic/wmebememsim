@@ -65,7 +65,7 @@ test('a library image sent from the result chooser clears too, and Defib Sim has
   await page.getByTestId('inv-clear-screens').click();
   await expect.poll(() => shown(monitor)).toBe(false);
 
-  await page.getByRole('button', { name: 'Finish' }).first().click();
+  await page.getByRole('button', { name: 'Finish' }).first().click(); await page.getByTestId('end-debrief').click();
   await page.getByRole('button', { name: 'Exit to Menu' }).click();
   await page.getByRole('button', { name: 'Defib Sim', exact: true }).click();
   await page.locator('[data-defib-scenario="vf-arrest"]').click();

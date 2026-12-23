@@ -8,7 +8,7 @@ test.beforeEach(async ({ context }) => { await useFakeFirebase(context); });
 
 const E = (page, fn, arg) => page.evaluate(fn, arg);
 const ticks = async (page, type, n) => { for (let i = 0; i < n; i++) await E(page, (t) => window.__simEngine.dispatch({ type: t }), type); };
-const finish = async (page) => { await page.getByRole('button', { name: 'Finish' }).first().click(); await expect(page.getByText('Simulation Complete')).toBeVisible(); };
+const finish = async (page) => { await page.getByRole('button', { name: 'Finish' }).first().click(); await page.getByTestId('end-debrief').click(); await expect(page.getByText('Simulation Complete')).toBeVisible(); };
 const load = (page, id) => page.evaluate((sid) => {
   const base = window.ALL_SCENARIOS.find(x => x.id === sid);
   const sc = window.withPrehospitalKit(window.generatePatientFromTemplate(base, {}));

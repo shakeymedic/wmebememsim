@@ -90,7 +90,7 @@ test('the finished card on a patient screen restarts the screen or goes back to 
   await screen.goto(`/index.html?mode=monitor&session=${code}`);
   await expect(screen.getByTestId('screen-waiting')).toHaveCount(0, { timeout: 15000 });
 
-  await page.getByRole('button', { name: 'Finish' }).click();
+  await page.getByRole('button', { name: 'Finish' }).click(); await page.getByTestId('end-debrief').click();
   await expect(screen.getByText('Simulation complete')).toBeVisible({ timeout: 10000 });
   await screen.getByTestId('finished-restart').click();
   await expect(screen.getByTestId('screen-waiting')).toContainText('WAITING FOR CONTROLLER');
@@ -104,7 +104,7 @@ test('the finished card on a patient screen restarts the screen or goes back to 
   await expect(screen.getByTestId('screen-waiting')).toHaveCount(0, { timeout: 15000 });
   await expect(screen.getByText('Simulation complete')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Finish' }).click();
+  await page.getByRole('button', { name: 'Finish' }).click(); await page.getByTestId('end-debrief').click();
   await expect(screen.getByText('Simulation complete')).toBeVisible({ timeout: 10000 });
   await screen.getByTestId('finished-home').click();
   await expect(screen.getByTestId('welcome-screen')).toBeVisible({ timeout: 10000 });

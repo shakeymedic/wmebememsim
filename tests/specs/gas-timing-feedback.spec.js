@@ -109,7 +109,7 @@ test('The Feedback button puts the feedback board on the patient screen; it can 
   const monitor = await openMonitor(context, code);
   const monErrors = trackErrors(monitor);
   await page.evaluate(() => { window.__simEngine.applyIntervention('IV Access'); window.__simEngine.applyIntervention('Calcium'); });
-  await page.getByTestId('finish-feedback').click();
+  await page.getByTestId('end-menu').click(); await page.getByTestId('finish-feedback').click();
   await expect(page.getByTestId('debrief-screen')).toBeVisible();
   const board = monitor.getByTestId('monitor-feedback');
   await expect(board).toBeVisible();

@@ -773,9 +773,10 @@
             if (!sensors.nibp) { sim.dispatch({ type: 'SET_NOTIFICATION', payload: { msg: 'No NIBP cuff attached — attach it first.', type: 'warning', id: Date.now() } }); return; }
             triggerNIBP();
         };
-        const confirmFinish = () => { if (window.confirm('End the simulation and go to debrief?')) onFinish(); };
-        // Ends the run and puts the feedback board on the patient monitor at once (data/screens/debrief.js).
-        const confirmFinishWithFeedback = () => { if (window.confirm('End the simulation and show the feedback on the patient monitor?')) onFinish(true); };
+        // ONE End button opens a small sheet (no browser pop-up): "End and debrief" or "End and show the
+        // feedback on the patient monitor" (data/screens/debrief.js), with Keep going to close it.
+        const [showEndMenu, setShowEndMenu] = useState(false);
+        const confirmFinish = () => setShowEndMenu(true);
 
         const formatTime = (s) => `${Math.floor(s/60).toString().padStart(2,'0')}:${(s%60).toString().padStart(2,'0')}`;
         // Individual sensors, derived from the shared engine helper so the
@@ -1501,10 +1502,9 @@
                 <div data-testid="controller-toolbar" data-setup={notStarted ? 'true' : undefined} className={`flex flex-wrap justify-between items-center gap-y-2 p-2 rounded mb-2 border ${notStarted ? 'bg-amber-950/70 border-amber-500 ring-2 ring-amber-400/70' : 'bg-slate-800 border-slate-700'}`}>
                     <div className="flex flex-wrap gap-2 items-center relative z-20">
                         <Button variant="secondary" ariaLabel="Back" onClick={onBack} className="h-8 !px-2 whitespace-nowrap"><Lucide icon="arrow-left"/><span className="max-xl:hidden ml-1">Back</span></Button>
-                        <Button variant="danger" onClick={confirmFinish} className="h-8 px-2 font-bold whitespace-nowrap"><Lucide icon="square"/> Finish</Button>
-                        <Button variant="outline" onClick={confirmFinishWithFeedback} data-testid="finish-feedback" ariaLabel="End and show feedback on the monitor"
-                                title="End the simulation and show the feedback (objectives, key moments, teaching points) on the patient monitor"
-                                className="h-8 !px-2 font-bold whitespace-nowrap text-red-300 border-red-700/70 hover:border-red-400"><Lucide icon="message-square"/><span className="ml-1 max-xl:hidden">Feedback</span></Button>
+                        {/* Neutral, not red (red is the patient's colour); opens the End sheet. */}
+                        <Button variant="secondary" onClick={confirmFinish} data-testid="end-menu" ariaLabel="Finish" title="End the simulation (debrief, or feedback on the monitor)"
+                                aria-haspopup="dialog" className="h-8 px-2 font-bold whitespace-nowrap border border-slate-500"><Lucide icon="square"/> Finish<Lucide icon="chevron-down" className="w-3 h-3 ml-0.5"/></Button>
                         {hasMarkSheet && <Button variant="outline" onClick={() => setShowMarkSheet(true)} className="h-8 px-2 whitespace-nowrap text-fuchsia-300 border-fuchsia-600/60"><Lucide icon="clipboard-check"/> Mark sheet</Button>}
                         {hasNotes && <Button variant="outline" onClick={() => setShowNotes(true)} data-testid="open-patient-notes" ariaLabel="Patient notes" title="The ambulance record, triage note, EPR summary and the sim details" className="h-8 px-2 whitespace-nowrap text-sky-200 border-sky-600/60"><Lucide icon="file-text"/><span className="ml-1">Notes</span></Button>}
                         {/* Timed prompts and system issues (data/screens/runaids.js). */}
@@ -3068,6 +3068,26 @@
 
                 {showNotes && hasNotes && <window.NotesView.NotesViewer facilitator notes={window.PatientNotes.build(window.PatientNotes.inputFor(scenario))} scenario={scenario}
                     shown={scenario.notesShown !== false} onToggleShown={toggleNotesShown} onClose={() => setShowNotes(false)} />}
+                {showEndMenu && (
+                    <Modal label="End the simulation" fixed onClose={() => setShowEndMenu(false)} className="w-full max-w-md">
+                        <div data-testid="end-sheet" className="bg-slate-900 border border-slate-600 rounded-lg shadow-2xl p-4">
+                            <h2 className="text-lg font-bold text-white mb-1">End the simulation?</h2>
+                            <p className="text-xs text-slate-400 mb-3">You can still go back to the scenario from the debrief.</p>
+                            <div className="flex flex-col gap-2">
+                                <button type="button" data-testid="end-debrief" onClick={() => { setShowEndMenu(false); onFinish(); }}
+                                        className="min-h-[52px] px-4 rounded bg-slate-100 text-slate-900 font-bold text-left flex items-center gap-3 hover:bg-white">
+                                    <Lucide icon="clipboard-check" className="w-5 h-5 flex-none"/><span>End and debrief<span className="block text-xs font-normal text-slate-600">Opens the debrief on this screen</span></span>
+                                </button>
+                                <button type="button" data-testid="finish-feedback" onClick={() => { setShowEndMenu(false); onFinish(true); }}
+                                        className="min-h-[52px] px-4 rounded bg-slate-800 border border-slate-500 text-white font-bold text-left flex items-center gap-3 hover:bg-slate-700">
+                                    <Lucide icon="message-square" className="w-5 h-5 flex-none"/><span>End and show feedback on the monitor<span className="block text-xs font-normal text-slate-400">Objectives, key moments and teaching points on the patient screen</span></span>
+                                </button>
+                                <button type="button" data-testid="end-cancel" onClick={() => setShowEndMenu(false)}
+                                        className="min-h-[44px] px-4 rounded text-slate-300 hover:text-white hover:bg-slate-800 font-bold">Keep going</button>
+                            </div>
+                        </div>
+                    </Modal>
+                )}
                 {showMarkSheet && hasMarkSheet && <window.MarkScheme.MarkSheetModal scenario={scenario} onClose={() => setShowMarkSheet(false)} onShowImage={showCourseImage} onClearImage={clearInvOnMonitor} />}
                 {showWetflagModal && (
                     <WetflagPicker onClose={() => setShowWetflagModal(false)} scenarioWf={scenarioWf} card={state.wetflagCard} shown={showWetflag && !!shownWf}

@@ -30,7 +30,7 @@ test('the ventilator is silenced and dimmed when the controller finishes the ses
   const vent = await context.newPage();
   await vent.goto(`/vent/index.html?session=${code}`);
   await expect(vent.locator('#endedBanner')).toBeHidden();
-  await page.getByRole('button', { name: 'Finish' }).click();
+  await page.getByRole('button', { name: 'Finish' }).click(); await page.getByTestId('end-debrief').click();
   await expect(vent.locator('#endedBanner')).toBeVisible({ timeout: 10000 });
   const box = await vent.locator('#endedBanner').boundingBox();
   expect(box.width).toBeGreaterThan(600);   // the whole machine, not a small pill
