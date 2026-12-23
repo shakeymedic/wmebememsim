@@ -54,6 +54,25 @@ test('every scenario with stages is valid, and the four packs have them', async 
   same.forEach(x => expect(x, x.id).toEqual({ id: x.id, better: true, worse: true }));
 });
 
+test('every figure a stage sets is one the scenario itself gives (no invented obs)', async ({ page }) => {
+  await openController(page);
+  await page.waitForFunction(() => Array.isArray(window.ALL_SCENARIOS) && !!window.SimStages);
+  const bad = await E(page, () => {
+    const out = [];
+    window.ALL_SCENARIOS.filter(s => Array.isArray(s.stages)).forEach(s => {
+      const { stages, ...rest } = s;
+      const own = JSON.stringify(rest) + ' ' + (typeof s.ageGenerator === 'function' ? '' : '');
+      stages.forEach(st => Object.keys(st.vitals || {}).forEach(k => {
+        const v = String(st.vitals[k]);
+        if (!new RegExp('(^|[^0-9.])' + v.replace('.', '\\.') + '([^0-9]|$)').test(own)) out.push(`${s.id} ${st.id} ${k} ${v}`);
+      }));
+    });
+    return out;
+  });
+  expect(bad).toEqual([]);
+  expect(await E(page, () => window.ALL_SCENARIOS.filter(s => Array.isArray(s.stages)).length)).toBeGreaterThanOrEqual(37);
+});
+
 test('PA038: apnoea at 3 minutes, back to the arrival obs after bag-mask, better once CPAP is on', async ({ page }) => {
   const errors = trackErrors(page);
   await openController(page);
