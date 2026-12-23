@@ -9,7 +9,7 @@ test.beforeEach(async ({ context }) => { await useFakeFirebase(context); });
 const E = (page, fn, arg) => page.evaluate(fn, arg);
 // One dispatch per evaluate, so each tick sees the state the previous one produced.
 const ticks = async (page, type, n) => { for (let i = 0; i < n; i++) await E(page, (t) => window.__simEngine.dispatch({ type: t }), type); };
-const finish = async (page) => { await page.getByRole('button', { name: 'Finish' }).first().click(); await page.getByTestId('end-debrief').click(); await expect(page.getByText('Simulation Complete')).toBeVisible(); };
+const finish = async (page) => { await page.getByRole('button', { name: 'Finish' }).first().click(); const end = page.getByTestId('end-debrief'); if (await end.waitFor({ timeout: 3000 }).then(() => true, () => false)) await end.click();  /* the Defib Sim screen ends at once (browser confirm) */ await expect(page.getByText('Simulation Complete')).toBeVisible(); };
 
 test('Quick Sim waits for START, then records the obs and real log times', async ({ page }) => {
   const errors = trackErrors(page);

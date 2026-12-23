@@ -123,3 +123,142 @@ test('the obs window has one-tap quick values, and the rhythm picker groups the 
   await expect(arrestGroup).toContainText('Asystole');
   await expect(page.locator('[data-rhythm-group="Perfusing"]')).not.toContainText('Asystole');
 });
+
+// Review round 2, item 8: on a phone the obs, the clock and PAUSE scroll away with the page. A slim bar
+// takes their place once they are off the screen, and only then (the first screen is unchanged).
+test('phone 412x915: a slim bar keeps the rhythm, clock, obs and PAUSE in reach once the obs scroll away', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+  await useFakeFirebase(context);
+  const page = await context.newPage();
+  const errors = trackErrors(page);
+  await openController(page);
+  await startQuickSim(page);
+  await pressStart(page);
+  const bar = page.getByTestId('phone-sticky-bar');
+  const blockPause = page.getByRole('button', { name: 'PAUSE', exact: true });
+  // The page scrolls as one on a phone: the scrolling box is the one around the whole screen.
+  const scrollPage = (where) => page.evaluate((to) => {
+    let el = document.querySelector('[data-testid="controller-toolbar"]');
+    while (el && !(el.scrollHeight > el.clientHeight + 50 && /(auto|scroll)/.test(getComputedStyle(el).overflowY))) el = el.parentElement;
+    el.scrollTop = to === 'end' ? el.scrollHeight : 0;
+  }, where);
+
+  // At the top: no bar, the obs block and its PAUSE are on screen.
+  await expect(blockPause).toBeInViewport();
+  await expect(bar).toHaveCount(0);
+
+  await scrollPage('end');
+  await expect(bar).toBeVisible();
+  await expect(bar).toBeInViewport();
+  await expect(blockPause).not.toBeInViewport();
+  const box = await bar.boundingBox();
+  expect(box.y).toBe(0);
+  expect(box.width).toBe(412);
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(box.height).toBeLessThanOrEqual(48);
+  // Under the windows (z-50), over the page.
+  expect(await bar.evaluate(el => Number(getComputedStyle(el).zIndex))).toBeLessThan(50);
+  const rhythmLabel = await page.evaluate(() => window.RHYTHMS.labelFor(window.__simEngine.state.rhythm));
+  await expect(page.getByTestId('phone-sticky-rhythm')).toHaveText(rhythmLabel);
+  await expect(bar).toContainText(/\d\d:\d\d/);
+  // Nothing attached yet: no numbers the team cannot see.
+  await expect(page.getByTestId('phone-sticky-obs')).toHaveText('none on monitor');
+  await page.evaluate(() => window.__simEngine.attachStandardMonitoring());
+  const hr = await page.evaluate(() => Math.round(window.__simEngine.state.vitals.hr));
+  await expect(page.getByTestId('phone-sticky-obs')).toContainText(/HR \d+.*BP \d+\/\d+.*SpO2 \d+/);
+  expect(Math.abs(Number((await page.getByTestId('phone-sticky-obs').textContent()).match(/HR (\d+)/)[1]) - hr)).toBeLessThanOrEqual(3);
+
+  // PAUSE in the bar pauses the run; START in it resumes. Its hit area is 44 px on a touch screen.
+  const running = () => page.evaluate(() => window.__simEngine.state.isRunning);
+  const barPause = bar.getByRole('button', { name: 'Pause the scenario' });
+  await expect(barPause).toHaveText(/PAUSE/);
+  const pb = await barPause.boundingBox();
+  expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y).closest('[aria-label="Pause the scenario"]'), [pb.x + pb.width / 2, 1])).toBe(true);
+  await barPause.click();
+  await expect.poll(running).toBe(false);
+  const barStart = bar.getByRole('button', { name: 'Start the scenario' });
+  await expect(barStart).toHaveText(/START/);
+  await barStart.click();
+  await expect.poll(running).toBe(true);
+
+  // A pulseless rhythm is red in the bar, as in the obs block.
+  await page.evaluate(() => window.__simEngine.triggerArrest('VF'));
+  await expect(page.getByTestId('phone-sticky-rhythm')).toHaveClass(/text-red-300/);
+
+  // Back at the top the bar goes and the first screen is as before.
+  await scrollPage('top');
+  await expect(bar).toHaveCount(0);
+  await expect(blockPause).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
+// The same review item: a phone on its side (under 500 px high) scrolls as one page too, instead of
+// a 100 px window under the header, toolbar and status strip; the bar follows once the obs are gone.
+test('phone on its side 915x412: the page scrolls as one and the slim bar appears', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 915, height: 412 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+  await useFakeFirebase(context);
+  const page = await context.newPage();
+  const errors = trackErrors(page);
+  await openController(page);
+  await startQuickSim(page);
+  await page.evaluate(() => window.__simEngine.attachStandardMonitoring());
+  await pressStart(page);
+  const bar = page.getByTestId('phone-sticky-bar');
+  await expect(bar).toHaveCount(0);
+  // The obs column is not a small scrolling box of its own any more.
+  expect(await page.getByTestId('obs-top').evaluate(el => getComputedStyle(el.parentElement).overflowY)).toBe('visible');
+  await page.locator('button[aria-label^="Choose an arrest rhythm"]').scrollIntoViewIfNeeded();
+  await expect(page.locator('button[aria-label^="Choose an arrest rhythm"]')).toBeInViewport();
+  await expect(bar).toBeVisible();
+  await expect(page.getByTestId('phone-sticky-obs')).toContainText(/HR \d+/);
+  await bar.getByRole('button', { name: 'Pause the scenario' }).click();
+  await expect.poll(() => page.evaluate(() => window.__simEngine.state.isRunning)).toBe(false);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
+// Review round 2, item 7: the small secondary controls have a 44 px hit area on a touch screen, with no
+// change to the layout (a mouse keeps the compact shape, so the 1024x768 fold tests are unaffected).
+test('touch screen 1024x768: Change Rhythm, the strip buttons and the Tools rows have 44 px hit areas, same layout', async ({ browser }) => {
+  const sizes = {};
+  for (const touch of [false, true]) {
+    const context = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: touch, isMobile: touch, serviceWorkers: 'block' });
+    await useFakeFirebase(context);
+    const page = await context.newPage();
+    await openController(page);
+    await startQuickSim(page, { folded: true });
+    // How tall the area is that a tap reaches the control through (straight up and down from its middle).
+    const hit = (loc) => loc.evaluate((b) => {
+      const r = b.getBoundingClientRect(); const x = r.left + r.width / 2;
+      const mine = (y) => { const e = document.elementFromPoint(x, y); return !!e && (e === b || b.contains(e)); };
+      let up = 0, down = 0;
+      while (up < 40 && mine(r.top - up - 1)) up++;
+      while (down < 40 && mine(r.bottom + down)) down++;
+      return { box: Math.round(r.height), reach: Math.round(r.height) + up + down };
+    });
+    const change = page.getByRole('button', { name: 'Change Rhythm', exact: true });
+    const more = page.getByTestId('patient-status').getByRole('button', { name: 'More', exact: true });
+    const picture = page.getByTestId('picture-on-monitor');
+    const arrest = page.locator('button[aria-label^="Choose an arrest rhythm"]');
+    sizes[touch] = { change: await hit(change), more: await hit(more), picture: await hit(picture), arrestBottom: Math.round((await arrest.boundingBox()).y + (await arrest.boundingBox()).height) };
+    if (touch) {
+      for (const k of ['change', 'more', 'picture']) expect(`${k} ${sizes[touch][k].reach >= 43}`).toBe(`${k} true`);
+      await page.getByRole('button', { name: /^Tools/ }).click();
+      const rows = page.locator('[role="menu"] [role="menuitem"]');
+      const n = await rows.count();
+      expect(n).toBeGreaterThan(2);
+      for (let i = 0; i < n; i++) {
+        const b = await rows.nth(i).boundingBox();
+        expect(b.height).toBeGreaterThanOrEqual(44);
+        expect(b.y + b.height).toBeLessThanOrEqual(768);
+      }
+    }
+    await context.close();
+  }
+  // Nothing moved: the same boxes and the same place for ARREST with a mouse and with a finger.
+  expect(sizes[true].arrestBottom).toBe(sizes[false].arrestBottom);
+  for (const k of ['change', 'more', 'picture']) expect(sizes[true][k].box).toBe(sizes[false][k].box);
+});

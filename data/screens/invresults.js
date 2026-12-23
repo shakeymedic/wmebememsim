@@ -25,7 +25,9 @@
         return (
             <div data-testid="inv-results-panel">
                 {intro && <p className="text-[11px] text-slate-400 mb-2">{intro}</p>}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-1.5">
+                {/* As many columns as fit at 15rem each, by the width of the box it is in (not the screen's): in the
+                    narrow obs column on a laptop two columns left each name one letter wide. */}
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-1.5">
                     {rows.map(r => {
                         const img = r.image && I ? I.imageFor(r.image) : null;
                         return (
@@ -43,19 +45,20 @@
                                     {r.note && <div className="text-[10px] text-sky-300" data-testid={`inv-result-note-${r.type}`}>{r.note}</div>}
                                     {r.ecgImageNotFitting && <div className="text-[10px] text-amber-300">The chosen ECG does not match the current rhythm, so the 12-lead is drawn from the rhythm.</div>}
                                 </div>
-                                <div className="flex flex-col gap-1 flex-none">
+                                {/* Touch screens: 44 px buttons, Send beside Change (Undo wraps under them), not a 25 px stack. */}
+                                <div className="flex flex-col gap-1 flex-none [@media(pointer:coarse)]:flex-row [@media(pointer:coarse)]:flex-wrap [@media(pointer:coarse)]:justify-end [@media(pointer:coarse)]:max-w-[8.5rem]">
                                     {onSend && (
                                         <button type="button" onClick={() => onSend(r.type)} data-testid={`inv-send-${r.type}`}
                                                 aria-label={`Send the ${SHORT[r.type] || r.type} result to the patient screens now`}
-                                                className={`text-[10px] uppercase font-bold px-2 py-1 rounded border ${sent === r.type ? 'border-emerald-400 bg-emerald-800 text-white' : 'border-purple-400 bg-purple-700 text-white hover:bg-purple-600'}`}>
+                                                className={`text-[10px] uppercase font-bold px-2 py-1 [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px] rounded border ${sent === r.type ? 'border-emerald-400 bg-emerald-800 text-white' : 'border-purple-400 bg-purple-700 text-white hover:bg-purple-600'}`}>
                                             {sent === r.type ? 'Sent' : 'Send'}
                                         </button>
                                     )}
                                     <button type="button" onClick={() => onEdit(r.type)} aria-label={`Change the ${SHORT[r.type] || r.type} result`}
-                                            className="text-[10px] uppercase font-bold px-2 py-1 rounded border border-sky-600 text-sky-300 hover:bg-sky-900/40">Change</button>
+                                            className="text-[10px] uppercase font-bold px-2 py-1 [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px] rounded border border-sky-600 text-sky-300 hover:bg-sky-900/40">Change</button>
                                     {r.changed && onReset && (
                                         <button type="button" onClick={() => onReset(r.type)} aria-label={`Undo the ${SHORT[r.type] || r.type} change`} title={resetTitle || ''}
-                                                className="text-[10px] uppercase font-bold px-2 py-1 rounded border border-slate-600 text-slate-300 hover:bg-slate-700">Undo</button>
+                                                className="text-[10px] uppercase font-bold px-2 py-1 [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px] rounded border border-slate-600 text-slate-300 hover:bg-slate-700">Undo</button>
                                     )}
                                 </div>
                             </div>

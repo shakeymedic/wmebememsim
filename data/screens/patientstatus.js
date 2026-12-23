@@ -437,7 +437,7 @@
     const PictureButton = ({ pic, className = '' }) => (
         <button type="button" onClick={pic.toggle} aria-pressed={pic.shown} data-testid="picture-on-monitor"
                 title={pic.shown ? 'Take the patient picture off the patient monitor' : 'Show this picture on the patient monitor, for the team to see'}
-                className={`flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border ${pic.shown ? 'bg-sky-900/50 border-sky-400 text-sky-100' : 'border-sky-600 text-sky-300 hover:bg-sky-900/40'} ${className}`}>
+                className={`tap44-up relative flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border ${pic.shown ? 'bg-sky-900/50 border-sky-400 text-sky-100' : 'border-sky-600 text-sky-300 hover:bg-sky-900/40'} ${className}`}>
             {pic.shown ? 'Hide from monitor' : 'Show on monitor'}
         </button>
     );
@@ -460,7 +460,7 @@
     const SidePictureButton = ({ side, className = '' }) => (
         <button type="button" onClick={side.toggle} aria-pressed={side.on} data-testid="picture-beside-monitor"
                 title={side.on ? 'Take the patient picture from beside the monitor' : 'Show the live patient picture beside the monitor on tablets and larger screens, so the team can see what is attached (phones keep the monitor as it is)'}
-                className={`flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border ${side.on ? 'bg-sky-900/50 border-sky-400 text-sky-100' : 'border-sky-600 text-sky-300 hover:bg-sky-900/40'} ${className}`}>
+                className={`tap44-up relative flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border ${side.on ? 'bg-sky-900/50 border-sky-400 text-sky-100' : 'border-sky-600 text-sky-300 hover:bg-sky-900/40'} ${className}`}>
             {side.on ? 'Beside monitor: on' : 'Beside monitor'}
         </button>
     );
@@ -719,18 +719,18 @@
                         phone it takes its own full-width row under the headline, so the headline is not squeezed. */}
                     {extra && <div className="min-w-0 max-lg:order-last max-lg:w-full">{extra}</div>}
                     {withScenario && collapsed && (
-                        <button type="button" onClick={() => setShowFull(true)} data-testid="open-full-scenario-compact" className="flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border border-sky-500 text-sky-200 hover:bg-sky-900/40">
+                        <button type="button" onClick={() => setShowFull(true)} data-testid="open-full-scenario-compact" className="tap44-up relative flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border border-sky-500 text-sky-200 hover:bg-sky-900/40">
                             Full scenario
                         </button>
                     )}
                     {setUp && notStarted && state.scenario && (
-                        <button type="button" onClick={() => setShowSetup(true)} aria-label="Set up the patient" className="flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border border-amber-400 bg-amber-700 text-white hover:bg-amber-600">Set up patient</button>
+                        <button type="button" onClick={() => setShowSetup(true)} aria-label="Set up the patient" className="tap44-up relative flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border border-amber-400 bg-amber-700 text-white hover:bg-amber-600">Set up patient</button>
                     )}
                     {state.scenario && <PictureButton pic={pic} />}
                     {/* Only in the full strip: in the one-line strip it wrapped the row on a 1024 px laptop and
                         pushed ARREST/CPR below the fold. Also in Set up the patient. */}
                     {state.scenario && !collapsed && <SidePictureButton side={side} />}
-                    <button type="button" onClick={toggle} aria-expanded={!collapsed} title={collapsed ? 'Show the patient figure and details' : 'Make this strip one line'} className="flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border border-slate-600 text-slate-300 hover:bg-slate-700">
+                    <button type="button" onClick={toggle} aria-expanded={!collapsed} title={collapsed ? 'Show the patient figure and details' : 'Make this strip one line'} className="tap44-up relative flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border border-slate-600 text-slate-300 hover:bg-slate-700">
                         {collapsed ? 'More' : 'Less'}
                     </button>
                 </div>

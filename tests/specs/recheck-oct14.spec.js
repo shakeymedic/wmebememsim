@@ -75,7 +75,7 @@ test('a finished run is not offered for resuming after a reload', async ({ page 
   await startQuickSim(page);
   await pressStart(page);
   await expect.poll(() => page.evaluate(() => !!localStorage.getItem('wmebem_sim_state')), { timeout: 15000 }).toBe(true);
-  await page.getByRole('button', { name: /Finish/ }).first().click();
+  await page.getByRole('button', { name: /Finish/ }).first().click(); await page.getByTestId('end-debrief').click();
   await expect(page.getByText('Simulation Complete')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('wmebem_sim_state'))).toBeNull();
   await page.reload();
@@ -110,7 +110,7 @@ test('the skills checklist ticks reach the debrief, and survive a reload and Res
   await page.reload();
   await page.getByRole('button', { name: 'Resume', exact: true }).click();
   expect(await page.evaluate(() => window.__simEngine.state.assessments['CPR Quality'])).toBe(false);
-  await page.getByRole('button', { name: /Finish/ }).first().click();
+  await page.getByRole('button', { name: /Finish/ }).first().click(); await page.getByTestId('end-debrief').click();
   await expect(page.getByTestId('debrief-skills')).toContainText('Team Leadership');
   await expect(page.getByTestId('debrief-skills')).toContainText('Observed');
   await expect(page.getByTestId('debrief-skills')).toContainText('Needs improvement');
@@ -138,7 +138,7 @@ test('after Finish, presses on the defib tablet no longer change the debrief', a
   const code = await openController(page);
   await startQuickSim(page);
   await pressStart(page);
-  await page.getByRole('button', { name: /Finish/ }).first().click();
+  await page.getByRole('button', { name: /Finish/ }).first().click(); await page.getByTestId('end-debrief').click();
   await expect(page.getByText('Simulation Complete')).toBeVisible();
   const before = await page.evaluate(() => ({ n: window.__simEngine.state.log.length, shocks: window.__simEngine.state.defib.shockCount }));
   await page.evaluate(c => window.firebase.database().ref(`sessions/${c}/deviceEvents`).push({ type: 'SHOCK_DELIVERED', payload: { energy: 150 }, ts: Date.now() + 1000, from: 'test', device: 'standalone-defib' }), code);

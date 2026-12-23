@@ -40,7 +40,7 @@ test('the debrief report downloads as a self-contained page with the log and the
   await page.getByRole('button', { name: 'Start Defib Sim' }).click();
   await page.getByRole('button', { name: 'START', exact: true }).click();
   await page.evaluate(() => window.__simEngine.deliverShock(150, 'test'));
-  await page.getByRole('button', { name: 'Finish' }).click(); await page.getByTestId('end-debrief').click();
+  await page.getByRole('button', { name: 'Finish' }).click();
   await expect(page.getByTestId('defib-feedback')).toBeVisible();
   await page.evaluate(() => { const real = window.reportToPdf; window.reportToPdf = (h, f) => { window.__reportHtml = h; return real(h, f); }; });
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Download PDF/ }).click()]);

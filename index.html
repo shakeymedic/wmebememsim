@@ -114,6 +114,25 @@
         .animate-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
         @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
 
+        /* Touch targets (controller review round 2, item 7). On a touch screen (coarse pointer) a small
+           secondary control gets an invisible hit area of at least 44 x 44 px. Nothing is laid out
+           differently, so the tablet and laptop screens keep their height (ARREST stays above the fold).
+           The control must be positioned: add Tailwind's `relative` unless it is already absolute.
+             tap44       centred on the control.
+             tap44-up    grows upwards (4 px below at most): the "Patient now" strip, whose next row
+                         holds other buttons.
+             tap44-down  grows downwards only: the timer and Change Rhythm row, over the top of the trace.
+             tap44-in    the round corner control of an intervention tile: 44 x 44 from the tile's top
+                         right corner, using the 8 px gaps beside the tile, so 36 px of the tile itself.
+           A mouse keeps the exact shape. */
+        @media (pointer: coarse) {
+            .tap44::before, .tap44-up::before, .tap44-down::before, .tap44-in::before { content: ''; position: absolute; }
+            .tap44::before { left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+            .tap44-up::before { left: 50%; bottom: -4px; width: max(100%, 44px); height: max(calc(100% + 4px), 44px); transform: translateX(-50%); }
+            .tap44-down::before { left: 50%; top: 0; width: max(100%, 44px); height: max(100%, 44px); transform: translateX(-50%); }
+            .tap44-in::before { top: -12px; right: -12px; width: 44px; height: 44px; }
+        }
+
         /* Accessibility: visible focus indicators (WCAG 2.4.7). */
         :focus { outline: none; }
         :focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; border-radius: 4px; }
@@ -519,7 +538,7 @@
                 // (header included), instead of a fixed top section with small scroll boxes inside
                 // it. Desktop/tablet (md+) keeps the fixed-height, panel-scrolling layout.
                 <ScreenLinkContext.Provider value={screenLink}>
-                <div className={`h-full flex flex-col ${view === 'livesim' ? 'max-md:overflow-y-auto' : view === 'debrief' ? 'max-lg:overflow-y-auto' : ''}`}>
+                <div className={`h-full flex flex-col ${view === 'livesim' ? 'max-md:overflow-y-auto [@media(max-height:500px)]:overflow-y-auto' : view === 'debrief' ? 'max-lg:overflow-y-auto' : ''}`}>
                     {/* Header */}
                     <header className={`flex items-center justify-between p-3 ${view === 'livesim' ? 'max-md:py-1.5 [@media(max-height:899px)]:py-1' : ''} border-b border-slate-800 bg-slate-900 flex-shrink-0`}>
                         <div className="flex items-center gap-3">
@@ -547,7 +566,7 @@
                     </header>
 
                     {/* Main Content */}
-                    <main className={`flex-grow overflow-hidden relative bg-slate-900 ${view === 'livesim' ? 'max-md:overflow-visible max-md:flex-none' : view === 'debrief' ? 'max-lg:overflow-visible max-lg:flex-none' : ''}`}>
+                    <main className={`flex-grow overflow-hidden relative bg-slate-900 ${view === 'livesim' ? 'max-md:overflow-visible max-md:flex-none [@media(max-height:500px)]:overflow-visible [@media(max-height:500px)]:flex-none' : view === 'debrief' ? 'max-lg:overflow-visible max-lg:flex-none' : ''}`}>
                       <ErrorBoundary onReset={() => { try { engine.reset(); } catch (e) {} setView('setup'); }}>
                         {view === 'setup' && (
                             <SetupScreen 

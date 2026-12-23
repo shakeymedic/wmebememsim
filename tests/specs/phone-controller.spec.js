@@ -74,7 +74,7 @@ test('the debrief on a phone: header stacks, buttons fit, the page scrolls as on
   await expect.poll(() => page.evaluate(() => !window.__simEngine.state.scenario.quickSim)).toBe(true);
   await page.evaluate(() => window.__simEngine.start());
   for (let i = 0; i < 12; i++) await page.evaluate(() => window.__simEngine.dispatch({ type: 'TICK_TIME' }));
-  await page.locator('button:visible', { hasText: 'Finish' }).first().click();
+  await page.locator('button:visible', { hasText: 'Finish' }).first().click(); await page.getByTestId('end-debrief').click();
   await expect(page.getByRole('heading', { name: 'Simulation Complete' })).toBeVisible();
 
   // Every header button is wholly on screen, and nothing runs off the side.
