@@ -1364,7 +1364,7 @@
         );
         // Patient condition: the steering row under the obs. data-section keeps its place in the column order.
         const conditionSection = (extraClass = '') => (
-                        <div data-section="condition" className={`flex-none ${extraClass}`}>{conditionButtons}</div>
+                        <div data-section="condition" className={`flex-none ${extraClass}`}>{conditionButtons}{window.SimStages && <window.SimStages.StagePanel sim={sim} />}</div>
         );
 
         return (
