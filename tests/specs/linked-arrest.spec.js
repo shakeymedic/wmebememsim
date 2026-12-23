@@ -72,7 +72,8 @@ for (const device of ['t1', 'oxylog', 'c6', 'flow']) {
     const agree = async (label) => {
       await expect.poll(async () => JSON.stringify(await monitor.evaluate(`(${pick})(window.__monitorEngine.state)`)) === JSON.stringify(await ctrl()), { timeout: 15000, message: label + ': monitor' }).toBe(true);
       // compared with the controller at the same moment: the heart rate may be on the move (a pulse returning)
-      await expect.poll(async () => { const c = await ctrl(); return (await defib.evaluate(() => document.getElementById('hrDisplay').textContent.trim())) === (c.hr > 0 ? String(Math.round(c.hr)) : '---'); }, { timeout: 15000, message: label + ': defib HR' }).toBe(true);
+      await expect.poll(async () => { const c = await ctrl(), shown = await defib.evaluate(() => document.getElementById('hrDisplay').textContent.trim()), want = c.hr > 0 ? String(Math.round(c.hr)) : '---'; const near = c.hr > 0 && /^\d+$/.test(shown) && Math.abs(Number(shown) - c.hr) <= 5;   // a rate on the move reaches the two pages a moment apart
+        return shown === want || near ? 'same' : `defib shows ${shown}, controller ${want} (${c.rhythm})`; }, { timeout: 15000, message: label + ': defib HR' }).toBe('same');
       return ctrl();
     };
 
