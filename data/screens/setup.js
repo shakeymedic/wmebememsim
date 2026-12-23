@@ -849,6 +849,10 @@
                                  </div>
                              ))}
 
+                             {canSave && window.TeamLib && (
+                                 <window.TeamLib.TeamLibrary uid={uid} myScenarios={customScenarios} onLoad={(s) => handleGenerate(s)} onCopy={(s) => US.save(uid, s)} />
+                             )}
+
                              {legacyScenarios.length > 0 && (
                                  <div className="mt-3 bg-amber-950/30 border border-amber-700/60 rounded p-3 space-y-2" data-testid="device-scenarios">
                                      <p className="text-sm text-amber-200 font-bold">{legacyScenarios.length} scenario(s) saved on this device only</p>

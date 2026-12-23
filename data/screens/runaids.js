@@ -28,6 +28,45 @@
     };
     const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null || v === undefined ? d : v; } catch (e) { return d; } };
     const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+    // ---- Anonymous usage counts ------------------------------------------------------------------
+    // One number per day per named counter at stats/usage/<day>/<name>: no identifier, no session
+    // code, no scenario text. Each counter counts once per run (or once per tab for counters with no
+    // run). Not sent when the browser asks not to be tracked, or after "Don't count my use" (privacy
+    // page). Until the rule for it is published the write is refused and nothing happens.
+    const USAGE = ['run_started', 'debrief_opened', 'runsheet_printed', 'plan_printed', 'issue_logged', 'prompt_done', 'team_rated',
+        'feedback_asked', 'feedback_given', 'team_shared', 'age_child', 'age_adult',
+        'cat_medical', 'cat_trauma', 'cat_toxicology', 'cat_cardiac_arrest', 'cat_obstetrics_gynae', 'cat_ward', 'cat_psychiatric', 'cat_other'];
+    const countsOff = () => {
+        try { if (navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl === true) return true; } catch (e) {}
+        try { return localStorage.getItem('emsim.noCounts') === '1'; } catch (e) { return false; }
+    };
+    const countUsage = (name, once) => {
+        try {
+            if (USAGE.indexOf(name) === -1 || countsOff()) return null;
+            const key = `emsim.counted.${name}.${once || 'tab'}`;
+            if (sessionStorage.getItem(key)) return null;
+            const SV = window.firebase && window.firebase.database && window.firebase.database.ServerValue;
+            if (!SV || typeof SV.increment !== 'function' || !window.firebase.apps || !window.firebase.apps.length) return null;
+            sessionStorage.setItem(key, '1');
+            const ref = `stats/usage/${new Date().toISOString().slice(0, 10)}/${name}`;
+            const w = window.firebase.database().ref(ref).set(SV.increment(1));
+            if (w && w.catch) w.catch(() => {});
+            return ref;
+        } catch (e) { return null; }
+    };
+    const catCounter = (c) => {
+        const slug = String(c || '').toLowerCase().replace(/&/g, ' ').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+        return USAGE.indexOf('cat_' + slug) !== -1 ? 'cat_' + slug : 'cat_other';
+    };
+    const countRunStart = (scenario, runId) => {
+        const once = runId || 'run';
+        countUsage('run_started', once);
+        if (!scenario) return;
+        countUsage(catCounter(scenario.category), once);
+        const age = Number(scenario.patientAge !== undefined ? scenario.patientAge : scenario.age);
+        if (Number.isFinite(age)) countUsage(age < 16 ? 'age_child' : 'age_adult', once);
+    };
     const ssGet = (k, d) => { try { const v = JSON.parse(sessionStorage.getItem(k)); return v === null || v === undefined ? d : v; } catch (e) { return d; } };
     const ssSet = (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
@@ -121,9 +160,11 @@
         const next = cues.find(c => !isDone(c) && now < dueAt(c));
         const issues = issuesFrom(state.log);
 
+        useEffect(() => { if (started && scenario) countRunStart(scenario, state.runId); }, [started, state.runId]);
         const markDone = (c) => {
             saveCueState({ ...cueState, [c.id]: { ...(cueState[c.id] || {}), done: true } });
             addLogEntry(`Prompt: ${c.who ? c.who + ': ' : ''}${c.text}`, 'system');
+            countUsage('prompt_done', state.runId);
         };
         const snooze = (c) => saveCueState({ ...cueState, [c.id]: { ...(cueState[c.id] || {}), snooze: ((cueState[c.id] && cueState[c.id].snooze) || 0) + 60 } });
         const undo = (c) => { const n = { ...cueState }; delete n[c.id]; saveCueState(n); };
@@ -163,7 +204,7 @@
                     <CueWindow scenario={scenario} cues={cues} now={now} started={started} dueAt={dueAt} isDone={isDone}
                                onDone={markDone} onUndo={undo} onClose={() => setShowCues(false)} onChanged={() => setRev(r => r + 1)} />
                 )}
-                {showIssue && <IssueWindow issues={issues} now={now} onSave={(cat, text) => addLogEntry(`System issue (${cat}): ${text}`, 'issue')} onClose={() => setShowIssue(false)} />}
+                {showIssue && <IssueWindow issues={issues} now={now} onSave={(cat, text) => { addLogEntry(`System issue (${cat}): ${text}`, 'issue'); countUsage('issue_logged', state.runId); }} onClose={() => setShowIssue(false)} />}
             </>
         );
     };
@@ -330,7 +371,7 @@
         const [data, setData] = useState(() => getTeam(runId));
         const [open, setOpen] = useState(false);
         useEffect(() => { setData(getTeam(runId)); }, [runId]);
-        const save = (next) => { setData(next); lsSet(teamKey(runId), next); };
+        const save = (next) => { setData(next); lsSet(teamKey(runId), next); countUsage('team_rated', runId); };
         const rated = TEAM_ELEMENTS.filter(e => data[e.k] !== undefined).length;
         return (
             <div className="mb-4 bg-slate-900 border border-violet-800/70 rounded p-3" data-testid="debrief-team">
@@ -370,6 +411,112 @@
         const rows = TEAM_ELEMENTS.filter(e => d[e.k] !== undefined);
         if (!rows.length && !d.note) return '';
         return `<div class="card"><h3 style="margin-top:0;color:#7c3aed;">Team skills</h3><p class="muted" style="margin-top:0;">The facilitator's rating of the team (a teaching prompt, not a validated score).</p>${rows.length ? `<table class="compact"><thead><tr><th>Area</th><th>Rating</th></tr></thead><tbody>${rows.map(e => `<tr><td>${esc(e.name)}</td><td>${esc(ratingName(d[e.k]))}</td></tr>`).join('')}</tbody></table>` : ''}${d.note ? `<div style="white-space:pre-wrap;margin-top:8px;">${esc(d.note)}</div>` : ''}</div>`;
+    };
+
+    // =============================================================================================
+    // LEARNER FEEDBACK (off until the facilitator asks for it)
+    // A QR code on the debrief opens a three-question form on the learner's phone. Answers go to
+    // sessions/<code>/feedback, so they are deleted with the session by the nightly clean-up, and only
+    // someone with the session code can see them. No names are asked for.
+    // =============================================================================================
+    const feedbackUrl = (code) => `${window.location.origin}${window.location.pathname.replace(/[^/]*$/, '')}?feedback=${encodeURIComponent(code)}`;
+    const cleanFeedback = (raw) => Object.keys(raw || {}).map(k => raw[k]).filter(x => x && typeof x === 'object' && Number.isInteger(x.r) && x.r >= 1 && x.r <= 5)
+        .sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0));
+
+    const FeedbackForm = ({ code }) => {
+        const ok = !!code && window.isCurrentSessionCode && window.isCurrentSessionCode(code);
+        const sentKey = `emsim.feedbackSent.${code}`;
+        const [r, setR] = useState(0);
+        const [good, setGood] = useState('');
+        const [better, setBetter] = useState('');
+        const [phase, setPhase] = useState(() => (lsGet(sentKey, false) ? 'sent' : 'form'));
+        const send = () => {
+            if (!r || !window.db) return;
+            setPhase('sending');
+            const SV = window.firebase && window.firebase.database && window.firebase.database.ServerValue;
+            const entry = { r, at: SV ? SV.TIMESTAMP : Date.now() };
+            if (good.trim()) entry.good = good.trim().slice(0, 500);
+            if (better.trim()) entry.better = better.trim().slice(0, 500);
+            let w;
+            try { w = window.db.ref(`sessions/${code}/feedback`).push(entry); } catch (e) { setPhase('error'); return; }
+            Promise.resolve(w).then(() => { lsSet(sentKey, true); setPhase('sent'); countUsage('feedback_given', code); }, () => setPhase('error'));
+        };
+        return (
+            <div className="min-h-full flex items-center justify-center bg-slate-900 text-white p-4" data-testid="feedback-form">
+                <div className="w-full max-w-md space-y-4">
+                    <div className="flex justify-center"><img src="images/emevidence-logo.png" alt="EM Evidence" className="h-14 object-contain" /></div>
+                    <h1 className="text-2xl font-bold text-sky-400 text-center">Simulation feedback</h1>
+                    {!ok ? <p className="text-amber-300 text-center">This feedback link is not complete. Scan the QR code again.</p>
+                    : phase === 'sent' ? <p className="text-emerald-300 text-center text-lg" data-testid="feedback-sent">Thank you. Your feedback has been sent.</p>
+                    : <>
+                        <p className="text-sm text-slate-300 text-center">Anonymous: no names. Your facilitator sees the answers for this session only.</p>
+                        <div>
+                            <div className="font-semibold mb-2">How useful was this simulation?</div>
+                            <div className="flex gap-2 justify-center" role="radiogroup" aria-label="How useful was this simulation?">
+                                {[1, 2, 3, 4, 5].map(n => <button key={n} type="button" role="radio" aria-checked={r === n} aria-label={`${n} out of 5`} data-testid={`feedback-r${n}`} onClick={() => setR(n)}
+                                    className={`w-12 h-12 rounded-full text-lg font-bold border-2 ${r === n ? 'bg-sky-500 border-sky-300 text-slate-900' : 'border-slate-500 text-slate-200'}`}>{n}</button>)}
+                            </div>
+                            <div className="flex justify-between text-[11px] text-slate-400 mt-1 px-1"><span>Not useful</span><span>Very useful</span></div>
+                        </div>
+                        <label className="block"><span className="font-semibold">What went well?</span>
+                            <textarea value={good} onChange={e => setGood(e.target.value)} maxLength={500} rows={3} data-testid="feedback-good" className="mt-1 w-full bg-slate-800 border border-slate-600 rounded p-2 text-white" /></label>
+                        <label className="block"><span className="font-semibold">What could be better?</span>
+                            <textarea value={better} onChange={e => setBetter(e.target.value)} maxLength={500} rows={3} data-testid="feedback-better" className="mt-1 w-full bg-slate-800 border border-slate-600 rounded p-2 text-white" /></label>
+                        <p className="text-[11px] text-slate-400">Please don't write names or any patient details.</p>
+                        {phase === 'error' && <p className="text-red-300 text-sm">It could not be sent. Check the connection and try again.</p>}
+                        <button type="button" onClick={send} disabled={!r || phase === 'sending'} data-testid="feedback-send"
+                            className="w-full py-3 rounded-lg bg-sky-600 disabled:opacity-40 text-white font-bold text-lg">{phase === 'sending' ? 'Sending…' : 'Send'}</button>
+                    </>}
+                    <p className="text-[11px] text-slate-500 text-center"><a className="underline" href="privacy.html">Privacy</a></p>
+                </div>
+            </div>
+        );
+    };
+
+    const DebriefFeedback = ({ sessionID }) => {
+        const [on, setOn] = useState(false);
+        const [list, setList] = useState([]);
+        const device = !!(window.SimLink && window.SimLink.isDevice());
+        useEffect(() => {
+            if (!on || !sessionID || !window.db) return undefined;
+            const ref = window.db.ref(`sessions/${sessionID}/feedback`);
+            const h = ref.on('value', snap => setList(cleanFeedback(snap.val())), () => {});
+            return () => { try { ref.off('value', h); } catch (e) {} };
+        }, [on, sessionID]);
+        if (!sessionID) return null;
+        const url = feedbackUrl(sessionID);
+        let svg = null;
+        if (on) { try { const q = window.qrcode(0, 'M'); q.addData(url); q.make(); svg = q.createSvgTag({ cellSize: 5, margin: 2, scalable: true }).replace('<svg ', '<svg style="width:100%;height:100%;display:block" role="img" aria-label="QR code for learner feedback" '); } catch (e) { svg = null; } }
+        const avg = list.length ? (list.reduce((a, x) => a + x.r, 0) / list.length) : null;
+        return (
+            <div className="mb-4 bg-slate-900 border border-sky-800/70 rounded p-3" data-testid="debrief-feedback">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <h4 className="text-xs font-bold text-sky-300 uppercase flex items-center gap-1"><window.Lucide icon="qr-code" className="w-3 h-3"/> Learner feedback{on && list.length ? ` (${list.length})` : ''}</h4>
+                    <button type="button" onClick={() => { if (!on) countUsage('feedback_asked', sessionID); setOn(o => !o); }} data-testid="feedback-toggle" className="min-h-[36px] px-3 text-xs rounded border border-sky-600 text-sky-200">{on ? 'Hide' : 'Ask for feedback (QR code)'}</button>
+                </div>
+                {!on && <p className="text-[10px] text-slate-400 mt-1">Optional. Learners scan a QR code and answer three anonymous questions on their phone.</p>}
+                {on && (
+                    <div className="mt-2 flex flex-wrap gap-4 items-start">
+                        <div className="w-40 h-40 bg-white rounded p-1 flex-none" data-testid="feedback-qr" dangerouslySetInnerHTML={svg ? { __html: svg } : undefined}>{svg ? null : <span className="text-slate-900 text-xs p-2 block">QR code unavailable</span>}</div>
+                        <div className="flex-1 min-w-[12rem] space-y-2">
+                            <p className="text-[11px] text-slate-400 break-all">Or open: <span className="text-slate-200 font-mono">{url}</span></p>
+                            {device && <p className="text-[11px] text-amber-300">This session is linked on this device only, so phones cannot send feedback to it.</p>}
+                            {avg !== null ? <p className="text-sm text-slate-200" data-testid="feedback-summary"><b>{list.length}</b> response{list.length === 1 ? '' : 's'}, average usefulness <b>{avg.toFixed(1)}</b> out of 5</p>
+                                : <p className="text-sm text-slate-400 italic">No responses yet. They appear here as they arrive.</p>}
+                            {list.some(x => x.good || x.better) && (
+                                <ul className="space-y-1 max-h-48 overflow-y-auto" data-testid="feedback-comments">
+                                    {list.filter(x => x.good || x.better).map((x, i) => <li key={i} className="text-xs text-slate-300 border-l-2 border-slate-600 pl-2">
+                                        {x.good && <div><span className="text-emerald-300">Went well:</span> {String(x.good)}</div>}
+                                        {x.better && <div><span className="text-amber-300">Could be better:</span> {String(x.better)}</div>}
+                                    </li>)}
+                                </ul>
+                            )}
+                            <p className="text-[10px] text-slate-500">Deleted with the session (about a day after it was last used). Copy anything you want to keep.</p>
+                        </div>
+                    </div>
+                )}
+            </div>
+        );
     };
 
     // =============================================================================================
@@ -432,7 +579,10 @@
         if (w.document.readyState === 'complete') setTimeout(go, 300); else w.addEventListener('load', () => setTimeout(go, 300));
         return w;
     };
-    const printRunSheet = (s, opts) => openPrint(`Run sheet: ${s.title || 'Scenario'}`, runSheetHtml(s, opts));
+    const printRunSheet = (s, opts) => {
+        countUsage('runsheet_printed', s && (s.id || s.title));
+        return openPrint(`Run sheet: ${s.title || 'Scenario'}`, runSheetHtml(s, opts));
+    };
 
     // A library entry is a template: make an example patient from it, as Load would.
     const exampleOf = (base) => {
@@ -484,6 +634,7 @@
         return `<div class="page"><h1>${esc(plan.title || 'Simulation teaching')}</h1><p>${plan.date ? esc(new Date(plan.date).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + ' · ' : ''}${esc(plan.items.length)} scenario${plan.items.length === 1 ? '' : 's'}</p><table style="margin-top:8px;"><thead><tr><th>Time</th><th>Length</th><th>What</th><th>Faculty / notes</th></tr></thead><tbody>${rows}</tbody></table><div class="card" style="margin-top:12px;"><h3>Pre-brief checklist</h3><ul><li>Introductions, names and roles; who the faculty and actors are</li><li>Confidentiality and a safe space to learn; this is not an assessment unless stated</li><li>What is real and what is simulated: the manikin, the monitor, drugs, how to ask for results</li><li>How to call for help and how to stop for a real emergency</li><li>Patient screens joined and tested; sound on; Wi-Fi checked</li></ul></div><div class="card"><h3>System issues found today</h3><div class="lines"><div></div><div></div><div></div></div></div><p class="muted">EM Evidence simulator · session plan</p></div>`;
     };
     const printPlan = (withSheets) => {
+        countUsage('plan_printed');
         const plan = getPlan();
         if (!plan.items.length) { window.alert('Add scenarios to the plan first.'); return; }
         const sheets = withSheets ? plan.items.map(it => {
@@ -605,6 +756,7 @@
         cuesFor, addMine, removeMine, parseClock, clock,
         ToolbarTools, issuesFrom, issuesText, DebriefIssues, issuesReportHtml,
         TEAM_ELEMENTS, getTeam, TeamSkills, teamReportHtml,
+        USAGE, countUsage, countsOff, catCounter, countRunStart, feedbackUrl, cleanFeedback, FeedbackForm, DebriefFeedback,
         runSheetHtml, printRunSheet, RunSheetButton, exampleOf,
         getPlan, setPlan, addToPlan, planRows, planHtml, printPlan, SessionPlanPanel,
         runNetworkCheck, verdictOf, NetworkCheck

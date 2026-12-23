@@ -379,10 +379,11 @@
         );
     };
 
-    const DebriefScreen = ({ sim, onExit, onReturn, autoFeedback }) => {
+    const DebriefScreen = ({ sim, onExit, onReturn, autoFeedback, sessionID }) => {
         const { state } = sim;
         const { Lucide, Button } = window;
         const scenario = state.scenario || {};
+        React.useEffect(() => { if (window.RunAids) window.RunAids.countUsage('debrief_opened', state.runId); }, [state.runId]);
         // QUICK SIM DEBRIEF. Quick Sim produces a real, lightweight debrief — event
         // log, vitals trend graph and instructor notes — but there is no scenario, so there are no
         // learning objectives to score and no score to show. Every scenario-dependent block below is
@@ -803,6 +804,7 @@
                             {/* System issues noted during the run (data/screens/runaids.js). */}
                             {window.RunAids && <window.RunAids.DebriefIssues log={state.log} title={scenario.title} />}
                             {window.RunAids && <window.RunAids.TeamSkills runId={state.runId} />}
+                            {window.RunAids && <window.RunAids.DebriefFeedback sessionID={sessionID} />}
 
                             {/* CPR numbers (data/cprmetrics.js): shown whenever the patient had no pulse. */}
                             {cprMetrics && (
