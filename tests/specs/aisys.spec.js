@@ -184,3 +184,15 @@ test('on a tablet, landscape and upright: every key on the third machine takes a
   await dev.screenshot({ path: 'test-results/aisys-portrait.png' });
   expect(devErrors).toEqual([]);
 });
+
+test('the third machine shows its own alarm names, not the second machine\'s', async ({ page }) => {
+  await page.goto('/vent/aisys.html');
+  await page.waitForFunction(() => window.__vent);
+  const a = await page.evaluate(() => { const o = {}; for (const id of ['phigh', 'plow', 'apnea', 'apnea2', 'mvlow', 'o2low', 'etco2high', 'xmachigh', 'nofg', 'o2fail', 'mains', 'fglow']) o[id] = ALARMS[id].t + '|' + ALARMS[id].p; return o; });
+  expect(a).toEqual({ phigh: 'Ppeak high|hi', plow: 'Ppeak low. Leak?|med', apnea: 'Apnea|med', apnea2: 'Apnea >120 s|hi', mvlow: 'MVexp low|med', o2low: 'FiO2 low|hi', etco2high: 'EtCO2 high|hi',
+    xmachigh: 'EtSev high|med', nofg: 'No fresh gas flow!|hi', o2fail: 'O2 supply pressure low|hi', mains: 'Plug in power cable. On battery.|med', fglow: 'Unable to drive bellows|low' });
+  // the second machine keeps its own
+  await page.goto('/vent/flow.html');
+  await page.waitForFunction(() => window.__vent);
+  expect(await page.evaluate(() => ALARMS.phigh.t)).toBe('Airway pressure: High');
+});
