@@ -177,7 +177,7 @@
     // The name on the device, for the controller's mirror.
     // The real machine each anaesthetic machine is styled on: shown to the facilitator only, where the machine is
     // chosen (Jake, 22 Dec 2026). The machine pages themselves carry no maker's name.
-    var MODEL_MAKE = { a350: 'Dr\u00e4ger Atlan A350', flow: 'Maquet Flow-i', oxylog: 'Dr\u00e4ger Oxylog 3000 plus' };
+    var MODEL_MAKE = { t1: 'Hamilton-T1', oxylog: 'Dr\u00e4ger Oxylog 3000 plus', c6: 'Hamilton-C6', a350: 'Dr\u00e4ger Atlan A350', flow: 'Maquet Flow-i' };   // shown on the device choice buttons as '<make> style' (Jake, 23 Dec 2026)
     var MODEL_SHORT = { t1: 'transport ventilator', oxylog: 'transport ventilator', c6: 'ICU ventilator', a350: 'anaesthetic machine', flow: 'anaesthetic machine' };   // in running text: 'on the ...'
     function modesFor(m) { return m === 'oxylog' ? MODES_OXYLOG : m === 'c6' ? MODES_C6 : m === 'a350' ? MODES_A350 : m === 'flow' ? MODES_FLOW : MODES; }
 

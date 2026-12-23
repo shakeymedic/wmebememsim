@@ -169,7 +169,7 @@ function oxDials() {
 function oxBuildDials() {
   $$('.ox-dialbox').forEach(box => {
     const k = box.dataset.oxdial, d = OX_DIALS[k];
-    const ticks = d.ticks.map(t => { const a = (-135 + 270 * oxFrac(d, t)) * Math.PI / 180; return `<span style="left:${(Math.sin(a) * 66).toFixed(1)}px;top:${(-Math.cos(a) * 62).toFixed(1)}px">${t}</span>`; }).join('');
+    const ticks = d.ticks.map(t => { const a = (-135 + 270 * oxFrac(d, t)) * Math.PI / 180; return `<span style="left:${(Math.sin(a) * 72).toFixed(1)}px;top:${(-Math.cos(a) * 68).toFixed(1)}px">${t}</span>`; }).join('');
     box.innerHTML = `<div class="tk" aria-hidden="true">${ticks}</div><button class="ox-dial" role="slider" aria-label="${d.nm} control knob (${d.unit}). Arrow keys turn it" aria-valuemin="${d.min}" aria-valuemax="${d.max}"><span class="ptr"></span></button><div class="nm" aria-hidden="true">${d.nm}<small>${d.unit}</small></div>`;
     const b = box.querySelector('.ox-dial');
     const ang = e => { const r = b.getBoundingClientRect(); return Math.atan2(e.clientX - (r.left + r.width / 2), -(e.clientY - (r.top + r.height / 2))) * 180 / Math.PI; };

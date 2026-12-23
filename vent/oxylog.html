@@ -360,54 +360,72 @@ body.simple-zoom .t1-scaler{overflow:hidden}
 /* ===== The second transport ventilator (model key 'oxylog'): a compact emergency and transport ventilator with a
    small monochrome screen, membrane keys, one rotary knob and four control knobs under the screen (tidal volume,
    rate, maximum pressure, oxygen). Designed at 1160 x 736 px (the real unit is 290 x 184 mm) and scaled to fit.
-   The screen is drawn a little larger than to scale so that it can be read on a tablet. Colours are the
-   simulator's own. ===== */
+   The screen is drawn a little larger than to scale so that it can be read on a tablet. The layout and colours follow photographs of the real front panel; the weight-band arcs on the volume and
+   rate knobs are approximate. ===== */
 .t1.ox{width:1160px;height:736px}
 .t1.ox .c6-body,.t1.ox .t1-name,.t1.ox .k,.t1.ox .klbl,.t1.ox .t1-lamp,.t1.ox .screen{display:none}
-.ox-body{position:absolute;inset:0;border-radius:34px;background:linear-gradient(180deg,#e4e8eb,#c3c9ce);box-shadow:inset 0 2px 0 #fff,inset 0 -6px 12px rgba(0,0,0,.18),0 8px 18px rgba(0,0,0,.35)}
-.ox-panel{position:absolute;left:26px;top:26px;right:26px;bottom:26px;border-radius:20px;background:linear-gradient(180deg,#2f3a44,#222b33);box-shadow:inset 0 0 0 2px #151b20,inset 0 2px 6px rgba(0,0,0,.5)}
-.ox-name{position:absolute;left:60px;top:38px;color:#dfe6ec;font-weight:700;font-size:15px;letter-spacing:2px}
-.ox-name small{font-weight:600;font-size:10px;letter-spacing:1.2px;color:#93a0ab;margin-left:10px}
-.t1.ox .t1-screenbox{left:60px;top:66px;width:520px;height:277px;background:#0a0500;border-radius:4px;box-shadow:0 0 0 4px #0b0c0d,0 0 0 6px #56616b;overflow:hidden}
-/* alarm lamps */
-.ox-lamp{position:absolute;top:66px;width:54px;height:22px;border-radius:8px;background:#3a2422;box-shadow:inset 0 1px 3px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.12)}
-.ox-lamp.red{left:640px}
-.ox-lamp.yel{left:706px;background:#3a3420}
+.ox-body{position:absolute;inset:0;border-radius:40px;background:linear-gradient(180deg,#f7941d,#ec7d0e 60%,#d96c06);box-shadow:inset 0 2px 0 #ffc47a,inset 0 -8px 14px rgba(0,0,0,.22),0 8px 18px rgba(0,0,0,.35)}
+.ox-handle{position:absolute;left:170px;top:10px;width:820px;height:64px;border-radius:18px 18px 10px 10px;background:linear-gradient(180deg,#a9aba4,#8b8d86 55%,#74766f);box-shadow:inset 0 2px 0 #c9cbc4,0 4px 6px rgba(0,0,0,.3)}
+.ox-panel{position:absolute;left:24px;top:84px;right:24px;height:532px;border-radius:14px;background:linear-gradient(180deg,#f2f3f0,#e6e8e4);box-shadow:inset 0 0 0 1px #c5c8c2,inset 0 2px 4px rgba(255,255,255,.9),0 2px 4px rgba(0,0,0,.25)}
+.ox-surround{position:absolute;left:60px;top:96px;width:774px;height:308px;border-radius:8px;background:#d3d5d1;box-shadow:inset 0 0 0 1px #bfc2bd}
+.ox-name{position:absolute;left:868px;top:98px;color:#6d7278;font-style:italic;font-weight:600;font-size:15px;letter-spacing:0;white-space:nowrap}
+.ox-mark{position:absolute;left:0;right:0;top:640px;text-align:center;color:#1b3a6b;font-weight:800;font-size:34px;letter-spacing:.5px}
+.ox-mark small{font-weight:700;font-size:13px;letter-spacing:1.5px;margin-left:12px;color:#5a3a12;text-transform:uppercase}
+.t1.ox .t1-screenbox{left:190px;top:112px;width:520px;height:277px;background:#0a0500;border-radius:4px;box-shadow:0 0 0 4px #0b0c0d,0 0 0 6px #8d9189;overflow:hidden}
+/* alarm lamp bar above the silence key */
+.ox-lamp{position:absolute;top:108px;width:38px;height:13px;border-radius:4px;background:#bfc2bd;box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
+.ox-lamp.red{left:1044px}
+.ox-lamp.yel{left:1086px}
 .ox-lamp.red.on{background:#ff2a1f;box-shadow:0 0 18px 5px rgba(255,42,31,.75);animation:oxblink .7s steps(2,start) infinite}
 .ox-lamp.yel.on{background:#ffd400;box-shadow:0 0 16px 4px rgba(255,212,0,.7)}
 .ox-lamp.yel.blink{animation:oxblink 1.4s steps(2,start) infinite}
 .ox-lamp.self{animation:oxblink 1s steps(2,start) 3}
-/* membrane keys */
-.ox-key{position:absolute;width:112px;height:56px;border-radius:9px;border:2px solid #8f9aa4;background:linear-gradient(180deg,#3b4853,#27313a);color:#eef2f5;font-size:14px;font-weight:700;line-height:1.1;cursor:pointer;padding:0 4px;display:flex;align-items:center;justify-content:center;text-align:center;box-shadow:0 2px 3px rgba(0,0,0,.45)}
-.ox-key:active{transform:translateY(1px);border-color:#fff}
-.ox-key:focus-visible,.ox-dial:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
-.ox-key i{position:absolute;right:7px;top:6px;width:9px;height:9px;border-radius:50%;background:#1a2026;box-shadow:inset 0 1px 2px rgba(0,0,0,.8)}
-.ox-key.lit i{background:#ffd23a;box-shadow:0 0 8px 2px rgba(255,210,58,.8)}
-.ox-key.flash i{background:#ffd23a;animation:oxblink .8s steps(2,start) infinite}
-.ox-key.mode{background:linear-gradient(180deg,#44525e,#2c3741)}
-.ox-key.start{width:150px;height:64px;border-color:#b9c3cc;font-size:15px}
-.ox-key.start.on{border-color:#5ff07f;box-shadow:0 0 10px rgba(95,240,127,.6)}
-.ox-pwr{position:absolute;left:940px;top:452px;display:flex;gap:16px;color:#aab5bf;font-size:11px;font-weight:600;letter-spacing:.3px}
-.ox-pwr span{display:flex;align-items:center;gap:5px}
-.ox-pwr b{width:9px;height:9px;border-radius:50%;background:#1a2026;box-shadow:inset 0 1px 2px rgba(0,0,0,.8)}
-.ox-pwr b.on{background:#5ff07f;box-shadow:0 0 7px 2px rgba(95,240,127,.7)}
-.ox-pwr b.warn{background:#ffd23a;box-shadow:0 0 7px 2px rgba(255,210,58,.7)}
-/* the rotary knob (the page's press-and-turn knob, moved) */
-.t1.ox .t1-knob{left:940px;top:170px;width:150px;height:150px;background:repeating-conic-gradient(from 0deg,#59636c 0 6deg,#3a434b 6deg 12deg)}
-.t1.ox .t1-knob .ring{left:24px;top:24px;width:102px;height:102px;background:radial-gradient(circle at 40% 35%,#6a747d,#3a434b 70%);box-shadow:0 0 0 4px #2a3138,inset 0 2px 3px rgba(255,255,255,.18)}
-.t1.ox.off .t1-knob .ring{box-shadow:0 0 0 4px #2a3138,inset 0 2px 3px rgba(255,255,255,.18)}
+/* membrane keys: pale blue, dark blue print, lamp in the top left corner */
+.ox-key{position:absolute;width:80px;height:72px;border-radius:7px;border:1px solid #86a9c2;background:linear-gradient(180deg,#b9d6ea,#a3c6de);color:#1d456b;font-size:15px;font-weight:600;line-height:1.15;cursor:pointer;padding:0 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 1px 2px rgba(0,0,0,.25)}
+.ox-key:active{transform:translateY(1px);background:#93b9d3}
+.ox-key:focus-visible,.ox-dial:focus-visible{outline:3px solid #1d456b;outline-offset:2px}
+.ox-key i{position:absolute;left:6px;top:6px;width:11px;height:7px;border-radius:3px;background:#d9e6ee;box-shadow:inset 0 1px 2px rgba(0,0,0,.3)}
+.ox-key.lit i{background:#7dff5a;box-shadow:0 0 8px 2px rgba(125,255,90,.9)}
+.ox-key.flash i{background:#7dff5a;animation:oxblink .8s steps(2,start) infinite}
+.ox-key.side{width:96px;height:84px}
+.ox-key.side u{text-decoration:none;font-size:17px;letter-spacing:1px;margin-top:4px}
+.ox-key.side svg{width:44px;height:18px;margin-top:4px}
+.ox-key.sil{background:linear-gradient(180deg,#ffe53b,#f3cf00);border-color:#c9a800;color:#3d3500}
+.ox-key.sil svg{width:38px;height:38px}
+.ox-key.sil.lit i{background:#ff8a00;box-shadow:0 0 8px 2px rgba(255,138,0,.9)}
+.ox-key.start{width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#8cc4ea,#4f97c9);border:2px solid #dfe9f0;color:#0f3558;box-shadow:0 0 0 3px #b9c2c8,0 2px 4px rgba(0,0,0,.35)}
+.ox-key.start svg{width:40px;height:40px}
+.ox-key.start.on{box-shadow:0 0 0 3px #5fd97f,0 0 12px rgba(95,217,127,.8)}
+.ox-startlbl{position:absolute;left:1030px;top:572px;width:116px;text-align:center;color:#565b60;font-size:11px;font-weight:700;letter-spacing:.3px}
+.ox-pwr{position:absolute;left:956px;top:496px;width:80px;height:64px;border-radius:6px;background:#dcdfda;box-shadow:inset 0 0 0 1px #c2c5c0;display:flex;flex-direction:column;justify-content:center;gap:10px;padding-left:10px;color:#3b4046}
+.ox-pwr span{display:flex;align-items:center;gap:8px}
+.ox-pwr svg{width:30px;height:14px}
+.ox-pwr b{width:10px;height:10px;border-radius:50%;background:#b4b8b2;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
+.ox-pwr b.on{background:#5fe07f;box-shadow:0 0 7px 2px rgba(95,224,127,.8)}
+.ox-pwr b.warn{background:#ffb400;box-shadow:0 0 7px 2px rgba(255,180,0,.8)}
+/* the rotary knob (the page's press-and-turn knob, moved): pale grey with a light green ring */
+.t1.ox .t1-knob{left:806px;top:418px;width:136px;height:136px;background:#d9f0a8;box-shadow:0 0 0 2px #c3dc8f,0 3px 6px rgba(0,0,0,.3)}
+.t1.ox .t1-knob .ring{left:10px;top:10px;width:116px;height:116px;background:radial-gradient(circle at 40% 32%,#d6d7d2,#b3b5ae 65%,#93958e);box-shadow:0 4px 8px rgba(0,0,0,.4),inset 0 2px 3px rgba(255,255,255,.5)}
+.t1.ox.off .t1-knob .ring{box-shadow:0 4px 8px rgba(0,0,0,.4),inset 0 2px 3px rgba(255,255,255,.5)}
+/* weight key beside the knobs */
+.ox-wt{position:absolute;left:40px;top:486px;display:flex;flex-direction:column;gap:7px}
+.ox-wt span{width:74px;height:18px;border-radius:9px;font-size:11px;font-weight:700;color:#23282d;text-align:center;line-height:18px}
+.ox-wt .g{background:#8fce3a}.ox-wt .b{background:#8ec3e6}.ox-wt .y{background:#ffd21f}
 /* the four control knobs */
-.ox-dialbox{position:absolute;top:548px;width:190px;height:160px}
-.ox-dial{position:absolute;left:50px;top:36px;width:90px;height:90px;border-radius:50%;border:0;padding:0;cursor:grab;touch-action:none;background:radial-gradient(circle at 40% 32%,#f4f6f7,#b9c1c8 68%,#8d979f);box-shadow:0 5px 9px rgba(0,0,0,.55),inset 0 -3px 5px rgba(0,0,0,.2)}
+.ox-dialbox{position:absolute;top:416px;width:190px;height:170px}
+.ox-dialbox:before{content:"";position:absolute;left:39px;top:25px;width:112px;height:112px;border-radius:50%;pointer-events:none;background:conic-gradient(from 225deg,#fff 0 270deg,transparent 270deg);-webkit-mask:radial-gradient(circle,transparent 47px,#000 48px 55px,transparent 56px);mask:radial-gradient(circle,transparent 47px,#000 48px 55px,transparent 56px);box-shadow:none}
+.ox-dialbox[data-oxdial="vt"]:before{background:conic-gradient(from 225deg,#8fce3a 0 51deg,#8ec3e6 51deg 131deg,#ffd21f 131deg 270deg,transparent 270deg)}
+.ox-dialbox[data-oxdial="rate"]:before{background:conic-gradient(from 225deg,#fff 0 73deg,#ffd21f 73deg 160deg,#8ec3e6 160deg 201deg,#8fce3a 201deg 270deg,transparent 270deg)}
+.ox-dial{position:absolute;left:50px;top:36px;width:90px;height:90px;border-radius:50%;border:0;padding:0;cursor:grab;touch-action:none;background:radial-gradient(circle at 40% 32%,#d9dad5,#b1b3ac 68%,#8c8e87);box-shadow:0 5px 9px rgba(0,0,0,.4),inset 0 -3px 5px rgba(0,0,0,.2),0 0 0 2px #2a2d2f}
 .ox-dial:after{content:"";position:absolute;left:-12px;right:-12px;top:-12px;bottom:-12px;border-radius:50%}
 .ox-dial .ptr{position:absolute;inset:0;border-radius:50%}
-.ox-dial .ptr:after{content:"";position:absolute;left:50%;top:4px;width:6px;height:26px;margin-left:-3px;border-radius:3px;background:#1f2a33}
-.ox-dialbox .tk{position:absolute;left:95px;top:81px;width:0;height:0;color:#dfe6ec;font-size:12px;font-weight:700}
+.ox-dial .ptr:after{content:"";position:absolute;left:50%;top:3px;width:5px;height:30px;margin-left:-2.5px;border-radius:3px;background:#1f2327}
+.ox-dialbox .tk{position:absolute;left:95px;top:81px;width:0;height:0;color:#1f2327;font-size:13px;font-weight:600}
 .ox-dialbox .tk span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap}
-.ox-dialbox .nm{position:absolute;left:0;right:0;top:140px;text-align:center;color:#fff;font-size:15px;font-weight:800;letter-spacing:.5px}
-.ox-dialbox .nm small{font-weight:600;font-size:11px;color:#aab5bf;margin-left:4px}
-.ox-dialbox.idle .ox-dial{filter:brightness(.8)}
-.ox-dialbox .band{position:absolute;left:35px;top:21px;width:120px;height:120px;border-radius:50%;pointer-events:none}
+.ox-dialbox .nm{position:absolute;left:0;right:0;top:146px;text-align:center;color:#1f2327;font-size:15px;font-weight:700;letter-spacing:.3px}
+.ox-dialbox .nm small{font-weight:600;font-size:12px;color:#3b4046;margin-left:5px}
+.ox-dialbox .nm small:before{content:"["}.ox-dialbox .nm small:after{content:"]"}
+.ox-dialbox.idle .ox-dial{filter:brightness(.82) saturate(.6)}
 /* ===== the screen: 480 x 256 logical px (twice the real 240 x 128), one colour on black ===== */
 @keyframes oxblink{50%{opacity:.2}}
 .oxs{position:absolute;left:0;top:0;width:480px;height:256px;transform-origin:0 0;transform:scale(1.08334);background:#0a0500;color:#ffb21e;font-family:"DejaVu Sans Mono","Consolas","Menlo",monospace;font-weight:700;font-size:13px;line-height:1;overflow:hidden;user-select:none;-webkit-user-select:none}
@@ -470,28 +488,33 @@ body.simple-zoom .t1-scaler{overflow:hidden}
           <div class="t1-scaler" id="t1scaler">
           <div class="t1 c6 ox" id="t1">
             <div class="ox-body" aria-hidden="true"></div>
+            <div class="ox-handle" aria-hidden="true"></div>
             <div class="ox-panel" aria-hidden="true"></div>
-            <div class="ox-name" aria-hidden="true">TRANSPORT VENTILATOR 2<small>EMEVIDENCE · TRAINING SIMULATOR</small></div>
+            <div class="ox-surround" aria-hidden="true"></div>
+            <div class="ox-name" aria-hidden="true">Transport ventilator 2</div>
+            <div class="ox-mark" aria-hidden="true">EM Evidence<small>training simulator</small></div>
             <div class="ox-lamp red" id="oxLampR" role="img" aria-label="Red alarm lamp"></div>
             <div class="ox-lamp yel" id="oxLampY" role="img" aria-label="Yellow alarm lamp"></div>
-            <button class="ox-key" id="oxSilence" style="left:640px;top:110px" aria-label="Alarm silence key, 2 minutes">Alarm<br>silence<i></i></button>
-            <button class="ox-key" id="oxReset" style="left:764px;top:110px" aria-label="Alarm reset key">Alarm<br>reset</button>
-            <button class="ox-key" id="oxO2" style="left:640px;top:180px" aria-label="100% oxygen key, 3 minutes">100% O<sub>2</sub><i></i></button>
-            <button class="ox-key" id="oxHold" style="left:764px;top:180px" aria-label="Inspiration hold key: a manual breath, or hold the breath in">Insp.<br>hold</button>
-            <button class="ox-key" data-oxpage="alarm" style="left:60px;top:366px" aria-label="Alarms key: the alarm limits">Alarms<i></i></button>
-            <button class="ox-key" data-oxpage="set" style="left:196px;top:366px" aria-label="Settings key: the settings, next page on each press">Settings<i></i></button>
-            <button class="ox-key" id="oxCurves" style="left:332px;top:366px" aria-label="Curves key: pressure or flow curve">Curves</button>
-            <button class="ox-key" id="oxValues" style="left:468px;top:366px" aria-label="Values key: next page of measured values">Values</button>
-            <button class="ox-key mode" data-oxmode="SPONT" style="left:60px;top:448px" aria-label="Mode key: spontaneous breathing with CPAP and pressure support">SpnCPAP<i></i></button>
-            <button class="ox-key mode" data-oxmode="SCMV" style="left:196px;top:448px" aria-label="Mode key: volume control, mandatory or assist-control">VC-CMV<br>VC-AC<i></i></button>
-            <button class="ox-key mode" data-oxmode="SIMV" style="left:332px;top:448px" aria-label="Mode key: volume control SIMV">VC-SIMV<i></i></button>
-            <button class="ox-key mode" data-oxmode="PSIMV+" style="left:468px;top:448px" aria-label="Mode key: pressure control, two pressure levels">PC-BIPAP<i></i></button>
-            <button class="ox-key start" id="oxStart" style="left:940px;top:370px" aria-label="Start/Standby key. Hold for 3 seconds in standby to switch off">Start / Standby</button>
-            <div class="ox-pwr" aria-hidden="true"><span><b id="oxLedMains"></b>Mains</span><span><b id="oxLedBatt"></b>Battery</span></div>
-            <div class="ox-dialbox" data-oxdial="vt" style="left:60px"></div>
-            <div class="ox-dialbox" data-oxdial="rate" style="left:250px"></div>
-            <div class="ox-dialbox" data-oxdial="phigh" style="left:440px"></div>
-            <div class="ox-dialbox" data-oxdial="o2" style="left:630px"></div>
+            <button class="ox-key side" id="oxValues" style="left:76px;top:150px" aria-label="Values key: next page of measured values">Values<u>&#9655;&#9655;</u></button>
+            <button class="ox-key side" id="oxCurves" style="left:76px;top:262px" aria-label="Curves key: pressure or flow curve">Curves<svg viewBox="0 0 40 16" aria-hidden="true"><path d="M2 14 L10 14 L14 3 L22 9 L26 14 L38 14" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+            <button class="ox-key side" data-oxpage="set" style="left:722px;top:150px" aria-label="Settings key: the settings, next page on each press">Settings<u>&#9655;&#9655;</u><i></i></button>
+            <button class="ox-key side" data-oxpage="alarm" style="left:722px;top:262px" aria-label="Alarms key: the alarm limits">Alarms<u>&#9655;&#9655;</u><i></i></button>
+            <button class="ox-key mode" data-oxmode="SCMV" style="left:868px;top:132px" aria-label="Mode key: volume control, mandatory (VC-CMV) or assist-control (VC-AC)">VC<br>CMV<i></i></button>
+            <button class="ox-key mode" data-oxmode="SIMV" style="left:956px;top:132px" aria-label="Mode key: volume control SIMV">VC<br>SIMV<i></i></button>
+            <button class="ox-key sil" id="oxSilence" style="left:1044px;top:132px" aria-label="Alarm silence key, 2 minutes"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5c-4 0-7 3-7 8v5l-3 4h20l-3-4v-5c0-5-3-8-7-8zM13 25a3 3 0 0 0 6 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M5 5 L27 27M27 5 L5 27" stroke="currentColor" stroke-width="1.6"/></svg><i></i></button>
+            <button class="ox-key mode" data-oxmode="SPONT" style="left:868px;top:216px" aria-label="Mode key: spontaneous breathing with CPAP and pressure support (SpnCPAP)">Spn<br>CPAP<i></i></button>
+            <button class="ox-key mode" data-oxmode="PSIMV+" style="left:956px;top:216px" aria-label="Mode key: pressure control, two pressure levels (PC-BIPAP)">PC<br>BIPAP<i></i></button>
+            <button class="ox-key" id="oxReset" style="left:1044px;top:216px" aria-label="Alarm reset key">Alarm<br>Reset</button>
+            <button class="ox-key" id="oxO2" style="left:956px;top:404px" aria-label="100% oxygen key, 3 minutes"><span>100 %<br>O<sub>2</sub></span><i></i></button>
+            <button class="ox-key" id="oxHold" style="left:1044px;top:404px" aria-label="Inspiration hold key: a manual breath, or hold the breath in">Insp.<br>Hold</button>
+            <div class="ox-pwr" aria-hidden="true"><span><b id="oxLedBatt"></b><svg viewBox="0 0 30 14"><rect x="1" y="2" width="24" height="10" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="26" y="5" width="3" height="4" fill="currentColor"/><path d="M6 7h4M16 7h4M18 5v4" stroke="currentColor" stroke-width="1.4"/></svg></span><span><b id="oxLedMains"></b><svg viewBox="0 0 30 14"><path d="M1 7h8M9 2v10h6a5 5 0 0 0 0-10zM20 5h8M20 9h8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span></div>
+            <button class="ox-key start" id="oxStart" style="left:1050px;top:488px" aria-label="Start/Standby key. Hold for 3 seconds in standby to switch off"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v11M9.5 8.5a10 10 0 1 0 13 0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+            <div class="ox-startlbl" aria-hidden="true">Start / Standby</div>
+            <div class="ox-wt" aria-hidden="true"><span class="g">5-15 kg</span><span class="b">15-40 kg</span><span class="y">&gt; 40 kg</span></div>
+            <div class="ox-dialbox" data-oxdial="vt" style="left:118px"></div>
+            <div class="ox-dialbox" data-oxdial="rate" style="left:290px"></div>
+            <div class="ox-dialbox" data-oxdial="phigh" style="left:462px"></div>
+            <div class="ox-dialbox" data-oxdial="o2" style="left:634px"></div>
 
             <div class="c6-body" aria-hidden="true"></div>
             <div class="t1-lamp" id="lamp" role="img" aria-label="Alarm lamp"></div>
@@ -3224,7 +3247,7 @@ function oxDials() {
 function oxBuildDials() {
   $$('.ox-dialbox').forEach(box => {
     const k = box.dataset.oxdial, d = OX_DIALS[k];
-    const ticks = d.ticks.map(t => { const a = (-135 + 270 * oxFrac(d, t)) * Math.PI / 180; return `<span style="left:${(Math.sin(a) * 66).toFixed(1)}px;top:${(-Math.cos(a) * 62).toFixed(1)}px">${t}</span>`; }).join('');
+    const ticks = d.ticks.map(t => { const a = (-135 + 270 * oxFrac(d, t)) * Math.PI / 180; return `<span style="left:${(Math.sin(a) * 72).toFixed(1)}px;top:${(-Math.cos(a) * 68).toFixed(1)}px">${t}</span>`; }).join('');
     box.innerHTML = `<div class="tk" aria-hidden="true">${ticks}</div><button class="ox-dial" role="slider" aria-label="${d.nm} control knob (${d.unit}). Arrow keys turn it" aria-valuemin="${d.min}" aria-valuemax="${d.max}"><span class="ptr"></span></button><div class="nm" aria-hidden="true">${d.nm}<small>${d.unit}</small></div>`;
     const b = box.querySelector('.ox-dial');
     const ang = e => { const r = b.getBoundingClientRect(); return Math.atan2(e.clientX - (r.left + r.width / 2), -(e.clientY - (r.top + r.height / 2))) * 180 / Math.PI; };

@@ -105,7 +105,7 @@
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 {quickDevices.map(d => (
                                     <button key={d} type="button" data-quick-device={d} onClick={() => pickDevice(d)} className={optionClass(quickDevice === d)} aria-pressed={quickDevice === d}>
-                                        <div className="font-bold">{VP.MODEL_MAKE[d] || VP.MODELS[d]}</div>
+                                        <div className="font-bold">{VP.MODEL_MAKE[d] ? VP.MODEL_MAKE[d] + ' style' : VP.MODELS[d]}</div>
                                     {VP.MODEL_MAKE[d] && <div className="text-xs text-slate-400" data-testid="an-make-note">{VP.MODELS[d]}. Styled on this machine; not made or endorsed by its manufacturer.</div>}
                                     </button>
                                 ))}
@@ -149,7 +149,7 @@
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             {devices.map(d => (
                                 <button key={d} type="button" data-vent-device={d} onClick={() => pickDevice(d)} className={optionClass(device === d)} aria-pressed={device === d}>
-                                    <div className="font-bold">{VP.MODEL_MAKE[d] || VP.MODELS[d]}</div>
+                                    <div className="font-bold">{VP.MODEL_MAKE[d] ? VP.MODEL_MAKE[d] + ' style' : VP.MODELS[d]}</div>
                                     {VP.MODEL_MAKE[d] && <div className="text-xs text-slate-400" data-testid="an-make-note">{VP.MODELS[d]}. Styled on this machine; not made or endorsed by its manufacturer.</div>}
                                 </button>
                             ))}
