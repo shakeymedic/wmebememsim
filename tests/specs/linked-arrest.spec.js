@@ -73,7 +73,10 @@ for (const device of ['t1', 'oxylog', 'c6', 'flow']) {
       await expect.poll(async () => JSON.stringify(await monitor.evaluate(`(${pick})(window.__monitorEngine.state)`)) === JSON.stringify(await ctrl()), { timeout: 15000, message: label + ': monitor' }).toBe(true);
       // compared with the controller at the same moment: the heart rate may be on the move (a pulse returning)
       await expect.poll(async () => { const c = await ctrl(), shown = await defib.evaluate(() => document.getElementById('hrDisplay').textContent.trim()), want = c.hr > 0 ? String(Math.round(c.hr)) : '---'; const near = c.hr > 0 && /^\d+$/.test(shown) && Math.abs(Number(shown) - c.hr) <= 5;   // a rate on the move reaches the two pages a moment apart
-        return shown === want || near ? 'same' : `defib shows ${shown}, controller ${want} (${c.rhythm})`; }, { timeout: 15000, message: label + ': defib HR' }).toBe('same');
+        // a pulseless rhythm that still has complexes (PEA after the shock, pulseless VT): the defibrillator counts the
+        // complexes, by design (defib/index.html, "The monitor counts QRS complexes"), while the patient's pulse rate is 0
+        const complexes = !(c.hr > 0) && !/VF|Asystole/i.test(String(c.rhythm)) && /^\d+$/.test(shown);
+        return shown === want || near || complexes ? 'same' : `defib shows ${shown}, controller ${want} (${c.rhythm})`; }, { timeout: 15000, message: label + ': defib HR' }).toBe('same');
       return ctrl();
     };
 
