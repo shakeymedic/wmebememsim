@@ -60,7 +60,7 @@
                          options={[[false, 'Education'], [true, 'Assessment']]}
                          onChange={(v) => { setCfg({ assess: v }); addLogEntry(v ? 'Ventilator: Assessment (no alarm help on the screen) (facilitator)' : 'Ventilator: Education (alarm help on the screen) (facilitator)', 'system'); }} />
                 </div>
-                {!VP.isAnaes(VP.modelOf(cfg.model)) ? (
+                {!VP.isAnaes(VP.modelOf(cfg.model)) && VP.modelOf(cfg.model) !== 'oxylog' ? (
                     <div className="flex items-center justify-between gap-2" data-testid="vent-simple">
                         <span className="text-slate-300 text-[10px]" title="Simple shows big buttons for CPAP, NIV, NIV-ST, high-flow O2, pressure support, PSIMV, pressure control and volume control, with large − and + for the main settings, instead of the full ventilator.">Ventilator screen</span>
                         <Seg label="Ventilator screen: full or simple" value={cfg.simple === true}
@@ -68,7 +68,7 @@
                              onChange={(v) => { setCfg({ simple: v }); addLogEntry(v ? 'Ventilator: simple mode (big mode buttons on the screen) (facilitator)' : 'Ventilator: full ventilator on the screen (facilitator)', 'system'); }} />
                     </div>
                 ) : (
-                    <div className="text-[10px] text-slate-500" data-testid="vent-simple">Simple mode is for the transport and ICU ventilators, not the anaesthetic machine.</div>
+                    <div className="text-[10px] text-slate-500" data-testid="vent-simple">Simple mode is for the first transport ventilator and the ICU ventilator, not the anaesthetic machine or the second transport ventilator.</div>
                 )}
                 <div data-testid="vent-problems" className={VP.isAnaes(VP.modelOf(cfg.model)) ? 'order-first' : ''}>
                     <div className="flex items-center justify-between">
@@ -437,6 +437,7 @@
         const on = m.state !== 'off';
         const ready = m.state === 'standby' || m.state === 'ambient';
         const a350 = VP.modelOf(m.model) === 'a350';   /* the anaesthetic machine: no O2 enrichment key or screen lock */
+        const noLock = a350 || VP.modelOf(m.model) === 'oxylog';   /* the second transport ventilator has keys and knobs, no touch screen to lock */
         const sv = parseRows(m.sv), lv = parseRows(m.lv);
         const btn = 'px-2 py-0.5 rounded bg-slate-700 text-white text-[10px] font-bold disabled:opacity-30';
         return (
@@ -450,7 +451,7 @@
                             : <button type="button" className={btn} disabled={!ready} onClick={() => send('start')}>{a350 ? 'Start therapy' : 'Start ventilation'}</button>}
                         <button type="button" className={btn} disabled={!on} onClick={() => send('silence')}>Silence alarms</button>
                         <button type="button" className={btn} disabled={!on} onClick={() => send('o2')}>{a350 ? 'FG O2 100%' : 'O2 enrichment'}</button>
-                        {!a350 && <button type="button" className={btn} disabled={!on} onClick={() => send('lock', null, m.locked ? 0 : 1)}>{m.locked ? 'Unlock screen' : 'Lock screen'}</button>}
+                        {!noLock && <button type="button" className={btn} disabled={!on} onClick={() => send('lock', null, m.locked ? 0 : 1)}>{m.locked ? 'Unlock screen' : 'Lock screen'}</button>}
                         <button type="button" className={btn} onClick={() => send('fresh')}>{a350 ? 'Fresh machine' : 'Fresh ventilator'}</button>
                     </div>
                     {on && (

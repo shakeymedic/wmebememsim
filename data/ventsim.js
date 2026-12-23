@@ -27,55 +27,55 @@
     // targets.vc: a volume-controlled mode ((S)CMV or SIMV) is expected; targets.spont: a spontaneous
     // breathing trial on pressure support (SPONT) is expected.
     var SCENARIOS = [
-        { id: 'copd-niv', devices: ['t1', 'c6'], name: 'AECOPD: start NIV', group: 'Noninvasive ventilation',
+        { id: 'copd-niv', devices: ['t1', 'oxylog', 'c6'], name: 'AECOPD: start NIV', group: 'Noninvasive ventilation',
           description: '68-year-old with an exacerbation of COPD. Drowsy, using accessory muscles. On 28% oxygen after nebulisers: SpO2 85%, pH 7.24, PaCO2 9.6 kPa. Set up NIV and titrate it.',
           profile: 'copd', breathing: null, airway: 'none', age: 68, sex: 'Male',
           vitals: { hr: 112, bpSys: 148, bpDia: 86, rr: 30, spO2: 85, etco2: 8.2, gcs: 14, temp: 37.4 },
           targets: { spo2: [88, 92], ipapMin: 20, ipapMax: 30, niv: true },
           problems: ['leakL', 'det', 'cough'] },
-        { id: 'cpo-cpap', name: 'Cardiogenic pulmonary oedema: CPAP', group: 'Noninvasive ventilation',
+        { id: 'cpo-cpap', devices: ['t1', 'oxylog'], name: 'Cardiogenic pulmonary oedema: CPAP', group: 'Noninvasive ventilation',
           description: '74-year-old with acute pulmonary oedema. Sitting up, frothy sputum, crackles to the apices. SpO2 86% on 60% oxygen. Start CPAP (NIV mode with no pressure support) and titrate.',
           profile: 'cpo', breathing: null, airway: 'none', age: 74, sex: 'Female',
           vitals: { hr: 124, bpSys: 182, bpDia: 104, rr: 34, spO2: 86, etco2: 5.6, gcs: 15, temp: 36.9 },
           targets: { spo2: [94, 98], peepMin: 8, niv: true },
           problems: ['leakM', 'disc'] },
-        { id: 'ohs-niv', name: 'Obesity hypoventilation: NIV', group: 'Noninvasive ventilation',
+        { id: 'ohs-niv', devices: ['t1', 'oxylog'], name: 'Obesity hypoventilation: NIV', group: 'Noninvasive ventilation',
           description: '58-year-old with obesity hypoventilation, drowsy with a raised CO2 on 28% oxygen. Snores and obstructs when asleep. Set up NIV with enough EPAP to hold the upper airway open.',
           profile: 'ohs', breathing: null, airway: 'none', age: 58, sex: 'Male',
           vitals: { hr: 104, bpSys: 156, bpDia: 92, rr: 26, spO2: 84, etco2: 8.2, gcs: 13, temp: 37.0 },
           targets: { spo2: [88, 92], peepMin: 8, ipapMax: 30, niv: true },
           problems: ['leakM', 'apnoea'] },
-        { id: 'ards', devices: ['t1', 'c6'], name: 'ARDS: lung-protective ventilation', group: 'Invasive ventilation',
+        { id: 'ards', devices: ['t1', 'oxylog', 'c6'], name: 'ARDS: lung-protective ventilation', group: 'Invasive ventilation',
           description: '45-year-old with severe pneumonia, just intubated in the ED, sedated and paralysed, being bagged on 100% oxygen. Set lung-protective ventilation: low tidal volume, enough PEEP, a safe plateau pressure.',
           profile: 'ards', breathing: false, airway: 'tube', age: 45, sex: 'Male',
           vitals: { hr: 118, bpSys: 104, bpDia: 62, rr: 20, spO2: 86, etco2: 6.0, gcs: 3, temp: 38.6 },
           targets: { spo2: [88, 95], vtMax: 8, vtIdeal: 6, pplatMax: 30, dpMax: 15, peepMin: 10 },
           problems: ['disc', 'block'] },
-        { id: 'asthma', devices: ['t1', 'c6'], name: 'Severe asthma, intubated', group: 'Invasive ventilation',
+        { id: 'asthma', devices: ['t1', 'oxylog', 'c6'], name: 'Severe asthma, intubated', group: 'Invasive ventilation',
           description: '24-year-old with life-threatening asthma, intubated after failing to improve. Sedated and paralysed. Watch for air trapping: low rate, long expiratory time, and accept a raised CO2.',
           profile: 'asthma', breathing: false, airway: 'tube', age: 24, sex: 'Female',
           vitals: { hr: 128, bpSys: 112, bpDia: 64, rr: 14, spO2: 90, etco2: 7.0, gcs: 3, temp: 37.1 },
           targets: { spo2: [94, 98], vtMax: 8, pplatMax: 30, autopeepMax: 5 },
           problems: ['bronch', 'ptx'] },
-        { id: 'post-rsi', devices: ['t1', 'c6'], name: 'After RSI in the ED: set up the ventilator', group: 'Invasive ventilation',
+        { id: 'post-rsi', devices: ['t1', 'oxylog', 'c6'], name: 'After RSI in the ED: set up the ventilator', group: 'Invasive ventilation',
           description: '52-year-old intubated in the ED for a falling GCS after an overdose. Sedated and paralysed, tube position confirmed. The ventilator is switched off: check it, set it up from scratch and connect.',
           profile: 'normal', breathing: false, airway: 'tube', age: 52, sex: 'Male',
           vitals: { hr: 96, bpSys: 124, bpDia: 76, rr: 12, spO2: 97, etco2: 4.8, gcs: 3, temp: 36.8 },
           targets: { spo2: [94, 98], vtMin: 6, vtMax: 8, pplatMax: 30, etco2: [4.5, 6.0] },
           problems: [] },
-        { id: 'dopes', devices: ['t1', 'c6'], name: 'Troubleshooting (DOPES)', group: 'Troubleshooting',
+        { id: 'dopes', devices: ['t1', 'oxylog', 'c6'], name: 'Troubleshooting (DOPES)', group: 'Troubleshooting',
           description: 'Intubated, sedated and paralysed patient on the ventilator. The facilitator introduces problems one at a time: displaced or blocked tube, pneumothorax, equipment failure, stacked breaths. Find and fix each one.',
           profile: 'normal', breathing: false, airway: 'tube', age: 60, sex: 'Female',
           vitals: { hr: 90, bpSys: 128, bpDia: 74, rr: 14, spO2: 97, etco2: 4.9, gcs: 3, temp: 36.9 },
           targets: { spo2: [94, 98], vtMin: 6, vtMax: 8.5, pplatMax: 30 },
           problems: ['tubeout', 'block', 'ptx', 'disc', 'kink', 'o2fail'] },
-        { id: 'plug', devices: ['t1', 'c6'], name: 'Mucus plugging: bronchoscopy', group: 'Troubleshooting',
+        { id: 'plug', devices: ['t1', 'oxylog', 'c6'], name: 'Mucus plugging: bronchoscopy', group: 'Troubleshooting',
           description: '71-year-old intubated two days ago for pneumonia, sedated and paralysed. Over the last hour the SpO2 has fallen despite more oxygen, the airway pressures are high and the tidal volumes low. Reduced air entry on the right. Work through DOPES, then bronchoscopy to clear the plug.',
           profile: 'normal', breathing: false, airway: 'tube', age: 71, sex: 'Male',
           vitals: { hr: 104, bpSys: 132, bpDia: 78, rr: 18, spO2: 88, etco2: 5.6, gcs: 3, temp: 37.8 },
           targets: { spo2: [92, 96], vtMin: 6, vtMax: 8.5, pplatMax: 30 },
           problems: ['plug'], startProblems: ['plug'] },
-        { id: 'transfer', name: 'Interhospital transfer', group: 'Troubleshooting',
+        { id: 'transfer', devices: ['t1', 'oxylog'], name: 'Interhospital transfer', group: 'Troubleshooting',
           description: 'Ventilated patient for transfer to a tertiary centre. Prepare the ventilator for transport, then manage what happens in the ambulance: mains power, battery, the oxygen cylinder and a disconnection.',
           profile: 'normal', breathing: false, airway: 'tube', age: 38, sex: 'Male',
           vitals: { hr: 88, bpSys: 122, bpDia: 72, rr: 14, spO2: 98, etco2: 4.7, gcs: 3, temp: 36.7 },
@@ -304,7 +304,7 @@
     ];
     function byId(id) { for (var i = 0; i < SCENARIOS.length; i++) if (SCENARIOS[i].id === id) return SCENARIOS[i]; return null; }
     // The machines a scenario can be written for, and the scenarios written for one of them.
-    var DEVICES = ['t1', 'c6', 'a350', 'flow'];
+    var DEVICES = ['t1', 'oxylog', 'c6', 'a350', 'flow'];
     var deviceOf = function (d) { return DEVICES.indexOf(d) !== -1 ? d : 't1'; };
     function forDevice(device) { var d = deviceOf(device); return SCENARIOS.filter(function (s) { return !s.quick && (s.devices || ['t1']).indexOf(d) !== -1; }); }
 
@@ -421,7 +421,10 @@
         var a350 = vs && vs.device ? (vs.device === 'a350' || vs.device === 'flow')
             : starts.some(function (l) { return /^Ventilator: Therapy started \((?!HiFlowO2\))/.test(l.msg); });
         if (a350) { flow = find(/^Ventilator: System (test|checkout) passed/); leak = find(/^Ventilator: Leak(age)? test passed/); }
-        var checkNames = a350 ? 'system test and leak test' : 'leak test and flow sensor calibration';
+        // The second transport ventilator has one device check in place of the two tests.
+        var oxy = !!(vs && vs.device === 'oxylog');
+        if (oxy) { flow = find(/^Ventilator: Device check passed/); leak = flow; }
+        var checkNames = a350 ? 'system test and leak test' : oxy ? 'device check' : 'leak test and flow sensor calibration';
         var limits = find(/^Ventilator: (Alarm limit changed|Alarm limits set with Auto)/);
         var settings = find(/^Ventilator: Setting changed/);
         var hiAlarms = find(/^Ventilator alarm \(high priority\)/);
@@ -437,31 +440,31 @@
             var how = /started \((.+?)\) \(/.exec(starts[0].msg + ' (') ;
             stats.push('Ventilation first started at ' + clock(t(starts[0])) + (how ? ' in ' + how[1] : ''));
             if (leak.length && flow.length && t(leak[0]) <= t(starts[0]) && t(flow[0]) <= t(starts[0])) good.push('Pre-use check done before connecting: ' + checkNames);
-            else improve.push('The ' + checkNames + ' were not both passed before ventilation started' + (a350 ? ' (Standby > Tests...)' : ' (System > Tests & calib)'));
+            else improve.push(oxy ? 'The device check was not passed before ventilation started (in standby: Settings, last page, Device check)' : 'The ' + checkNames + ' were not both passed before ventilation started' + (a350 ? ' (Standby > Tests...)' : ' (System > Tests & calib)'));
         } else if (vs && !vs.quick) {
             improve.push('The ventilator was never started by the candidate');
         }
         if (limits.length) good.push('Alarm limits reviewed (' + limits.length + ' change' + (limits.length === 1 ? '' : 's') + ')');
-        else if (starts.length && !pre) improve.push('The alarm limits were never adjusted: set them around this patient (Alarms > Limits, or Auto once ventilating)');
+        else if (starts.length && !pre) improve.push(oxy ? 'The alarm limits were never adjusted: set them around this patient (the Alarms key)' : 'The alarm limits were never adjusted: set them around this patient (Alarms > Limits, or Auto once ventilating)');
         if (settings.length) stats.push(settings.length + ' setting change' + (settings.length === 1 ? '' : 's') + ' by the candidate');
         if (hiAlarms.length) stats.push(hiAlarms.length + ' high-priority alarm' + (hiAlarms.length === 1 ? '' : 's'));
         if (remote.length) stats.push(remote.length + ' change' + (remote.length === 1 ? '' : 's') + ' made remotely by the facilitator');
 
         // NIV scenarios: an NIV mode, and a sensible inspiratory pressure
-        var invStarts = starts.filter(function (l) { return /\((\(S\)CMV\+?|SIMV\+?|APVcmv|APVsimv|VS|PCV\+|PSIMV\+|SPONT|DuoPAP|APRV|ASV)/.test(l.msg); });
+        var invStarts = starts.filter(function (l) { return /\((\(S\)CMV\+?|SIMV\+?|APVcmv|APVsimv|VS|PCV\+|PSIMV\+|SPONT|DuoPAP|APRV|ASV)/.test(l.msg) || /\((VC-CMV|VC-AC|VC-SIMV|PC-BIPAP|SpnCPAP)(\/PS)?\)/.test(l.msg); });
         // The mode the candidate chose: the mode ventilation started in, or a later mode change
         var usedMode = function (re) { return log.some(function (l) { var m = /^Ventilator: (?:(?:Ventilation|Therapy) started \((.+)\)|Mode changed .+ \u2192 (.+)) \([^()]*\)$/.exec(l.msg || ''); return !!m && re.test(m[1] || m[2]); }); };
         if (tg.vc && (starts.length || pre)) {
-            if (usedMode(/^(\(S\)CMV|SIMV|VC-CMV|VC-SIMV(\/PS)?)$/)) good.push('A volume-controlled mode was used, so Ppeak and Pplateau could be compared');
+            if (usedMode(/^(\(S\)CMV|SIMV|VC-CMV|VC-AC|VC-SIMV(\/PS)?)$/)) good.push('A volume-controlled mode was used, so Ppeak and Pplateau could be compared');
             else improve.push('No volume-controlled mode ((S)CMV or SIMV; on the anaesthetic machine, VC-CMV or VC-SIMV) was used: in volume control a rise in Ppeak with a normal Pplateau points to resistance (tube, bronchospasm), and a rise in both to compliance (pneumothorax, stiff lungs)');
         }
         if (tg.spont && starts.length) {
-            if (usedMode(/^(SPONT|CPAP\/PSV)$/)) good.push('The trial was run on pressure support (SPONT, or CPAP/PSV on the anaesthetic machine)');
+            if (usedMode(/^(SPONT|CPAP\/PSV|SpnCPAP(\/PS)?)$/)) good.push('The trial was run on pressure support (SPONT, or CPAP/PSV on the anaesthetic machine)');
             else improve.push('Pressure support (SPONT, or CPAP/PSV on the anaesthetic machine) was never used: a spontaneous breathing trial is run on low pressure support (or a T-piece), not a controlled mode');
         }
         if (tg.niv && starts.length) {
-            var nivStarts = starts.filter(function (l) { return /\((NIV|NIV-ST)\)/.test(l.msg); });
-            if (invStarts.length) improve.push('An invasive mode was used for a patient with a mask: choose NIV, NIV-ST (or CPAP as NIV with no pressure support)');
+            var nivStarts = starts.filter(function (l) { return /\((NIV|NIV-ST)\)/.test(l.msg) || /\(SpnCPAP(\/PS)? NIV\)/.test(l.msg); });
+            if (invStarts.length) improve.push(oxy ? 'Ventilation was started on a mask without NIV switched on: in SpnCPAP set NIV to On (Settings, second page) before starting, so that the mask leak is allowed for' : 'An invasive mode was used for a patient with a mask: choose NIV, NIV-ST (or CPAP as NIV with no pressure support)');
             else if (nivStarts.length) good.push('A noninvasive mode was used');
             if (starts.some(function (l) { return /\(HiFlowO2\)/.test(l.msg); }))
                 improve.push('High-flow nasal oxygen was used: it does not give the ventilatory support this patient needs. Use NIV, NIV-ST or CPAP');
