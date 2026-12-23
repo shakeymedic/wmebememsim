@@ -275,7 +275,7 @@ test('usage counts: add one to a known counter, nothing else, nothing readable',
   await assertSucceeds(anon().ref(`${day}/cat_obstetrics_gynae`).set(1));
   await assertFails(anon().ref(`${day}/run_started`).set(40));
   await assertFails(anon().ref(`${day}/run_started`).remove());
-  await assertFails(anon().ref(`${day}/somebody@example.org`).set(1));
+  await assertFails(anon().ref(`${day}/somebody_example_org`).set(1));
   await assertFails(anon().ref(`${day}/cat_anything`).set(1));
   await assertFails(anon().ref('stats/usage/yesterday/run_started').set(1));
   await assertFails(anon().ref(day).once('value'));
@@ -287,7 +287,9 @@ test('learner feedback: a rating and two short comments, added once, never chang
   await assertSucceeds(anon().ref(`${fb}/a2`).set({ r: 1, at: firebase.database.ServerValue.TIMESTAMP }));
   await assertSucceeds(anon().ref(fb).once('value'));                                          // read with the code
   await assertFails(anon().ref(`${fb}/a1`).set({ r: 5, at: Date.now() }));                     // no overwriting
-  await assertFails(anon().ref(`${fb}/a1`).remove());
+  // A delete is allowed, as for anything in a session: anyone with the code can already clear the
+  // whole session (write access cascades from sessions/$code), and the nightly clean-up deletes it.
+  await assertSucceeds(anon().ref(`${fb}/a2`).remove());
   for (const bad of [{ r: 0, at: 1 }, { r: 6, at: 1 }, { r: 2.5, at: 1 }, { r: '4', at: 1 }, { r: 4 },
     { r: 4, at: 1, good: 'x'.repeat(501) }, { r: 4, at: 1, name: 'Dr Smith' }, { r: 4, at: Date.now() + 3600000 }]) {
     await assertFails(anon().ref(`${fb}/b${Math.random().toString(36).slice(2, 7)}`).set(bad));

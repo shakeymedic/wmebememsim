@@ -273,8 +273,9 @@
           "$other": { ".validate": false }
         },
         // Learner feedback (Dec 2026): the optional QR code on the debrief opens a form on a learner's
-        // phone (data/screens/runaids.js FeedbackForm). Each answer is added once and never changed by
-        // a page: a rating 1-5 and two short optional comments. Deleted with the session.
+        // phone (data/screens/runaids.js FeedbackForm). Each answer is added once and cannot be changed:
+        // a rating 1-5 and two short optional comments. Deleted with the session (and, like everything
+        // in a session, anyone with the code could delete it: write access cascades from $code).
         "feedback": {
           "$id": {
             ".validate": "!data.exists() && newData.hasChildren(['r', 'at'])",
