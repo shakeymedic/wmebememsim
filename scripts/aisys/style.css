@@ -1,0 +1,154 @@
+/* ===== the third anaesthetic machine (model 'aisys'): laid over the second machine's styles by scripts/make-aisys.mjs.
+   The arrangement follows a published photograph of the real display (see scripts/aisys/screen.js); every size
+   and colour value here is the simulator's own. ===== */
+.t1.aisys{--navy:#000;--line:#3b3b3b;--dim:#b9b9b9;--pad:#b4b8d2;--ye:#f4e64a;--gn:#35e06b;--wh:#f2f2f2}
+.t1.aisys .screen{background:#000}
+.t1.aisys .fkeys,.t1.aisys .hdr-pat,.t1.aisys .bstat,.t1.aisys .ftop,.t1.aisys .mtabs,.t1.aisys .ftabs,.t1.aisys .tb-tabs,.t1.aisys .fmid .fap,.t1.aisys .fmid .ftm,.t1.aisys .gfx canvas.fcv{display:none !important}
+/* the housing: a pale rounded frame, four keys and the rotary control under the screen */
+.t1.aisys:not(.portrait) .a-body{width:1212px;height:874px;border-radius:30px;background:linear-gradient(180deg,#f7f8f9 0,#e6e9ec 70%,#d5dade 100%)}
+.t1.aisys:not(.portrait) .t1-name{left:1046px;top:44px;width:156px;font-size:15px;line-height:1.15}
+.t1.aisys:not(.portrait) .t1-name small{font-size:9px;letter-spacing:.8px}
+.t1.aisys:not(.portrait) .k.pw{left:1090px !important;top:690px}
+.t1.aisys .ghard{position:absolute;left:26px;top:790px;width:1000px;height:78px}
+.t1.aisys .gh{position:absolute;top:18px;width:96px;height:44px;border:1px solid #aeb4ba;border-radius:8px;background:linear-gradient(180deg,#fbfcfc,#dfe3e6);color:#3a444d;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;box-shadow:0 2px 3px rgba(0,0,0,.25)}
+.t1.aisys .gh:before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:7px;border-radius:3px;background:#27b3b8}
+.t1.aisys .gh-audio:before{background:#f1d21f}
+.t1.aisys .gh:active{transform:translateY(1px)}
+.t1.aisys .gh:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.t1.aisys .gh.lit{background:linear-gradient(180deg,#fff7c2,#f1d95a)}
+.t1.aisys .gh-audio{left:70px}.t1.aisys .gh-case{left:300px}.t1.aisys .gh-lock{left:530px}.t1.aisys .gh-home{left:760px}
+.t1.aisys .gh:after{content:"";position:absolute;left:-8px;right:-8px;top:50%;height:max(100%,var(--shit,44px));transform:translateY(-50%)}
+.t1.aisys .ghard .t1-knob{left:898px;top:-6px;width:88px;height:88px;background:radial-gradient(circle at 50% 50%,#1fb1ad 0 60%,#c9a24a 61% 68%,#e9ecee 69% 100%);box-shadow:0 5px 10px rgba(0,0,0,.45),inset 0 0 0 2px #b08a34}
+.t1.aisys .ghard .t1-knob .ring{left:17px;top:17px;width:54px;height:54px;background:radial-gradient(circle at 40% 35%,#5fd6d1,#128f8c 75%);box-shadow:0 0 0 2px #0e7774,inset 0 2px 3px rgba(255,255,255,.5)}
+.t1.aisys .ghard .t1-knob .rot:after{background:#eafffe}
+/* a tablet held upright: the screen takes the whole width, with the keys and the rotary control under it as on the
+   machine, and the machine's other parts below */
+.t1.aisys.portrait .a-body{height:908px}
+.t1.aisys.portrait .t1-screenbox{left:22px;top:26px;width:1048px;height:786px}
+.t1.aisys.portrait .ghard{left:22px;top:822px;width:1048px}
+.t1.aisys.portrait .ghard .t1-knob{left:940px}
+.t1.aisys.portrait .hw{top:928px}
+.t1.aisys.portrait .t1-name{top:1268px}
+.t1.aisys.portrait .k.pw{top:1238px}
+.t1.aisys .manauto.auto span.on{background:#128f8c}
+/* ---- the screen ---- */
+.t1.aisys .scr-msg{left:204px;top:2px;width:590px;height:36px;background:#000;flex-direction:row;gap:4px;padding:0}
+.t1.aisys .af{flex:0 0 112px;width:112px;font-size:11.5px;line-height:1.15;font-weight:400;white-space:normal;text-align:center;justify-content:center;border-radius:1px;padding:0 3px;box-sizing:border-box}
+.t1.aisys .af.note{background:#6f8cf0;color:#fff}
+.t1.aisys .af.hi{background:#d8261c;color:#fff}.t1.aisys .af.med{background:#f4e64a;color:#000}.t1.aisys .af.low{background:#39a7e6;color:#000}
+.t1.aisys .af.more{position:static;flex:0 0 34px;width:34px;height:auto}
+.t1.aisys .fmid{left:560px;top:40px;width:340px;height:0;z-index:3}
+.t1.aisys .fmid .fbn{left:auto;right:4px;top:2px}
+.t1.aisys .gclk{position:absolute;left:800px;top:8px;width:96px;text-align:right;color:#fff;font:700 17px/22px "Arial Narrow",Arial,sans-serif;letter-spacing:.04em}
+.t1.aisys .glock{position:absolute;left:0;top:0;width:1024px;height:768px;z-index:30;border:0;background:rgba(0,0,0,.35);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:700 18px Arial,sans-serif}
+.t1.aisys .glock[hidden]{display:none}
+.t1.aisys .gfx{left:0;top:40px;width:640px;height:612px;background:#000;border:0}
+.t1.aisys .gfx canvas.gcv{position:absolute;left:0;top:0;width:640px;height:612px;display:block !important}
+/* the right-hand keys */
+.t1.aisys .gkeys{position:absolute;left:904px;top:0;width:120px;height:655px;display:flex;flex-direction:column;gap:1px;padding:1px 2px 0;box-sizing:border-box;background:#111}
+.t1.aisys .gk{flex:1 1 0;min-height:0;border:1px solid #1d2f86;border-radius:4px;background:linear-gradient(180deg,#5873e2,#3049b8);color:#fff;font:700 13px/1.15 "Arial Narrow",Arial,sans-serif;text-align:center;padding:0;cursor:pointer;touch-action:manipulation}
+.t1.aisys .gk b{font-size:13px;font-variant-numeric:tabular-nums}
+.t1.aisys .gk:active,.t1.aisys .gk.on{background:linear-gradient(180deg,#dfe7ff,#a9bcf2);color:#10142a}
+.t1.aisys .gk-audio{background:linear-gradient(180deg,#eef05a,#d5da2c);color:#1c1a00}
+.t1.aisys .gk-audio.on{background:linear-gradient(180deg,#fff9b0,#f2e560);color:#1c1a00}
+.t1.aisys .gk-case{background:linear-gradient(180deg,#3cc8f2,#149fd6);color:#001d2b}
+.t1.aisys .gk:focus-visible{outline:3px solid #f59e0b;outline-offset:-3px}
+/* the left: total flow tube, agent bar, the flows in figures */
+.t1.aisys .smp{left:0;top:196px;width:200px;height:456px;background:#000;border:0;padding:0;display:block;color:#fff}
+.t1.aisys .smp .gh2{display:flex;justify-content:space-between;padding:0 14px 0 10px;font:700 13px/15px "Arial Narrow",Arial,sans-serif}
+.t1.aisys .smp .gh2 small{display:block;font-weight:400;font-size:10px;color:var(--dim)}
+.t1.aisys .smp .tube{position:absolute;left:8px;top:36px;width:104px;height:286px}
+.t1.aisys .smp .tube .sc{position:absolute;left:0;top:0;bottom:30px;width:30px}
+.t1.aisys .smp .tube .sc i{position:absolute;right:4px;transform:translateY(50%);font-style:normal;font-size:11px;color:var(--dim)}
+.t1.aisys .smp .tube .sc i:after{content:"";position:absolute;left:calc(100% + 2px);top:50%;width:8px;border-top:1px solid #8a8a8a}
+.t1.aisys .smp .tube .col{position:absolute;left:42px;top:0;bottom:30px;width:34px;border:1px solid #8a8a8a;border-radius:3px;background:#181818;overflow:hidden}
+.t1.aisys .smp .tube .col i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(90deg,#1e9a45,#35e06b 50%,#1e9a45)}
+.t1.aisys .smp .tube .col em{position:absolute;left:0;right:0;height:3px;margin-bottom:-1px;background:#e23b2e}
+.t1.aisys .smp .tube .tv{position:absolute;left:20px;width:78px;bottom:0;text-align:center;font:700 22px/26px "Arial Narrow",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.t1.aisys .smp .abar{position:absolute;left:142px;top:66px;width:30px;height:226px}
+.t1.aisys .smp .abar .col{position:absolute;left:8px;top:0;bottom:0;width:12px;border:1px solid #8a8a8a;border-radius:2px;background:#181818;overflow:hidden}
+.t1.aisys .smp .abar .col i{position:absolute;left:0;right:0;bottom:0;background:var(--gc)}
+.t1.aisys .smp .gf{position:absolute;left:8px;width:184px;height:34px;display:flex;align-items:baseline;justify-content:space-between;font:700 13px "Arial Narrow",Arial,sans-serif;border-top:1px solid var(--line);padding-top:4px;box-sizing:border-box}
+.t1.aisys .smp .gf small{font-weight:400;font-size:10px;color:var(--dim)}
+.t1.aisys .smp .gf b{font-size:22px;font-variant-numeric:tabular-nums}
+.t1.aisys .smp .gf:nth-of-type(4){top:338px}.t1.aisys .smp .gf:nth-of-type(5){top:376px}.t1.aisys .smp .gf:nth-of-type(6){top:414px}
+.t1.aisys .smp .gf.ag b,.t1.aisys .smp .gf.ag span{color:var(--gc)}
+/* the numbers */
+.t1.aisys .mmps{left:204px;top:40px;width:696px;height:612px;display:block;background:none;border:0;padding:0;pointer-events:none;z-index:2}
+.t1.aisys .gb{position:absolute;box-sizing:border-box;border-left:1px solid var(--line);border-bottom:1px solid var(--line);color:#fff;font-family:"Arial Narrow","Roboto Condensed",Arial,sans-serif;pointer-events:auto}
+.t1.aisys .gb .gt{position:absolute;left:0;right:0;top:0;height:18px;padding:0 6px;background:#101a4a;font-size:12px;line-height:18px;font-weight:700;color:#dfe3f2}
+.t1.aisys .gb .gt small{font-weight:400;color:#aab0c8}
+.t1.aisys .gb .gt i{float:right;font-style:normal;font-weight:400;font-size:11px;color:#aab0c8}
+.t1.aisys .gb span{position:absolute;font-size:12px;color:var(--dim)}
+.t1.aisys .gb span small{font-size:10px}
+.t1.aisys .gb b{position:absolute;font-variant-numeric:tabular-nums;font-weight:700;border-radius:3px;padding:0 3px}
+.t1.aisys .gb .ye{color:var(--ye)}.t1.aisys .gb .gn{color:var(--gn)}.t1.aisys .gb .wh{color:var(--wh)}
+.t1.aisys .gb .al-hi{background:#d8261c !important;color:#fff !important}.t1.aisys .gb .al-med{background:#f4e64a !important;color:#000 !important}.t1.aisys .gb .al-low{background:#39a7e6 !important;color:#000 !important}
+.t1.aisys .gb.paw,.t1.aisys .gb.flw,.t1.aisys .gb.co2{left:440px;width:256px;height:143px}
+.t1.aisys .gb.paw{top:0}.t1.aisys .gb.flw{top:143px}.t1.aisys .gb.co2{top:286px}
+.t1.aisys .gb .s1{left:8px;top:24px}.t1.aisys .gb .big{left:4px;top:44px;font-size:64px;line-height:76px}
+.t1.aisys .gb .s2{left:158px;top:24px}.t1.aisys .gb .m2{left:154px;top:40px;font-size:28px;line-height:32px}
+.t1.aisys .gb .s3{left:158px;top:80px}.t1.aisys .gb .m3{left:154px;top:96px;font-size:28px;line-height:32px}
+.t1.aisys .gb.rsp,.t1.aisys .gb.agt,.t1.aisys .gb.gas{top:433px;height:179px;border-top:1px solid var(--line)}
+.t1.aisys .gb.rsp{left:190px;width:150px}.t1.aisys .gb.agt{left:340px;width:178px}.t1.aisys .gb.gas{left:518px;width:178px}
+.t1.aisys .gb.rsp .s1{top:24px}.t1.aisys .gb .mid{left:60px;top:38px;font-size:38px;line-height:44px}
+.t1.aisys .gb.rsp .s2{left:8px;top:96px}.t1.aisys .gb .mid2{left:60px;top:112px;font-size:38px;line-height:44px}
+.t1.aisys .gb .ar{position:relative;display:grid;grid-template-columns:44px 1fr 1fr;align-items:baseline;margin:24px 6px 0;height:40px}
+.t1.aisys .gb .ar + .ar{margin-top:2px}
+.t1.aisys .gb .ar span,.t1.aisys .gb .ar b{position:static;color:var(--gc,#35e06b);padding:0}
+.t1.aisys .gb .ar span{font-size:14px;font-weight:700}
+.t1.aisys .gb .ar b{font-size:32px;line-height:40px;text-align:right}
+.t1.aisys .gb .ar.none span,.t1.aisys .gb .ar.none b{color:#8a8a8a}
+.t1.aisys .gb .ar.n2o{--gc:#7aa7d9}
+.t1.aisys .gb .mc2{position:absolute;left:6px;right:6px;bottom:6px;height:40px;display:flex;align-items:baseline;justify-content:space-between;border-radius:3px}
+.t1.aisys .gb .mc2 span,.t1.aisys .gb .mc2 b{position:static;color:#fff}
+.t1.aisys .gb .mc2 b{font-size:32px;line-height:40px}
+.t1.aisys .gb .gl2{position:absolute;right:6px;bottom:6px;font-style:normal;font-size:11px;color:#aab0c8}
+/* the quick keys */
+.t1.aisys .tbar{top:656px;height:112px;background:#000}
+.t1.aisys .tb-fg{left:0;top:0;width:406px;height:112px;flex-wrap:wrap;gap:3px;align-content:flex-start;background:#16235f;padding:0 3px;box-sizing:border-box}
+.t1.aisys .tb-ctls{left:410px;top:0;width:614px;height:112px;flex-wrap:wrap;gap:3px;align-content:flex-start;background:#16235f;padding:0 3px;box-sizing:border-box}
+.t1.aisys .gttl{flex:0 0 100%;height:20px;line-height:20px;font:400 12px/20px "Arial Narrow",Arial,sans-serif;color:#e6e9f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:4px;box-sizing:border-box}
+.t1.aisys .gttl b{font-weight:700;color:#fff}
+.t1.aisys .tctl.fp,.t1.aisys .gq{position:relative;flex:0 0 97px;width:97px;height:86px;border:0;border-radius:5px;background:linear-gradient(180deg,#607ae3,#3d56c2);color:#fff;box-shadow:inset 0 0 0 1px #1d2f86;padding:0;overflow:hidden;font-family:"Arial Narrow","Roboto Condensed",Arial,sans-serif;cursor:pointer;touch-action:manipulation}
+.t1.aisys .tb-ctls .tctl.fp,.t1.aisys .tb-ctls .gq{flex-basis:98px;width:98px}
+.t1.aisys .gq{font-size:16px;font-weight:700;line-height:1.15}
+.t1.aisys .gq.mode .lb{position:absolute;left:0;right:0;top:4px;font-size:12px;font-weight:400;text-align:center}
+.t1.aisys .gq.mode .v{position:absolute;left:0;right:0;top:26px;font-size:17px;line-height:19px;text-align:center}
+.t1.aisys .tctl.fp .lb{top:4px;font-size:12px;font-weight:400}
+.t1.aisys .tctl.fp .v{top:20px;font-size:34px;line-height:40px}
+.t1.aisys .tctl.fp .v.sm{font-size:24px}
+.t1.aisys .tctl.fp .u{bottom:5px;font-size:11px;color:#dfe5ff}
+.t1.aisys .tbar .tctl.fp .mn,.t1.aisys .tbar .tctl.fp .mx,.t1.aisys .tbar .tctl.fp .bar,.t1.aisys .tctl.fp .flag.hatch{display:none}
+.t1.aisys .tctl.fp .flag.ag{width:12px;height:100%;clip-path:none;left:auto;right:0;background:var(--agc)}
+.t1.aisys .tctl.fp.sel{background:linear-gradient(180deg,#fff,#e9ecf7);color:#10142a;box-shadow:inset 0 0 0 3px #f1d21f}
+.t1.aisys .tctl.fp.sel .u{color:#2b2f48}
+.t1.aisys .tctl.fp.dim{opacity:.6}
+.t1.aisys .fadj{left:204px;bottom:116px;width:696px}
+.t1.aisys .frm{left:210px;bottom:118px;width:424px;flex-wrap:wrap}
+.t1.aisys .sbpage{left:0;top:40px;width:900px;height:612px;background:#000}
+.t1.aisys .sbpage .wb{background:#2b3050}
+/* menus: a pale blue panel over the left of the screen with a darker title strip and blue buttons (the photograph of
+   the System Status menu); what is inside each is the second machine's */
+.t1.aisys .win.fwin,.t1.aisys .win.fwin.small{left:0;top:40px;width:640px;height:612px;background:#a9bcf2;color:#0d1436;box-shadow:0 0 0 1px #dfe7ff}
+.t1.aisys .win.fwin.wide{left:0;top:40px;width:902px;height:612px}
+.t1.aisys .win.fwin.dialog{left:120px;top:170px;width:400px;height:330px}
+.t1.aisys .win.fwin .wtitle{height:24px;line-height:24px;background:#3f58c4;color:#fff;text-align:left;padding-left:8px;font-size:15px;letter-spacing:0}
+.t1.aisys .win.fwin .wbody{top:30px}
+.t1.aisys .fwin .wb{background:linear-gradient(180deg,#6f8cf0,#4a66d6);border:1px solid #1d2f86;color:#fff}
+.t1.aisys .fwin .wb.acc,.t1.aisys .fwin .wb.nar.acc,.t1.aisys .menw .wb.acc,.t1.aisys .holdw .wb.acc{background:linear-gradient(180deg,#dfe7ff,#c3d1fb);color:#0d1436;box-shadow:inset 0 0 0 2px #f1d21f}
+.t1.aisys .fwin .wnote,.t1.aisys .fwin .pmini,.t1.aisys .fwin .smn{color:#1b2452}
+.t1.aisys .fbox{border-color:#6b82d6}
+.t1.aisys .frad,.t1.aisys .fchk{background:#c3d1fb;border-color:#6b82d6;color:#0d1436}
+.t1.aisys .selm .fbox.auto{background:#8ea5ea;border-color:#6b82d6}
+.t1.aisys .selm .fbox.auto .frad{background:#c3d1fb;color:#0d1436;border-color:#6b82d6}
+.t1.aisys .fwin .tctl.fp{flex:0 0 128px;width:128px}
+.t1.aisys .fwin .sinfo{border-color:#6b82d6}
+/* the ventilator's quick keys show their values in brackets while it is off (the photograph, in Standby) */
+.t1.aisys .tb-ctls.voff .tctl.fp .v{font-size:24px}
+.t1.aisys .tb-ctls.voff .tctl.fp .v:before,.t1.aisys .tb-ctls.voff .gq.mode .v:before{content:"[ "}
+.t1.aisys .tb-ctls.voff .tctl.fp .v:after,.t1.aisys .tb-ctls.voff .gq.mode .v:after{content:" ]"}
+.t1.aisys .tb-ctls.voff .tctl.fp.sel .v:before,.t1.aisys .tb-ctls.voff .tctl.fp.sel .v:after{content:""}
+.t1.aisys .scr-toast{left:150px}
+.t1.aisys.portrait .t1-name{color:#c9d1d9}.t1.aisys.portrait .t1-name small{color:#9aa5b1}
+.t1.aisys .tctl.fp.dim{opacity:1}

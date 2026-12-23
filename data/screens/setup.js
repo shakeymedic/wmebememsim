@@ -628,7 +628,7 @@
             { id: 'quick', label: 'Quick Sim', icon: 'sliders', text: 'A blank patient. You set the obs and the rhythm as you go.' },
             { id: 'vent', label: 'Ventilator Sim', icon: 'wind', text: 'Transport ventilator scenarios, in Education or Assessment mode.' },
             { id: 'icu', label: 'Anaesthetics / ICU', icon: 'bed', text: 'Anaesthetic emergencies for novice anaesthetists on an anaesthetic machine, and ICU ventilation on the ICU ventilator.' },
-            { id: 'defib', label: 'Defib Sim', icon: 'zap', text: 'Defibrillator skills on a tablet defib.' },
+            { id: 'defib', label: 'Defib Sim', icon: 'zap', text: 'Defibrillator skills on a tablet defib (Zoll R Series style).' },
             { id: 'custom', label: 'My scenarios', icon: 'folder', text: 'Scenarios you have built or imported, and the scenario builder.' }
         ];
         const modeGroup = mode === 'builder' ? 'custom' : mode;
@@ -747,7 +747,7 @@
                         ? <window.VentSimSetup devices={['t1', 'oxylog']} onStart={(opts) => onVentSim ? onVentSim(opts) : alert('Ventilator Sim is unavailable in this build.')} />
                         : <div className="text-sm text-slate-400">Ventilator Sim is unavailable in this build.</div>)}
                     {mode === 'icu' && (window.VentSimSetup && window.VentSim
-                        ? <window.VentSimSetup key="icu" devices={['a350', 'flow', 'c6']} onStart={(opts) => onVentSim ? onVentSim(opts) : alert('The anaesthetic machine and ICU ventilator are unavailable in this build.')} />
+                        ? <window.VentSimSetup key="icu" devices={['a350', 'flow', 'aisys', 'c6']} onStart={(opts) => onVentSim ? onVentSim(opts) : alert('The anaesthetic machine and ICU ventilator are unavailable in this build.')} />
                         : <div className="text-sm text-slate-400">The anaesthetic machine and ICU ventilator are unavailable in this build.</div>)}
                     {mode === 'random' && (
                         <div className="space-y-4 animate-fadeIn">

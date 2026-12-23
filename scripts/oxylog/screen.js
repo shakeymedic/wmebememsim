@@ -169,7 +169,7 @@ function oxDials() {
 function oxBuildDials() {
   $$('.ox-dialbox').forEach(box => {
     const k = box.dataset.oxdial, d = OX_DIALS[k];
-    const ticks = d.ticks.map(t => { const a = (-135 + 270 * oxFrac(d, t)) * Math.PI / 180; return `<span style="left:${(Math.sin(a) * 66).toFixed(1)}px;top:${(-Math.cos(a) * 62).toFixed(1)}px">${t}</span>`; }).join('');
+    const ticks = d.ticks.map(t => { const a = (-135 + 270 * oxFrac(d, t)) * Math.PI / 180; return `<span style="left:${(Math.sin(a) * 72).toFixed(1)}px;top:${(-Math.cos(a) * 68).toFixed(1)}px">${t}</span>`; }).join('');
     box.innerHTML = `<div class="tk" aria-hidden="true">${ticks}</div><button class="ox-dial" role="slider" aria-label="${d.nm} control knob (${d.unit}). Arrow keys turn it" aria-valuemin="${d.min}" aria-valuemax="${d.max}"><span class="ptr"></span></button><div class="nm" aria-hidden="true">${d.nm}<small>${d.unit}</small></div>`;
     const b = box.querySelector('.ox-dial');
     const ang = e => { const r = b.getBoundingClientRect(); return Math.atan2(e.clientX - (r.left + r.width / 2), -(e.clientY - (r.top + r.height / 2))) * 180 / Math.PI; };
@@ -301,7 +301,10 @@ function oxRender() {
   /* top line: the mode at the left, the alarm of the highest priority at the right */
   let alm = '';
   if (list.length) {
-    const a = list[Math.floor(OX.cyc / 8) % list.length];
+    /* list is sorted, highest priority first: only the alarms of that priority take turns on the line, so a
+       high-priority alarm is never hidden behind a lower one (23 Dec 2026: it was, half the time) */
+    const top = list.filter(x => x.p === list[0].p);
+    const a = top[Math.floor(OX.cyc / 8) % top.length];
     alm = `<div class="alm inv${a.p === 'hi' ? ' blink' : ''}" role="alert">${a.p === 'hi' ? '!!!' : a.p === 'med' ? '!!' : '!'} ${esc(a.t)}</div>`;
   }
   const pendTxt = OX.pend ? (OX_MODE_TXT[OX.pend.mode] + (OX.pend.mode === 'SCMV' ? '' : '')) : '';
