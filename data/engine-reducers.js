@@ -530,20 +530,34 @@
             // Finish, and every rhythm change, add a sample at that second too, so the graph's last
             // point and its rhythm bar show what the patient was actually in (a ROSC seconds before
             // Finish used to be missing from the graph entirely).
+            // Compressions starting or stopping, and every shock, add a sample at that second too, so
+            // the debrief can measure hands-off time, CPR fraction and pauses (data/cprmetrics.js) to
+            // the second rather than to the nearest 5 s sample. `cpr` is 1 while compressions run.
+            case 'TOGGLE_CPR':
+            case 'SET_DEFIB_STATE':
             case 'STOP_SIM':
             case 'UPDATE_RHYTHM':
             case 'TICK_TIME':
             case 'TICK_RECORD': {
                 const t = sessionSeconds(cs);
                 if (!cs) return state;
+                let shock = 0;
+                if (action.type === 'SET_DEFIB_STATE') {
+                    const p = action.payload || {};
+                    const prevAt = (cs.defib && cs.defib.lastShockAt) || null;
+                    if (!p.lastShockAt || p.lastShockAt === prevAt) return state;   // not a shock (charge, mode, settings)
+                    shock = 1;
+                }
                 // A rhythm change is sampled under the NEW rhythm (the vitals follow a tick later).
                 const rhythm = action.type === 'UPDATE_RHYTHM' ? RG.canonical(action.payload) : cs.rhythm;
+                const cpr = action.type === 'TOGGLE_CPR' ? (action.payload ? 1 : 0) : (cs.cprInProgress ? 1 : 0);
                 const last = state.history.length ? state.history[state.history.length - 1] : null;
                 if (action.type === 'TICK_TIME' || action.type === 'TICK_RECORD') { if (t % 5 !== 0) return state; }
-                else if (last && last.time === t && last.rhythm === rhythm) return state;
+                else if (!shock && last && last.time === t && last.rhythm === rhythm && (last.cpr || 0) === cpr) return state;
                 const v = cs.vitals || {};
                 const sample = { time: t, hr: v.hr, bp: v.bpSys, bpDia: v.bpDia, spo2: v.spO2, rr: v.rr, etco2: v.etco2,
-                    co2: cs.etco2Enabled ? 1 : 0, temp: v.temp, bm: v.bm, ph: v.ph, gcs: v.gcs, rhythm };
+                    co2: cs.etco2Enabled ? 1 : 0, temp: v.temp, bm: v.bm, ph: v.ph, gcs: v.gcs, rhythm, cpr };
+                if (shock) sample.shock = 1;
                 return { ...state, history: [...state.history, sample] };
             }
             default: return state;

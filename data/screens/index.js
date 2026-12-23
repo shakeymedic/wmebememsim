@@ -28,7 +28,7 @@
         };
 
         if (view === 'debrief') {
-            return <DebriefScreen sim={sim} onExit={onRestart} onReturn={returnToScenario} autoFeedback={autoFeedback} />;
+            return <DebriefScreen sim={sim} onExit={onRestart} onReturn={returnToScenario} autoFeedback={autoFeedback} sessionID={sessionID} />;
         }
 
         // Defib Sim scenarios get their own controller, on the same engine.

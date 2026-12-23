@@ -379,10 +379,11 @@
         );
     };
 
-    const DebriefScreen = ({ sim, onExit, onReturn, autoFeedback }) => {
+    const DebriefScreen = ({ sim, onExit, onReturn, autoFeedback, sessionID }) => {
         const { state } = sim;
         const { Lucide, Button } = window;
         const scenario = state.scenario || {};
+        React.useEffect(() => { if (window.RunAids) window.RunAids.countUsage('debrief_opened', state.runId); }, [state.runId]);
         // QUICK SIM DEBRIEF. Quick Sim produces a real, lightweight debrief — event
         // log, vitals trend graph and instructor notes — but there is no scenario, so there are no
         // learning objectives to score and no score to show. Every scenario-dependent block below is
@@ -450,6 +451,7 @@
         const conversionEvents = state.log.filter(l => /^Rhythm:/.test(l.msg || '') && /\u2192/.test(l.msg || ''));
         // The Defibrillation summary is shown only when a shock was given (any mode).
         const shockTotal = Number(defibMetrics.shockCount) || shockEvents.length || 0;
+        const cprMetrics = window.CprMetrics ? window.CprMetrics.compute(state.history, state.log) : null;
         const simMode = ventSim ? 'Ventilator Sim' : defibSim ? 'Defib Sim' : isQuickSim ? 'Quick Sim' : null;
         const simModeDetail = ventSim ? `${ventSim.name} \u00b7 ${ventSim.mode === 'assessment' ? 'Assessment' : 'Education'} mode`
             : defibSim ? `${defibSim.name} \u00b7 ${defibSim.mode === 'assessment' ? 'Assessment' : 'Education'} mode`
@@ -565,7 +567,7 @@
             const ventFeedbackCard = ventReview ? `<div class="card"><h3 style="margin-top:0;">Ventilator feedback</h3>${ventSim ? `<p class="muted" style="margin-top:0;">${esc(ventSim.name)} &middot; ${ventSim.mode === 'assessment' ? 'Assessment' : 'Education'} mode</p>` : ''}${ventReview.stats.length ? `<ul>${li(ventReview.stats)}</ul>` : ''}${ventReview.good.length ? `<h4>Good practice</h4><ul>${li(ventReview.good)}</ul>` : ''}${ventReview.improve.length ? `<h4>Areas for improvement</h4><ul>${li(ventReview.improve)}</ul>` : ''}${ventReview.problems.length ? `<h4>Problems</h4><ul>${li(ventReview.problems.map(p => p.text))}</ul>` : ''}</div>` : '';
             const skillsCard = skillMarks.length ? `<div class="card"><h3 style="margin-top:0;">Skills checklist</h3><table class="compact"><thead><tr><th>Skill</th><th>Marked</th></tr></thead><tbody>${skillMarks.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v ? 'Observed' : 'Needs improvement'}</td></tr>`).join('')}</tbody></table></div>` : '';
             const markSheetCard = hasMarkSheet ? `<div class="card"><h3 style="margin-top:0;">${MS.get(scenario).kind === 'assessment' ? 'Team leader assessment' : 'Mark sheet'}</h3>${MS.criteriaHtml(scenario, sheetMarks)}</div>` : '';
-            const html = `<!DOCTYPE html><html lang="en-GB"><head><meta charset="UTF-8"><title>Debrief \u2014 ${safeTitle}</title><style>${reportCss}</style></head><body><h1>${safeTitle}</h1><h2>Simulation Debrief Report &nbsp;&bull;&nbsp; ${esc(new Date().toLocaleString('en-GB'))}</h2><div class="card"><div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;">${scoreBlock}<div><div style="font-size:.75rem;color:#64748b;text-transform:uppercase;">Duration</div><div style="font-size:1.5rem;font-weight:bold;">${esc(durationText)}</div></div></div></div>${defibFeedbackCard}${ventFeedbackCard}${markSheetCard}${skillsCard}${objCard}${trendCard}${devCard}${defibCard}<div class="card breakable"><h3 style="color:#38bdf8;margin-top:0;">Simulation Log</h3><table><thead><tr><th>Time</th><th>Event</th></tr></thead><tbody>${logRows}</tbody></table></div><div class="card"><h3 style="color:#fbbf24;margin-top:0;">Instructor Notes</h3><div style="white-space:pre-wrap;">${esc(instructorNotes)}</div></div></body></html>`;
+            const html = `<!DOCTYPE html><html lang="en-GB"><head><meta charset="UTF-8"><title>Debrief \u2014 ${safeTitle}</title><style>${reportCss}</style></head><body><h1>${safeTitle}</h1><h2>Simulation Debrief Report &nbsp;&bull;&nbsp; ${esc(new Date().toLocaleString('en-GB'))}</h2><div class="card"><div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;">${scoreBlock}<div><div style="font-size:.75rem;color:#64748b;text-transform:uppercase;">Duration</div><div style="font-size:1.5rem;font-weight:bold;">${esc(durationText)}</div></div></div></div>${defibFeedbackCard}${ventFeedbackCard}${markSheetCard}${skillsCard}${objCard}${trendCard}${devCard}${defibCard}${window.CprMetrics ? window.CprMetrics.reportHtml(cprMetrics) : ''}${window.RunAids ? window.RunAids.issuesReportHtml(state.log) + window.RunAids.teamReportHtml(state.runId) : ''}<div class="card breakable"><h3 style="color:#38bdf8;margin-top:0;">Simulation Log</h3><table><thead><tr><th>Time</th><th>Event</th></tr></thead><tbody>${logRows}</tbody></table></div><div class="card"><h3 style="color:#fbbf24;margin-top:0;">Instructor Notes</h3><div style="white-space:pre-wrap;">${esc(instructorNotes)}</div></div></body></html>`;
             if (mode === 'print') {
                 // Opened from the click itself, so popup blockers allow it. If one still blocks it,
                 // fall back to downloading the same file.
@@ -794,6 +796,46 @@
                                                 <span className="text-red-300">{l.msg}</span>
                                             </div>
                                         ))}
+                                    </div>
+                                )}
+                            </div>
+                            )}
+
+                            {/* System issues noted during the run (data/screens/runaids.js). */}
+                            {window.RunAids && <window.RunAids.DebriefIssues log={state.log} title={scenario.title} />}
+                            {window.RunAids && <window.RunAids.TeamSkills runId={state.runId} />}
+                            {window.RunAids && <window.RunAids.DebriefFeedback sessionID={sessionID} />}
+
+                            {/* CPR numbers (data/cprmetrics.js): shown whenever the patient had no pulse. */}
+                            {cprMetrics && (
+                            <div className="mb-4 bg-slate-900 border border-rose-900/60 rounded p-3" data-testid="debrief-cpr">
+                                <h4 className="text-xs font-bold text-rose-300 uppercase mb-1 flex items-center gap-1"><Lucide icon="heart-pulse" className="w-3 h-3"/> CPR</h4>
+                                <p className="text-[10px] text-slate-400 mb-2">From when compressions were marked as running: these measure the presses, not the depth or rate of real compressions.</p>
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                    {window.CprMetrics.tiles(cprMetrics).map(([lbl, val, hint]) => (
+                                        <div key={lbl} className="bg-slate-800 rounded p-2 text-center border border-slate-700" data-testid={`cpr-tile-${lbl.toLowerCase().replace(/[^a-z]+/g, '-')}`}>
+                                            <div className="text-[10px] font-bold uppercase text-slate-400">{lbl}</div>
+                                            <div className="text-base font-mono font-bold text-white">{val}</div>
+                                            {hint && <div className="text-[10px] text-slate-400 leading-tight">{hint}</div>}
+                                        </div>
+                                    ))}
+                                </div>
+                                {cprMetrics.pauses.length > 0 && (
+                                    <div className="mt-2">
+                                        <div className="text-[10px] font-bold uppercase text-slate-400 mb-1">Pauses in compressions (longer than {cprMetrics.longPauseSeconds} s in amber, as discussion points)</div>
+                                        <div className="flex flex-wrap gap-1" data-testid="cpr-pauses">
+                                            {cprMetrics.pauses.map((p, i) => (
+                                                <span key={i} className={`text-[11px] font-mono rounded px-1.5 py-0.5 border ${p.length > cprMetrics.longPauseSeconds ? 'border-amber-500 text-amber-300' : 'border-slate-600 text-slate-300'}`} title={p.endedBy === 'compressions' ? 'Compressions restarted' : 'Arrest ended (ROSC or finish)'}>
+                                                    {window.CprMetrics.clock(p.start)} · {window.CprMetrics.dur(p.length)}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                                {cprMetrics.stretches.length > 0 && (
+                                    <div className="mt-2 text-[11px] text-slate-300" data-testid="cpr-stretches">
+                                        <span className="text-[10px] font-bold uppercase text-slate-400">Runs of compressions: </span>
+                                        {cprMetrics.stretches.map(st => window.CprMetrics.dur(st.length)).join(', ')}
                                     </div>
                                 )}
                             </div>

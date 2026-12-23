@@ -175,6 +175,7 @@
     <!-- The anaesthetic monitor's gas and spirometry model (engine, controller panel and monitor layout). -->
     <script src="data/anaes.js"></script>
     <script src="data/investigations.js"></script>
+    <script src="data/cprmetrics.js"></script>
     <script src="data/voices.js"></script>
     <script src="data/voice-clips.js"></script>
     <script type="text/babel" src="data/scenarios.js"></script>
@@ -195,6 +196,8 @@
     <script type="text/babel" src="data/screens/ventsetup.js"></script>
     <script type="text/babel" src="data/screens/screenspanel.js"></script>
     <script type="text/babel" src="data/screens/markscheme.js"></script>
+    <script type="text/babel" src="data/screens/runaids.js"></script>
+    <script type="text/babel" src="data/screens/teamlib.js"></script>
     <script type="text/babel" src="data/screens/invresults.js"></script>
     <script type="text/babel" src="data/screens/notesview.js"></script>
     <script type="text/babel" src="data/screens/setup.js"></script>
@@ -270,6 +273,7 @@
 
             // URL Params for Monitor Mode
             const urlParams = new URLSearchParams(window.location.search);
+            const feedbackCode = (urlParams.get('feedback') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
             // A new visit first asks what this device is for (controller or patient screen). A
             // reload in the same browser tab goes straight back to the controller.
             const initialMode = urlParams.get('mode') === 'monitor' ? 'monitor' : (() => {
@@ -289,6 +293,7 @@
             // bar — is replaced here, which is why a hard refresh alone used to keep it: both
             // places survive a refresh. Monitors still JOIN any code they are given, old or new.
             const [sessionID, setSessionID] = useState(() => {
+                if (feedbackCode) return null;
                 if (initialMode === 'monitor') return initialSession || null;
                 if (initialSession && window.isCurrentSessionCode(initialSession)) return initialSession;
                 let stored = null;
@@ -307,7 +312,7 @@
             // This tab's claim on its code (see above), refreshed while it is open and released on leaving,
             // so a reload or going back to the start still keeps the code.
             useEffect(() => {
-                if (!sessionID || view === 'monitor') return;
+                if (!sessionID || view === 'monitor' || feedbackCode) return;
                 const beat = () => { try { localStorage.setItem('wmebem_ctrl_tab_' + sessionID, JSON.stringify({ tab: CTRL_TAB, ts: Date.now() })); } catch (e) {} };
                 const release = () => {
                     try { const k = 'wmebem_ctrl_tab_' + sessionID, hb = JSON.parse(localStorage.getItem(k) || 'null'); if (hb && hb.tab === CTRL_TAB) localStorage.removeItem(k); } catch (e) {}
@@ -319,7 +324,7 @@
             }, [sessionID, view]);
 
             useEffect(() => {
-                if (!sessionID || view === 'monitor') return;
+                if (!sessionID || view === 'monitor' || feedbackCode) return;
                 try { localStorage.setItem('wmebem_session_id', sessionID); } catch (e) {}
                 // Keep the code in the URL so a reload or a shared link resolves to the same session.
                 if (urlParams.get('session') !== sessionID) {
@@ -329,6 +334,10 @@
                 }
             }, [sessionID, view]);
 
+            // Learner feedback form (a learner's phone, from the QR code on the debrief): no controller.
+            if (feedbackCode && window.RunAids) {
+                return <ErrorBoundary><window.RunAids.FeedbackForm code={feedbackCode} /></ErrorBoundary>;
+            }
             // 1. Monitor View (Clean, Full Screen) — no controller engine is created at all.
             if (view === 'monitor') {
                 return <ErrorBoundary><MonitorContainer sessionID={sessionID} screen={screen} /></ErrorBoundary>;

@@ -125,7 +125,8 @@
                             )}
                         </div>
                     </div>
-                    <div className="border-t border-slate-700 pt-3 mt-3 flex justify-end">
+                    <div className="border-t border-slate-700 pt-3 mt-3 flex justify-end gap-2">
+                        {window.RunAids && <window.RunAids.RunSheetButton scenario={s} className="h-9 px-3 text-sm" />}
                         <Button onClick={onClose} variant="secondary" className="h-9 px-4">Close</Button>
                     </div>
                 </div>
