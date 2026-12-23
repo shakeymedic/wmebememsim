@@ -175,17 +175,20 @@
     // The fourth anaesthetic machine (vent/primus.html, scripts/primus/): the first machine underneath, with keys
     // beside and under a pale screen and one key for each family of modes.
     var MODES_PRIMUS = [['MAN', 'Man. Spont.'], ['SCMV', 'Volume Mode'], ['PCV+', 'Pressure Mode'], ['SPONT', 'Press. Supp.'], ['SIMV', 'Volume Mode + PS'], ['PSIMV+', 'Pressure Mode + PS']];
-    var MODELS = { t1: 'Transport ventilator', oxylog: 'Transport ventilator 2 (knobs and keys)', c6: 'ICU ventilator', a350: 'Anaesthetic machine', flow: 'Anaesthetic machine 2 (touch screen)', aisys: 'Anaesthetic machine 3 (touch screen and keys)', primus: 'Anaesthetic machine 4 (keys and knob)' };
+    // The fifth anaesthetic machine (vent/prima.html, scripts/prima/): mechanical flowmeters and a bellows, with a
+    // separate ventilator whose modes are tabs down the edge of a small touch screen.
+    var MODES_PRIMA = [['MAN', 'SPONT (bag)'], ['SCMV', 'VOLUME'], ['PCV+', 'PRESS'], ['SPONT', 'PSV'], ['SIMV', 'SIMV']];
+    var MODELS = { t1: 'Transport ventilator', oxylog: 'Transport ventilator 2 (knobs and keys)', c6: 'ICU ventilator', a350: 'Anaesthetic machine', flow: 'Anaesthetic machine 2 (touch screen)', aisys: 'Anaesthetic machine 3 (touch screen and keys)', primus: 'Anaesthetic machine 4 (keys and knob)', prima: 'Anaesthetic machine 5 (flowmeters and bellows)' };
     // Both anaesthetic machines share the gas model, the bag and the facilitator's machine panel.
-    function isAnaes(m) { return m === 'a350' || m === 'flow' || m === 'aisys' || m === 'primus'; }
+    function isAnaes(m) { return m === 'a350' || m === 'flow' || m === 'aisys' || m === 'primus' || m === 'prima'; }
     // A model key as stored, from anything (unknown means the transport ventilator, as before the ICU ventilator existed).
     function modelOf(m) { return Object.prototype.hasOwnProperty.call(MODELS, m) ? m : 't1'; }
     // The name on the device, for the controller's mirror.
     // The real machine each anaesthetic machine is styled on: shown to the facilitator only, where the machine is
     // chosen (Jake, 22 Dec 2026). The machine pages themselves carry no maker's name.
-    var MODEL_MAKE = { t1: 'Hamilton-T1', oxylog: 'Dr\u00e4ger Oxylog 3000 plus', c6: 'Hamilton-C6', a350: 'Dr\u00e4ger Atlan A350', flow: 'Maquet Flow-i', aisys: 'GE Aisys CS2', primus: 'Dr\u00e4ger Primus' };   // shown on the device choice buttons as '<make> style' (Jake, 23 Dec 2026)
-    var MODEL_SHORT = { t1: 'transport ventilator', oxylog: 'transport ventilator', c6: 'ICU ventilator', a350: 'anaesthetic machine', flow: 'anaesthetic machine', aisys: 'anaesthetic machine', primus: 'anaesthetic machine' };   // in running text: 'on the ...'
-    function modesFor(m) { return m === 'oxylog' ? MODES_OXYLOG : m === 'c6' ? MODES_C6 : m === 'a350' ? MODES_A350 : m === 'flow' ? MODES_FLOW : m === 'aisys' ? MODES_AISYS : m === 'primus' ? MODES_PRIMUS : MODES; }
+    var MODEL_MAKE = { t1: 'Hamilton-T1', oxylog: 'Dr\u00e4ger Oxylog 3000 plus', c6: 'Hamilton-C6', a350: 'Dr\u00e4ger Atlan A350', flow: 'Maquet Flow-i', aisys: 'GE Aisys CS2', primus: 'Dr\u00e4ger Primus', prima: 'Penlon Prima SP2' };   // shown on the device choice buttons as '<make> style' (Jake, 23 Dec 2026)
+    var MODEL_SHORT = { t1: 'transport ventilator', oxylog: 'transport ventilator', c6: 'ICU ventilator', a350: 'anaesthetic machine', flow: 'anaesthetic machine', aisys: 'anaesthetic machine', primus: 'anaesthetic machine', prima: 'anaesthetic machine' };   // in running text: 'on the ...'
+    function modesFor(m) { return m === 'oxylog' ? MODES_OXYLOG : m === 'c6' ? MODES_C6 : m === 'a350' ? MODES_A350 : m === 'flow' ? MODES_FLOW : m === 'aisys' ? MODES_AISYS : m === 'primus' ? MODES_PRIMUS : m === 'prima' ? MODES_PRIMA : MODES; }
 
     // The lung the breath engine uses: the profile, with breathing effort switched off when the
     // facilitator says the patient is not breathing for themselves (sedated and paralysed), the

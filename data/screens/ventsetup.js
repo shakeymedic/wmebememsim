@@ -43,7 +43,8 @@
             a350: 'Anaesthetic machine skills',
             flow: 'Anaesthetic machine 2 skills',
             aisys: 'Anaesthetic machine 3 skills',
-            primus: 'Anaesthetic machine 4 skills'
+            primus: 'Anaesthetic machine 4 skills',
+            prima: 'Anaesthetic machine 5 skills'
         };
 
         const groups = [];
@@ -58,8 +59,8 @@
         const [cold, setCold] = useState(false);
         // the wording of the Mode choice follows the machine that will be used
         const usedDev = kind === 'quick' && hasQuick ? quickDevice : device;
-        const anaesDev = usedDev === 'a350' || usedDev === 'flow' || usedDev === 'aisys' || usedDev === 'primus';
-        const canCold = !!sel && (device === 'a350' || device === 'flow' || device === 'aisys' || device === 'primus') && !!sel.lung && sel.lung.run === 1;
+        const anaesDev = usedDev === 'a350' || usedDev === 'flow' || usedDev === 'aisys' || usedDev === 'primus' || usedDev === 'prima';
+        const canCold = !!sel && (device === 'a350' || device === 'flow' || device === 'aisys' || device === 'primus' || device === 'prima') && !!sel.lung && sel.lung.run === 1;
         const label = (id) => { const p = VP.PROBLEMS.find(x => x.id === id); return p ? p.label : id; };
         const optionClass = (on) => `text-left p-3 rounded border transition-colors ${on ? 'bg-sky-900/40 border-sky-400 text-white' : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'}`;
 
@@ -71,6 +72,7 @@
                     {device === 'a350' && <p className="text-xs text-slate-400 mb-1">A recreation of an anaesthetic machine: the machine check, the breathing system with the bag and APL valve, fresh gas and a sevoflurane vaporiser, and its ventilator (Man/Spon, volume, pressure and pressure support modes). Built from the manufacturer's published instructions for use and product information, but the screen layout, colours and some wording, alarm delays and the gas model are the simulator's approximations. For training only; it is not the manufacturer's software.</p>}
                     {device === 'flow' && <p className="text-xs text-slate-400 mb-1">A second anaesthetic machine, of the touch-screen type: the agent is set on the screen (an electronic vaporiser), a MAN/AUTO switch changes between the bag and the ventilator, the automatic mode is chosen from a list, and Start case and End case are keys beside the screen. It shares the gas, uptake and breathing model of the first machine. Everything on it works by touch.</p>}
                     {device === 'primus' && <p className="text-xs text-slate-400 mb-1">A fourth anaesthetic machine, of the older type worked with keys and one rotary knob: a pale screen with black curves, a grey key beside each menu label and under each setting, mode keys under the screen, and vaporisers on the back bar. Press a key, turn the knob, press the knob to confirm. For training only; it is not a manufacturer's software.</p>}
+                    {device === 'prima' && <p className="text-xs text-slate-400 mb-1">A fifth anaesthetic machine, of the mechanical type: oxygen, air and nitrous oxide flowmeters with a float in each tube, pressure gauges, a vaporiser on the back bar, a bellows on the absorber, and a separate ventilator with a small black touch screen, mode tabs down its edge and a wheel to confirm. It has no CO2 or agent monitor of its own: those are read on the patient monitor. For training only; it is not a manufacturer's software.</p>}
                     {device === 'aisys' && <p className="text-xs text-slate-400 mb-1">A third anaesthetic machine, of the type with a touch screen, a column of menu keys down its right edge and one large rotary control: fresh gas and ventilator quick keys along the bottom, an electronic vaporiser, a Bag / Vent switch, and the modes VCV, PCV, PCV-VG, SIMV and PSVPro. Underneath it is the same simulator as machine 2.</p>}
                     {device === 'oxylog' && <p className="text-xs text-slate-400 mb-1">A second transport ventilator, of the type with a small screen, a key for each mode, one rotary knob and four control knobs for tidal volume, rate, maximum pressure and oxygen. Its modes, ranges and start-up values follow the manufacturer's published instructions for use; the position of the keys, the colours, the alarm wording and the device check are the simulator's. For training only; it is not a manufacturer's software.</p>}
                     {device === 'c6' && <p className="text-xs text-slate-400 mb-1">A recreation of an intensive care ventilator: a widescreen touch display with the controls along the bottom, volume- and pressure-controlled modes, ASV and NIV. For training only; it is not a manufacturer's software.</p>}

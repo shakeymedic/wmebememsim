@@ -6,7 +6,7 @@ const { useFakeFirebase, trackErrors, openController, pressStart, live, expect }
 
 test.beforeEach(async ({ context }) => { await useFakeFirebase(context); });
 
-for (const device of ['flow', 'aisys', 'a350', 'primus']) {
+for (const device of ['flow', 'aisys', 'a350', 'primus', 'prima']) {
   test(`machine ${device}: controller, monitor, defibrillator and machine agree at every stage`, async ({ page, context }) => {
     test.setTimeout(420000);
     const errs = { controller: trackErrors(page) };

@@ -145,7 +145,7 @@
         var best = null;
         Object.keys(mirrors || {}).forEach(function (k) {
             var m = mirrors[k];
-            if (!m || (m.model !== 'a350' && m.model !== 'flow' && m.model !== 'aisys' && m.model !== 'primus') || !(Number(m.ts) > (now || Date.now()) - 30000)) return;
+            if (!m || (m.model !== 'a350' && m.model !== 'flow' && m.model !== 'aisys' && m.model !== 'primus' && m.model !== 'prima') || !(Number(m.ts) > (now || Date.now()) - 30000)) return;
             if (!best || Number(m.ts) > Number(best.ts)) best = m;
         });
         return best;
