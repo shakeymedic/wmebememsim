@@ -16,7 +16,7 @@ async function startQuick(page, fields, device) {
   return code;
 }
 
-for (const device of ['flow', 'aisys', 'a350', 'primus']) {
+for (const device of ['flow', 'aisys', 'a350', 'primus', 'prima']) {
   test(`machine ${device}: starts already ventilating with sevoflurane, with the patient the facilitator typed`, async ({ page, context }) => {
     test.setTimeout(120000);
     const errors = trackErrors(page);
