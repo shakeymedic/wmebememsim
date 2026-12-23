@@ -795,6 +795,11 @@
                 if (key === 'KetamineIM') addLogEntry(`Paediatric IM ketamine for procedural sedation: 4 mg/kg${wt ? ` = ${Math.round(4 * wt)} mg` : ''}. Peak dissociation ~5 min, 15-30 min of usable sedation — do NOT stack doses while waiting.`, 'info');
                 if (key === 'Sux') addLogEntry('Suxamethonium in a child: bradycardia is common (and marked with a second dose) — have atropine drawn up.', 'warning');
             }
+            // Anaesthetic scenarios log the handbook's dose (data/ventprofiles.js ANAES_DOSE); adults only.
+            if (ageBandOf(scenario) === 'adult' && scenario.ageRange !== 'Paediatric' && window.VENT_PROFILES && window.VENT_PROFILES.anaesDose) {
+                const anaesLog = window.VENT_PROFILES.anaesDose(scenario.id, key);
+                if (anaesLog) logMsg = anaesLog;
+            }
             // RCUK anaphylaxis (adults and children): no improvement in breathing or circulation
             // despite TWO doses of IM adrenaline is refractory anaphylaxis.
             if (key === 'AdrenalineIM' && ((cur.interventionCounts || {})[key] || 0) + 1 === 2) {

@@ -108,6 +108,38 @@
     // Events with no single treatment (a disconnection, an embolus, the machine faults) are ended by hand.
     var ANAES_TREAT = { mh: ['Dantrolene'], aware: ['Propofol', 'Midazolam'], nmb: ['Roc'], cough: ['Propofol', 'Roc', 'Sux'],
         laryngo: ['Sux', 'Propofol', 'Roc'], cico: ['FONA'], anaph: ['AdrenalineIVSmall', 'AdrenalinePush'], brady: ['Atropine', 'Glycopyrronium'], endo: ['TubeWithdraw'], block: ['Suction', 'Bronchoscopy'] };
+    // What the log says a drug was given as in an anaesthetic scenario (Jake, 23 Dec 2026: the handbook's doses in
+    // the anaesthetic sims only; every other scenario keeps its own wording). Read on 23 Dec 2026 in the
+    // Association of Anaesthetists' Quick Reference Handbook (June 2023 PDF) and, for the two reversal drugs, the BNF.
+    // `all` is every anaesthetic scenario; a scenario's own entry wins.
+    var ANAES_DOSE = {
+        all: {
+            Metaraminol: 'IV Metaraminol bolus administered (adult 500 micrograms, QRH 2-4).',
+            Phenylephrine: 'IV Phenylephrine bolus administered (adult 100 micrograms, QRH 2-4).',
+            Ephedrine: 'IV Ephedrine bolus administered (adult 3-12 mg, QRH 2-4).',
+            Calcium: 'IV Calcium Gluconate administered (adult: 20 mL of 10%, QRH 3-2).',
+            CalciumChloride: 'IV Calcium Chloride administered (adult: 10 mL of 10%, QRH 3-2).',
+            Sugammadex: 'IV Sugammadex administered (routine reversal 2-4 mg/kg; 16 mg/kg is for immediate reversal of rocuronium: BNF). Blockade reversed, spontaneous ventilation returning.'
+        },
+        'an-laryngo': {
+            Propofol: 'IV Propofol administered (laryngospasm: 0.25-0.5 mg/kg, QRH 3-6).',
+            Sux: 'Suxamethonium administered (laryngospasm: 0.25-0.5 mg/kg IV; 4 mg/kg IM, the tongue included, if there is no IV access: QRH 3-6).',
+            Roc: 'IV Rocuronium administered (laryngospasm: 0.25-0.5 mg/kg, QRH 3-6).'
+        },
+        'an-highblock': {
+            Metaraminol: 'IV Metaraminol administered (1-2 mg boluses, repeated: QRH 3-11).',
+            Phenylephrine: 'IV Phenylephrine administered (50-100 microgram boluses, repeated or by infusion: QRH 3-11).',
+            Ephedrine: 'IV Ephedrine administered (6-12 mg boluses, up to 30 mg: QRH 3-11).',
+            Atropine: 'IV Atropine administered (0.6-1.2 mg, QRH 3-11).',
+            Glycopyrronium: 'IV Glycopyrronium (glycopyrrolate) administered (0.2-0.4 mg, QRH 3-11).'
+        }
+    };
+    // The wording for one drug in one scenario, or null (the scenario id is 'VENT_<id>_<time>' in the engine).
+    function anaesDose(scenarioId, key) {
+        var m = /^VENT_(an-[a-z]+)_/.exec(String(scenarioId || ''));
+        if (!m) return null;
+        return (ANAES_DOSE[m[1]] && ANAES_DOSE[m[1]][key]) || ANAES_DOSE.all[key] || null;
+    }
     // The facilitator's problem buttons, grouped as a DOPES check would find them.
     var PROBLEM_GROUPS = [
         ['Tube and circuit', ['tubeout', 'endo', 'block', 'kink', 'disc']],
@@ -241,6 +273,6 @@
     }
 
     window.VENT_PROFILES = { profiles: P, order: ORDER, profileForScenario: profileForScenario, lungFor: lungFor,
-        LUNG_ADJ: LUNG_ADJ, LUNG_ORDER: LUNG_ORDER, PROBLEMS: PROBLEMS, PROBLEM_GROUPS: PROBLEM_GROUPS, PROBLEM_SIGNS: PROBLEM_SIGNS, ANAES_EVENTS: ANAES_EVENTS, ANAES_LABEL: ANAES_LABEL, ANAES_TREAT: ANAES_TREAT, probList: probList, MODES: MODES, MODES_C6: MODES_C6, MODES_OXYLOG: MODES_OXYLOG, MODES_A350: MODES_A350, MODELS: MODELS,
+        LUNG_ADJ: LUNG_ADJ, LUNG_ORDER: LUNG_ORDER, PROBLEMS: PROBLEMS, PROBLEM_GROUPS: PROBLEM_GROUPS, PROBLEM_SIGNS: PROBLEM_SIGNS, ANAES_EVENTS: ANAES_EVENTS, ANAES_LABEL: ANAES_LABEL, ANAES_TREAT: ANAES_TREAT, ANAES_DOSE: ANAES_DOSE, anaesDose: anaesDose, probList: probList, MODES: MODES, MODES_C6: MODES_C6, MODES_OXYLOG: MODES_OXYLOG, MODES_A350: MODES_A350, MODELS: MODELS,
         MODEL_SHORT: MODEL_SHORT, MODEL_MAKE: MODEL_MAKE, modelOf: modelOf, modesFor: modesFor, MODES_FLOW: MODES_FLOW, isAnaes: isAnaes };
 })();

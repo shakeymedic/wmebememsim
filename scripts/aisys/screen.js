@@ -295,3 +295,36 @@ drawWaves = function () {
   ctx.fillText(mName(V.mode), A_X + (A_W - A_X) / 2, 16);
   gLoop(ctx, A_X, 3 * h + 4, 190, A_H - 3 * h - 6);
 };
+
+/* ---------- this machine's alarm messages (23 Dec 2026, Jake: look up the real wording) ----------
+   The message names and priorities are from the list of alarms in the machine's user's reference manual, read on
+   23 Dec 2026 through a web copy of it (an automatic reader's extract of each page, not seen as an image, so a
+   split message or a mispaired priority is possible). When each one comes on is the simulator's rule, as before.
+   Not in that list, so the simulator's own: "Battery low". */
+(function thirdMachineAlarms() {
+  const say = (id, t, p) => { if (!ALARMS[id]) return;
+    Object.defineProperty(ALARMS[id], 't', {get: typeof t === 'function' ? t : () => t, enumerable:true, configurable:true});
+    Object.defineProperty(ALARMS[id], 'p', {get: typeof p === 'function' ? p : () => p, enumerable:true, configurable:true}); };
+  const ag = () => ({sev:'Sev', iso:'Iso', des:'Des'})[agentKey()] || 'Sev';
+  say('phigh', 'Ppeak high', 'hi');
+  say('pcont', 'PEEP high. Blockage?', 'hi');
+  say('plimit', () => ['APVcmv', 'APVsimv'].includes(V.mode) ? 'Pressure limit reached' : 'TV not achieved', () => ['APVcmv', 'APVsimv'].includes(V.mode) ? 'med' : 'low');
+  say('plow', 'Ppeak low. Leak?', 'med');
+  say('apnea', 'Apnea', 'med');
+  say('apnea2', 'Apnea >120 s', 'hi');
+  APNEA2_AFTER = () => Math.max(30, 120 - V.lim.apnoea);   // so the message is true when it comes
+  say('apvent', 'Backup Mode active', 'low');
+  say('mvlow', 'MVexp low', 'med'); say('mvhigh', 'MVexp high', 'med');
+  say('inco2', 'FiCO2 high. Absorbent OK?', 'hi');
+  say('o2low', 'FiO2 low', 'hi'); say('o2high', 'FiO2 high', 'med');
+  say('etco2high', 'EtCO2 high', 'hi'); say('etco2low', 'EtCO2 low', 'med');
+  say('xmachigh', () => 'Et' + ag() + ' high', 'med'); say('xmachigh2', () => 'Et' + ag() + ' high', 'hi');
+  say('xmaclow', () => 'Et' + ag() + ' low', 'low'); say('xmaclow2', () => 'Et' + ag() + ' low', 'low');
+  say('agent2', 'Agent mixture', 'low');
+  say('fglow', 'Unable to drive bellows', 'low');
+  say('nofg', 'No fresh gas flow!', 'hi');
+  say('o2fail', 'O2 supply pressure low', 'hi');
+  say('mains', 'Plug in power cable. On battery.', 'med');
+  say('battmed', 'Battery low', 'med');
+  say('batthi', 'System shutdown', 'hi'); say('battdead', 'System shutdown', 'hi');
+})();

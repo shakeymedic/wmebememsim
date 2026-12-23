@@ -660,12 +660,12 @@
             "Resus / Cardiac": ["AdrenalineIV", "AdrenalinePush", "AdrenalineInfusion", "Amiodarone", "AmiodaroneInfusion", "Atropine", "Adenosine", "Digoxin", "MagSulph", "MagnesiumInfusion", "Calcium", "CalciumChloride", "SodiumBicarb", "AdrenalineIM"],
             // 'Morphine' was a dead slot here: the intervention key is 'Analgesia' (label "Morphine"),
             // so the group rendered one permanently missing button.
-            "RSI / Induction": ["Propofol", "Ketamine", "KetamineIM", "Etomidate", "Thiopentone", "Midazolam", "Alfentanil", "Fentanyl", "Roc", "Sux", "Sugammadex"],
+            "RSI / Induction": ["Propofol", "Ketamine", "KetamineIM", "Etomidate", "Thiopentone", "Midazolam", "Alfentanil", "Fentanyl", "Roc", "Sux", "Sugammadex", "Neostigmine"],
             "Sedation / Analgesia": ["Analgesia", "MorphineIM", "MorphineOral", "Paracetamol", "ParacetamolOral", "Metoclopramide", "Naloxone", "NaloxoneIM", "NaloxoneIN", "Flumazenil"],
             // NICE NG217 / APLS: buccal midazolam is step 1 when there is no IV/IO access, and PR
             // diazepam is the community alternative. Neither existed before Wave 4a.
             "Seizures (by route)": ["MidazolamBuccal", "MidazolamIN", "MidazolamIM", "Lorazepam", "LorazepamIM", "DiazepamIV", "DiazepamPR", "Levetiracetam", "Phenytoin"],
-            "Vasoactive": ["Metaraminol", "Noradrenaline", "Labetalol", "LabetalolInfusion", "Phentolamine"],
+            "Vasoactive": ["Metaraminol", "Phenylephrine", "Noradrenaline", "Labetalol", "LabetalolInfusion", "Phentolamine"],
             // Osmotherapy lowers the modelled ICP in a neuro scenario (so does a tube with normocapnia).
             "Raised ICP": ["HypertonicSaline", "Mannitol"],
             "Antibiotics": ["Antibiotics", "Ceftriaxone", "Tazocin", "Gentamicin", "Benzylpenicillin", "BenzylpenicillinIM"],
