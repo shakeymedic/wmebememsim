@@ -935,7 +935,20 @@
             if (scenario.stabilisers && scenario.stabilisers.includes(key)) {
                 announce = true;
                 const quick = (action.effect && Object.keys(action.effect).length > 0) || ['Procedures', 'Airway', 'Breathing'].indexOf(action.category) !== -1;
+                // A quick stabiliser with a slow onset of its own (hydrocortisone, insulin-dextrose,
+                // a benzodiazepine) lifts the obs only once it acts: pk.onset seconds of sim time.
+                const onset = action.pk ? Math.max(0, Number(action.pk.onset) || 0) : 0;
                 fx(() => {
+                    if (quick && onset > 60) {
+                        addLogEntry(`${action.label}: the patient should start to improve once it acts (about ${Math.round(onset / 60)} min).`, 'success');
+                        simTimeout(() => {
+                            const now = stateRef.current;
+                            if (!now || now.isFinished || RG.inArrest(now.rhythm)) return;
+                            dispatch({ type: 'TRIGGER_IMPROVE', slow: true });
+                            addLogEntry(`Patient condition IMPROVING (${action.label} acting)`, 'success');
+                        }, onset);
+                        return;
+                    }
                     if (quick) dispatch({ type: 'TRIGGER_IMPROVE', slow: true });
                     addLogEntry(quick ? "Patient condition IMPROVING" : "Patient condition STABILISING: the decline has stopped", "success");
                 });
