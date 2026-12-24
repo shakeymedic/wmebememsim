@@ -1132,6 +1132,22 @@
     // routine emergency treatment, and antihistamines have no role in airway, breathing or
     // circulation problems. In anaphylaxis they do not slow the decline.
     const NOT_ANAPHYLAXIS_TREATMENT = ['Hydrocortisone', 'Dexamethasone', 'Chlorphenamine'];
+    // A stabiliser that changes the obs (or is a procedure, airway or breathing support) is a quick
+    // one: the patient visibly improves. The same rule picks the log line in engine.js.
+    const stabiliserActsQuickly = (key) => {
+        const a = INTERVENTIONS[key];
+        return !!a && ((a.effect && Object.keys(a.effect).length > 0) || ['Procedures', 'Airway', 'Breathing'].indexOf(a.category) !== -1);
+    };
+    // Has the stabiliser reached its own onset (pk.onset seconds after the first dose)? With no
+    // onset in the data, or no dose record, it acts at once (as before).
+    const stabiliserActing = (key, cs) => {
+        const a = INTERVENTIONS[key];
+        const onset = a && a.pk ? Math.max(0, Number(a.pk.onset) || 0) : 0;
+        if (!onset) return true;
+        const starts = ((cs && cs.activeDrugs) || []).filter(d => d && d.key === key && Number.isFinite(Number(d.startTime))).map(d => Number(d.startTime));
+        if (!starts.length) return true;
+        return (Number(cs.time) || 0) - Math.min.apply(null, starts) >= onset;
+    };
     const deteriorationTreatmentFactor = (type, cs) => {
         const anaphylaxis = !!(cs && cs.scenario && isAnaphylaxisScenario(cs.scenario));
         const list = (DETERIORATION_TREATMENTS[type] || []).filter(k => !(anaphylaxis && NOT_ANAPHYLAXIS_TREATMENT.indexOf(k) !== -1));
@@ -1141,9 +1157,17 @@
         let n = 0;
         list.forEach(k => { if (given(k)) n++; });
         const stabilisers = (cs && cs.scenario && cs.scenario.stabilisers) || [];
-        // A declared stabiliser is the definitive treatment: decline reverses.
-        if (stabilisers.length && stabilisers.some(given)) return -0.6;
-        return Math.max(-0.6, 1 - 0.45 * n);
+        const byType = Math.max(-0.6, 1 - 0.45 * n);
+        // A declared stabiliser is the definitive treatment. One that acts on the obs (it has an
+        // effect, or it is a procedure, airway or breathing support) reverses the decline, but only
+        // once its own onset (pk.onset in INTERVENTIONS) has passed: hydrocortisone does not act in
+        // seconds. One with no effect on the obs (an antibiotic, heparin, tranexamic acid, a
+        // referral) stops the slide but does not reverse it, which is what the log has always said
+        // ("STABILISING: the decline has stopped").
+        const givenStabs = stabilisers.filter(given);
+        if (givenStabs.some(k => stabiliserActsQuickly(k) && stabiliserActing(k, cs))) return -0.6;
+        if (givenStabs.some(k => !stabiliserActsQuickly(k))) return Math.min(0, byType);
+        return byType;
     };
 
     // =============================================================================================
@@ -1357,7 +1381,7 @@
         return moved;
     };
 
-    window.__pkInternals = { pkFactor, pkPhase, pkRemaining, drugOffsets, composeVitals, buildDrugEntry, paralysisFromDrugs, deteriorationDeltas, applyDeteriorationTick, deteriorationTreatmentFactor, normaliseDeteriorationType, formatVital, clampVital, DEFAULT_VITALS, EFFECT_TARGETS, VITAL_LIMITS, isDrugSpent,
+    window.__pkInternals = { pkFactor, pkPhase, pkRemaining, drugOffsets, composeVitals, buildDrugEntry, paralysisFromDrugs, deteriorationDeltas, applyDeteriorationTick, deteriorationTreatmentFactor, stabiliserActsQuickly, stabiliserActing, normaliseDeteriorationType, formatVital, clampVital, DEFAULT_VITALS, EFFECT_TARGETS, VITAL_LIMITS, isDrugSpent,
         // Exported as a test handle for the categorical-vital guard.
         normalisePupils, isCategoricalVital,
         // Test handles for the metabolic and deterioration models.
@@ -1748,7 +1772,7 @@
         SENSOR_DEFS, STANDARD_SENSOR_KEYS, SYNC_OFFLINE_STATES, VENTILATOR_RATE, VOLUME_KEYS,
         advanceTrendsOneSecond, ageBandOf, applyDeteriorationTick, applyDriveTick, applyRhythmHrBand,
         baseForDisplayed, buildDrugEntry, clampVital, cleanDefibSettings, composeVitals,
-        deteriorationTreatmentFactor, drivenVitals, drugCeilings, drugOffsets, fluidResponsiveness,
+        deteriorationTreatmentFactor, stabiliserActsQuickly, stabiliserActing, drivenVitals, drugCeilings, drugOffsets, fluidResponsiveness,
         getObstruction, getSensors, getUnmetExpectations, hasHighO2Consumption, inferPotassium,
         initialCoreState, initialLogState, initialScenarioState, initialVitalsState, isCategoricalVital,
         isDrugSpent, isVentilated, isVitalValueSafe, keywordObjectivesFor, newRunId, normaliseDeteriorationType,
