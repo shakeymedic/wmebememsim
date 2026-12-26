@@ -146,3 +146,15 @@ test('everything a controller, room monitor, defib tablet and ventilator write p
   validate(SESSION, await page.evaluate(([c]) => window.__fakeRtdb.get(`sessions/${c}`), [code]), `sessions/${code}`, problems);
   expect(problems).toEqual([]);
 });
+
+test('every course the app offers can be requested, and a request holds nothing else', async ({ page, context }) => {
+  await useFakeFirebase(context);
+  await openController(page);
+  const keys = await page.evaluate(() => window.COURSE_ACCESS.map(c => c.key));
+  const rule = RULES.users.$uid.requestedAccess;
+  keys.forEach(k => expect(rule[k], k).toEqual({ '.validate': 'newData.isBoolean()' }));
+  expect(rule.$other).toEqual({ '.validate': false });
+  expect(Object.keys(rule).some(k => k.startsWith('$') && k !== '$other')).toBe(false);
+  // The address an admin sees is the one the account signed in with
+  expect(RULES.users.$uid.email['.validate']).toContain('newData.val() === auth.token.email');
+});

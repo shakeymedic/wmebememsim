@@ -120,7 +120,7 @@
                             {list(s.equipment).length > 0 && <Block title="Equipment"><p className="text-slate-200">{list(s.equipment).join(', ')}</p></Block>}
                             {list(s.learningLinks).length > 0 && (
                                 <Block title="Guidelines and resources">
-                                    <div className="flex flex-col gap-1">{list(s.learningLinks).map((l, i) => <a key={i} href={l.url} target="_blank" rel="noopener noreferrer" className="text-xs text-sky-400 hover:underline">{l.label}</a>)}</div>
+                                    <div className="flex flex-col gap-1">{list(s.learningLinks).filter(Boolean).map((l, i) => window.safeLink(l.url) ? <a key={i} href={window.safeLink(l.url)} target="_blank" rel="noopener noreferrer" className="text-xs text-sky-400 hover:underline">{l.label}</a> : <span key={i} className="text-xs text-slate-300">{l.label}</span>)}</div>
                                 </Block>
                             )}
                         </div>

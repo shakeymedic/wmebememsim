@@ -4,7 +4,8 @@
 // A faculty team shares its own scenarios through a team code: ten characters from the session-code
 // alphabet, made on one device and typed on the others. Scenarios live at teamLibrary/<code>/<id>.
 // Reading and sharing need an account (signed in) as well as the code; only the person who shared a
-// scenario can replace or remove it (database.rules.json). The code is kept on this device.
+// scenario can replace or remove it (database.rules.json). The code is kept on this device for the
+// account that typed it: signing out puts it aside, so the next person to sign in here does not get it.
 // Anyone who is told the code can see the team's scenarios, so treat it like a shared password.
 // =================================================================================================
 (() => {
@@ -19,8 +20,23 @@
         window.crypto.getRandomValues(buf);
         return Array.from(buf, n => A[n % A.length]).join('');
     };
-    const getCode = () => { try { const c = localStorage.getItem(KEY); return isTeamCode(c) ? c : null; } catch (e) { return null; } };
     const setCode = (c) => { try { if (c) localStorage.setItem(KEY, c); else localStorage.removeItem(KEY); } catch (e) {} };
+    // On sign-out: the code moves to the account's own key, and comes back when that account signs in.
+    const parkCode = (uid) => {
+        try {
+            const c = localStorage.getItem(KEY);
+            if (uid && isTeamCode(c)) localStorage.setItem(`${KEY}.${uid}`, c);
+            localStorage.removeItem(KEY);
+        } catch (e) {}
+    };
+    const getCode = (uid) => {
+        try {
+            const parked = uid ? localStorage.getItem(`${KEY}.${uid}`) : null;
+            if (parked) { localStorage.removeItem(`${KEY}.${uid}`); if (isTeamCode(parked)) setCode(parked); }
+            const c = localStorage.getItem(KEY);
+            return isTeamCode(c) ? c : null;
+        } catch (e) { return null; }
+    };
     const listFrom = (raw) => Object.keys(raw || {}).map(k => raw[k])
         .filter(s => s && typeof s === 'object' && typeof s.id === 'string' && typeof s.title === 'string')
         .sort((a, b) => a.title.localeCompare(b.title));
@@ -30,7 +46,7 @@
 
     const TeamLibrary = ({ uid, myScenarios, onLoad, onCopy }) => {
         const { Button, Lucide } = window;
-        const [code, setCodeState] = useState(getCode);
+        const [code, setCodeState] = useState(() => getCode(uid));
         const [join, setJoin] = useState('');
         const [list, setList] = useState([]);
         const [status, setStatus] = useState('idle');   // idle | loading | ready | error
@@ -122,5 +138,5 @@
         );
     };
 
-    window.TeamLib = { isTeamCode, newTeamCode, getCode, setCode, listFrom, forLibrary, withoutLibraryFields, TeamLibrary, LEN };
+    window.TeamLib = { isTeamCode, newTeamCode, getCode, setCode, parkCode, listFrom, forLibrary, withoutLibraryFields, TeamLibrary, LEN };
 })();

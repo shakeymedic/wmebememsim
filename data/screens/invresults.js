@@ -203,7 +203,7 @@
     }
 
     // The panel and chooser wired to a running simulation.
-    function LiveResults({ sim, addLogEntry, intro, canSend = true }) {
+    function LiveResults({ sim, addLogEntry, intro, canSend = true, onClear = null }) {
         const I = INV();
         const [editing, setEditing] = useState(null);
         const [sent, setSent] = useState(null);
@@ -250,6 +250,7 @@
         const clear = () => {
             if (!sim.clearInvestigation) return;
             sim.clearInvestigation();
+            if (onClear) onClear();   // the copy of a course image on the session goes too
             setSent(null);
             if (addLogEntry) addLogEntry('Results and images cleared from the patient screens', 'system');
         };

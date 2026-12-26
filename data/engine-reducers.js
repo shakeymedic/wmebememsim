@@ -520,7 +520,20 @@
                 const tLog = sessionSeconds(cs);
                 // `deviation` carries the structured "performed WITHOUT" record so the debrief can
                 // render a Sequence deviations card rather than re-parsing log text.
-                return { ...state, log: [...state.log, { time: timestamp, simTime: clockText(tLog), msg: action.payload.msg, type: action.payload.type, flagged: action.payload.flagged || false, deviation: action.payload.deviation || null, timeSeconds: tLog }] };
+                return { ...state, log: [...state.log, { time: timestamp, simTime: clockText(tLog), msg: action.payload.msg, type: action.payload.type, flagged: action.payload.flagged || false, deviation: action.payload.deviation || null, timeSeconds: tLog,
+                    ...(action.payload.dose ? { dose: action.payload.dose } : {}) }] };
+            // A dose taken back stays in the log, marked, and is no longer counted (data/cprmetrics.js).
+            case 'DECREMENT_INTERVENTION': {
+                if (!(cs && cs.interventionCounts && cs.interventionCounts[action.payload] > 0)) return state;
+                for (let i = state.log.length - 1; i >= 0; i--) {
+                    const l = state.log[i];
+                    if (l.dose !== action.payload || l.withdrawn) continue;
+                    const marked = state.log.slice();
+                    marked[i] = { ...l, msg: `${l.msg} (taken back)`, withdrawn: true };
+                    return { ...state, log: marked };
+                }
+                return state;
+            }
             case 'TOGGLE_FLAG':
                 const newLog = [...state.log];
                 if(newLog[action.payload]) { newLog[action.payload] = { ...newLog[action.payload], flagged: !newLog[action.payload].flagged }; }
@@ -603,6 +616,9 @@
             default: return state;
         }
     };
+
+    // Which list of the arrest record a drug's doses go in.
+    const arrestDoseKey = (key) => key === 'AdrenalineIV' ? 'adrenaline' : (key === 'Amiodarone' ? 'amiodarone' : null);
 
     const coreReducer = (state, action) => {
         const cs = action.currentState;
@@ -688,10 +704,13 @@
                     defibSettings: cleanDefibSettings(initialCoreState.defibSettings, p.defibSettings),
                     arrest: (p.arrest && typeof p.arrest === 'object')
                         ? { since: Number.isFinite(p.arrest.since) ? p.arrest.since : null, shocks: Number(p.arrest.shocks) || 0,
+                            ...(Number.isFinite(p.arrest.lastShock) ? { lastShock: p.arrest.lastShock } : {}),
                             adrenaline: Array.isArray(p.arrest.adrenaline) ? p.arrest.adrenaline : [], amiodarone: Array.isArray(p.arrest.amiodarone) ? p.arrest.amiodarone : [] }
                         : initialCoreState.arrest,
                     defibStep: (p.defibStep && Number.isFinite(p.defibStep.index)) ? { index: p.defibStep.index, since: Number(p.defibStep.since) || 0, done: !!p.defibStep.done } : null,
                     lastConversion: p.lastConversion || null,
+                    // The facilitator's "next shock converts to", still waiting for that shock.
+                    queuedRhythm: RG.isKnown(p.queuedRhythm) ? RG.canonical(p.queuedRhythm) : null,
                     vent: (p.vent && typeof p.vent === 'object' && window.VENT_PROFILES && window.VENT_PROFILES.profiles[p.vent.profile])
                         ? { profile: p.vent.profile, breathing: p.vent.breathing === true || p.vent.breathing === false ? p.vent.breathing : null,
                             lung: (p.vent.lung && typeof p.vent.lung === 'object') ? { ...p.vent.lung } : {},
@@ -1019,7 +1038,7 @@
                     return { ...state, activeDrugs: revived };
                 }
                 const a = state.arrest || initialCoreState.arrest;
-                const arrestKey = action.payload.key === 'AdrenalineIV' ? 'adrenaline' : (action.payload.key === 'Amiodarone' ? 'amiodarone' : null);
+                const arrestKey = arrestDoseKey(action.payload.key);
                 const arrestAfter = arrestKey && a.since !== null ? { ...a, [arrestKey]: [...a[arrestKey], Number(state.time) || 0] } : a;
                 return { ...state, activeDrugs: [...(state.activeDrugs || []), action.payload], arrest: arrestAfter };
             }
@@ -1168,15 +1187,27 @@
                 const u = action.payload || {};
                 let list = (state.activeDrugs || []).slice();
                 let changed = false;
-                // The dose itself and any rebound or fluid-overload entry it queued.
-                [u.key, u.key + 'Rebound', u.key + 'Overload'].forEach(k => {
+                // The dose itself and any rebound, fluid-overload or overdose entry it queued.
+                [u.key, u.key + 'Rebound', u.key + 'Overload', u.key + 'Overdose'].forEach(k => {
                     for (let i = list.length - 1; i >= 0; i--) {
                         if (list[i] && list[i].key === k && !(Number(list[i].startTime) < Number(u.since))) { list.splice(i, 1); changed = true; break; }
                     }
                 });
                 return changed ? { ...state, activeDrugs: list } : state;
             }
-            case 'DECREMENT_INTERVENTION': const decKey = action.payload; const decCounts = { ...state.interventionCounts }; if (decCounts[decKey] > 0) decCounts[decKey]--; return { ...state, interventionCounts: decCounts };
+            // One dose taken back: from the count, and from the current arrest's record of doses, which the
+            // arrest bar shows. Undo says when the dose was given (since); the tile's minus does not, so
+            // there the record is only cut back when it would show more doses than the count.
+            case 'DECREMENT_INTERVENTION': {
+                const decKey = action.payload; const decCounts = { ...state.interventionCounts };
+                if (!(decCounts[decKey] > 0)) return { ...state, interventionCounts: decCounts };
+                decCounts[decKey]--;
+                const a = state.arrest || initialCoreState.arrest;
+                const recKey = arrestDoseKey(decKey);
+                const given = (recKey && a[recKey]) || [];
+                const back = given.length && (Number.isFinite(action.since) ? given[given.length - 1] >= action.since : given.length > decCounts[decKey]);
+                return { ...state, interventionCounts: decCounts, arrest: back ? { ...a, [recKey]: given.slice(0, -1) } : a };
+            }
             case 'SET_PARALYSIS': {
                 // Accepts either a bare boolean (legacy) or { active, agent, onset, duration }.
                 const p = action.payload;

@@ -1303,7 +1303,8 @@
         const courseMediaRef = useRef(courseMedia); courseMediaRef.current = courseMedia;
         const showCourseImage = (item, withReport) => MSX.showOnMonitor({ sim, sessionID, scenario, item, withReport });
         useEffect(() => () => { if (courseMedia.length && MSX && MSX.clearMonitorImage) MSX.clearMonitorImage(sessionID); }, [sessionID, courseMedia.length]);
-        const clearInvOnMonitor = () => { clearInvestigation(); setInvModal(null); addLogEntry('Results and images cleared from the patient screens', 'system'); };
+        const clearCourseImage = () => { if (courseMedia.length && MSX && MSX.clearMonitorImage) MSX.clearMonitorImage(sessionID); };
+        const clearInvOnMonitor = () => { clearInvestigation(); clearCourseImage(); setInvModal(null); addLogEntry('Results and images cleared from the patient screens', 'system'); };
 
         // A narrow monitor panel (small laptop, or dragged narrow) gets the compact tiles too: the
         // large tiles size their numbers by SCREEN width, so in a narrow panel "120/75" was clipped.
@@ -1420,7 +1421,8 @@
         const subLine = (t) => <span className="text-[10px] font-mono font-normal normal-case tracking-normal opacity-90">{t}</span>;
         const adrLast = lastOf(arrestRec.adrenaline), amioLast = lastOf(arrestRec.amiodarone);
         const arrestBar = (
-                            <div className="grid grid-cols-5 gap-1" data-testid="arrest-bar">
+                            // On a phone the two drugs have their own row: five across left no room for their names.
+                            <div className="grid grid-cols-6 sm:grid-cols-5 gap-1 [&>*]:col-span-2 sm:[&>*]:col-span-1" data-testid="arrest-bar">
                                 <button type="button" onClick={() => sim.toggleCPR && sim.toggleCPR()} aria-pressed={!!cprInProgress} data-testid="arrest-bar-cpr"
                                         className={`${arrestBtn} ${cprInProgress ? 'bg-slate-900 border-red-400 text-red-200' : 'bg-red-600 border-red-300 text-white'}`}>
                                     <span>{cprInProgress ? 'Stop CPR' : 'Start CPR'}</span>{subLine(`Arrest ${arrestRec.since !== null && arrestRec.since !== undefined ? ago(arrestRec.since) : '--'}`)}
@@ -1429,11 +1431,11 @@
                                     <span>Defib</span>{subLine(`${arrestRec.shocks || 0} shock${arrestRec.shocks === 1 ? '' : 's'}${arrestRec.lastShock !== undefined && arrestRec.shocks ? ` · ${ago(arrestRec.lastShock)}` : ''}`)}
                                 </button>
                                 <button type="button" onClick={() => giveTile('AdrenalineIV')} data-testid="arrest-bar-adrenaline" title={(INTERVENTIONS.AdrenalineIV || {}).label}
-                                        className={`${arrestBtn} bg-slate-700 border-slate-400 text-white`}>
+                                        className={`${arrestBtn} max-sm:order-1 max-sm:!col-span-3 bg-slate-700 border-slate-400 text-white`}>
                                     <span>Adrenaline</span>{subLine(adrLast !== null ? `${arrestRec.adrenaline.length} · ${ago(adrLast)} ago` : 'none yet')}
                                 </button>
                                 <button type="button" onClick={() => giveTile('Amiodarone')} data-testid="arrest-bar-amiodarone" title={(INTERVENTIONS.Amiodarone || {}).label}
-                                        className={`${arrestBtn} bg-slate-700 border-slate-400 text-white`}>
+                                        className={`${arrestBtn} max-sm:order-1 max-sm:!col-span-3 bg-slate-700 border-slate-400 text-white`}>
                                     <span>Amiodarone</span>{subLine(amioLast !== null ? `${arrestRec.amiodarone.length} · ${ago(amioLast)} ago` : 'none yet')}
                                 </button>
                                 <button type="button" onClick={() => { setShowROSCMenu(true); setShowArrestMenu(false); }} data-testid="arrest-bar-rosc"
@@ -1968,7 +1970,7 @@
                         {quickSim && window.InvResults && (
                             <Section id="quickInvResults" tone="card" title="Investigations: send or change" defaultOpen={false}
                                      summary={invChangedSummary(scenario)}>
-                                <window.InvResults.LiveResults sim={sim} addLogEntry={addLogEntry} />
+                                <window.InvResults.LiveResults sim={sim} addLogEntry={addLogEntry} onClear={clearCourseImage} />
                             </Section>
                         )}
                         <Section id="resus" title="Rhythm & resus" summary={resusSummary} defaultOpen={true}>
@@ -2575,7 +2577,7 @@
                                 {window.InvResults && (
                                     <Section id="invResults" tone="card" title="What the monitor buttons give" defaultOpen={true}
                                              summary={invChangedSummary(scenario)} className="mb-3">
-                                        <window.InvResults.LiveResults sim={sim} addLogEntry={addLogEntry} />
+                                        <window.InvResults.LiveResults sim={sim} addLogEntry={addLogEntry} onClear={clearCourseImage} />
                                     </Section>
                                 )}
                                 <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
@@ -2800,7 +2802,9 @@
                                  {(invModal === 'X-ray' || invModal === 'CT') && scenario.customImages && scenario.customImages[invModal === 'X-ray' ? 'xray' : 'ct'] && (
                                      <div>
                                          <label className="text-xs text-slate-400 font-bold uppercase mb-1 block">Scenario Image</label>
-                                         <a href={scenario.customImages[invModal === 'X-ray' ? 'xray' : 'ct']} target="_blank" rel="noopener noreferrer" className="text-sky-400 hover:text-sky-300 underline text-sm break-all">{scenario.customImages[invModal === 'X-ray' ? 'xray' : 'ct']}</a>
+                                         {window.safeLink(scenario.customImages[invModal === 'X-ray' ? 'xray' : 'ct'])
+                                             ? <a href={window.safeLink(scenario.customImages[invModal === 'X-ray' ? 'xray' : 'ct'])} target="_blank" rel="noopener noreferrer" className="text-sky-400 hover:text-sky-300 underline text-sm break-all">{scenario.customImages[invModal === 'X-ray' ? 'xray' : 'ct']}</a>
+                                             : <span className="text-slate-300 text-sm break-all">{String(scenario.customImages[invModal === 'X-ray' ? 'xray' : 'ct'])}</span>}
                                      </div>
                                  )}
 

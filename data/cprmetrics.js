@@ -82,7 +82,7 @@
         const firstArrest = arrests[0].start;
         const firstShock = shocks.find(t => t >= firstArrest);
         const adrenaline = (Array.isArray(log) ? log : [])
-            .filter(l => l && Number.isFinite(Number(l.timeSeconds)) && ADRENALINE_IV.test(String(l.msg || '')))
+            .filter(l => l && !l.withdrawn && Number.isFinite(Number(l.timeSeconds)) && ADRENALINE_IV.test(String(l.msg || '')))
             .map(l => Number(l.timeSeconds))
             .filter(t => t >= firstArrest)
             .sort((a, b) => a - b);

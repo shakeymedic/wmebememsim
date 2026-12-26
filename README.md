@@ -811,8 +811,9 @@ Each course is released separately, because different people are entitled to eac
 | CABC | `cabc` | `courseScenarios/cabc/` | `courseImages/cabc/` |
 
 A new course is one line in `COURSE_ACCESS` and `ENTITLEMENT_KEYS` (data/auth.js); the
-`courseScenarios/$course` and `courseImages/$course` rules already cover any key, so no rules publish is
-needed.
+`courseScenarios/$course` and `courseImages/$course` rules already cover any key. For its Request access
+button to work, also add the key under `requestedAccess` in `database.rules.json` and publish the rules
+(since Dec 2026 a request can only name a listed course; `tests/specs/rules.spec.js` checks the list).
 
 A user needs **both** `status: "approved"` **and** the course's entitlement (`entitlements.rcuk: true`,
 `entitlements.etc: true`, `entitlements.cabc: true`, or any mix). Do this from the Admin panel in the app. A user can request each
@@ -820,7 +821,7 @@ course from the locked section or their account panel, which writes a timestampe
 record (`requestedAccess.rcuk`, `requestedAccess.etc`) for you to see in the panel; it cannot grant
 anything. The database rules for `courseScenarios/<course>` and `courseImages/<course>` check the
 entitlement with the same name, so adding another course is a new entry in `COURSE_ACCESS`
-(`data/auth.js`) and `ENTITLEMENT_KEYS`, with no new rule.
+(`data/auth.js`) and `ENTITLEMENT_KEYS`, plus its key under `requestedAccess` in the rules.
 
 ---
 

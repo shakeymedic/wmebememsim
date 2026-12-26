@@ -321,16 +321,24 @@
         },
 
         // ---- Self-service profile fields: the user themselves, or an admin. ----
-        "email":       { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isString() && newData.val().length < 320" },
+        // The admin panel shows this address when deciding who gets course access, so a user can only
+        // record the one they signed in with, never a colleague's.
+        "email":       { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isString() && newData.val().length < 320 && (auth.uid !== $uid || newData.val() === auth.token.email)" },
         "displayName": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isString() && newData.val().length < 120" },
-        "createdAt":   { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isNumber() || newData.isString()" },
-        "lastSeenAt":  { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isNumber() || newData.isString()" },
+        "createdAt":   { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isNumber() || (newData.isString() && newData.val().length <= 40)" },
+        "lastSeenAt":  { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isNumber() || (newData.isString() && newData.val().length <= 40)" },
 
         // Asking for access is not being granted access. This node is writable by the user and
-        // carries no privilege whatsoever; the admin panel reads it to build the request queue.
+        // carries no privilege whatsoever; the admin panel reads it to build the request queue. Only
+        // the courses the app offers (data/auth.js): add a new course's key here as well.
         "requestedAccess": {
           ".write": "auth != null && auth.uid === $uid",
-          "$flag": { ".validate": "newData.isBoolean() || newData.isString() || newData.isNumber()" }
+          "rcuk": { ".validate": "newData.isBoolean()" },
+          "etc": { ".validate": "newData.isBoolean()" },
+          "cabc": { ".validate": "newData.isBoolean()" },
+          "premium": { ".validate": "newData.isBoolean()" },
+          "at": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
         },
 
         "$other": { ".validate": false }
