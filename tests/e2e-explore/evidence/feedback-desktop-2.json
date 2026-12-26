@@ -1,0 +1,12 @@
+{
+  "id": "feedback-desktop-2",
+  "steps": [
+    "Open learner feedback by code",
+    "One response in debrief, reload stays submitted"
+  ],
+  "observations": {},
+  "errors": [],
+  "requests": {},
+  "dialogs": [],
+  "completed": true
+}

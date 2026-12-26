@@ -732,12 +732,13 @@
             return () => { clearInterval(sweep); ref.off('value', onVal); };
         }, [isMonitorMode, sessionID]);
 
-        // Persist a slim snapshot to localStorage every 5s. This is a single interval keyed only on
-        // isMonitorMode: the previous effect re-ran on every vitals tick, and its cleanup cleared the
+        // Persist a slim snapshot (window.SimSnapshot) every 5s, and as the page is left or hidden, so a
+        // reload between two saves keeps the latest notes. This is a single interval keyed only on the
+        // session: the previous effect re-ran on every vitals tick, and its cleanup cleared the
         // pending timeout each time, so at 1Hz the 5s write never actually fired and resume was dead.
         useEffect(() => {
             if (isMonitorMode) return;
-            const id = setInterval(() => {
+            const persist = () => {
                 try {
                     const cur = stateRef.current;
                     if (!cur.scenario || cur.log.length === 0 || cur.isFinished) return;
@@ -787,13 +788,17 @@
                         pacing: cur.pacing || null, remotePacerState: cur.remotePacerState || null, pacingThreshold: cur.pacingThreshold,
                         ventLink: cur.ventLink !== false, assessments: cur.assessments || {}
                     };
-                    localStorage.setItem('wmebem_sim_state', JSON.stringify(slim));
+                    window.SimSnapshot.save(sessionID, slim);
                 } catch (e) {
                     console.warn('localStorage persist failed', e);
                 }
-            }, 5000);
-            return () => clearInterval(id);
-        }, [isMonitorMode]);
+            };
+            const onHidden = () => { if (document.visibilityState === 'hidden') persist(); };
+            const id = setInterval(persist, 5000);
+            window.addEventListener('pagehide', persist);
+            document.addEventListener('visibilitychange', onHidden);
+            return () => { clearInterval(id); window.removeEventListener('pagehide', persist); document.removeEventListener('visibilitychange', onHidden); };
+        }, [isMonitorMode, sessionID]);
 
         // THE FACILITATOR'S REMOTE CONTROL OF ONE VENTILATOR (phase 3): sessions/<CODE>/ventCmd, read
         // and removed by the ventilator it is addressed to. The ventilator logs what it did.
@@ -817,6 +822,56 @@
         return {
             sendDeviceEvent, sendVentCommand
         };
+    };
+
+    // THE RESUME SNAPSHOT. localStorage holds the last run saved on this device, for when the tab was
+    // closed; every controller tab in the browser writes it. So each tab also keeps its own run in
+    // sessionStorage: with two controllers open, a reload must offer that tab's run, not the other's.
+    const SNAPSHOT_KEY = 'wmebem_sim_state', SIGNED_OUT_KEY = 'wmebem_signed_out_at';
+    const readSnapshot = (store) => {
+        try {
+            const s = JSON.parse(window[store].getItem(SNAPSHOT_KEY) || 'null');
+            return s && s.scenario ? s : null;
+        } catch (e) { console.warn('Session recovery unavailable (storage blocked or unreadable)', e); return null; }
+    };
+    const dropSnapshot = (store) => { try { window[store].removeItem(SNAPSHOT_KEY); } catch (e) {} };
+    // Another open controller tab is using this code (its claim, refreshed every 2 s: see App in index.html).
+    const usedByAnotherTab = (code, mine) => {
+        if (!code || code === mine) return false;
+        try {
+            const hb = JSON.parse(localStorage.getItem('wmebem_ctrl_tab_' + code) || 'null');
+            return !!hb && Date.now() - Number(hb.ts) < 6000;
+        } catch (e) { return false; }
+    };
+    window.SimSnapshot = {
+        save(code, slim) {
+            const text = JSON.stringify({ ...slim, sessionCode: code || null, savedAt: Date.now() });
+            try { sessionStorage.setItem(SNAPSHOT_KEY, text); } catch (e) { dropSnapshot('sessionStorage'); }   // full: no copy rather than an old one
+            localStorage.setItem(SNAPSHOT_KEY, text);
+        },
+        // The run to offer in this tab, or null.
+        load(code) {
+            const last = readSnapshot('localStorage');
+            if (last && last.sessionCode && last.sessionCode === code) return last;
+            const own = readSnapshot('sessionStorage');
+            if (own && !window.SimSnapshot.beforeSignOut(own.savedAt)) return own;
+            return last && !usedByAnotherTab(last.sessionCode, code) ? last : null;
+        },
+        // This tab's run is over: another open tab's is left alone.
+        clear(code) {
+            dropSnapshot('sessionStorage');
+            const last = readSnapshot('localStorage');
+            if (!last || !usedByAnotherTab(last.sessionCode, code)) dropSnapshot('localStorage');
+        },
+        // Signing out drops the runs of every tab: another tab's own copy cannot be reached from here,
+        // so it is ignored from now on instead.
+        signedOut() {
+            dropSnapshot('sessionStorage'); dropSnapshot('localStorage');
+            try { localStorage.setItem(SIGNED_OUT_KEY, String(Date.now())); } catch (e) {}
+        },
+        beforeSignOut(ts) {
+            try { return (Number(ts) || 0) <= Number(localStorage.getItem(SIGNED_OUT_KEY) || -1); } catch (e) { return false; }
+        }
     };
 
     window.__EngineSync = { useSessionSync };

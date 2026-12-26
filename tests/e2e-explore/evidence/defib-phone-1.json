@@ -1,0 +1,15 @@
+{
+  "id": "defib-phone-1",
+  "steps": [
+    "Linked defibrillator and mode selector",
+    "Reload and resume a saved run",
+    "Resumed and restarted"
+  ],
+  "observations": {
+    "rhythmRestored": true
+  },
+  "errors": [],
+  "requests": {},
+  "dialogs": [],
+  "completed": true
+}

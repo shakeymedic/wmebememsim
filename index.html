@@ -509,7 +509,7 @@
                     setView('livesim');
                 } catch (e) {
                     console.error('Failed to resume session', e);
-                    try { localStorage.removeItem('wmebem_sim_state'); } catch (err) {}
+                    window.SimSnapshot.clear(sessionID);
                     setResumeData(null);
                     alert('That saved session could not be restored and has been cleared.');
                 }
@@ -525,14 +525,8 @@
                     setResumeData({ scenario: engine.state.scenario, live: true });
                     return;
                 }
-                let saved = null;
-                try { saved = localStorage.getItem('wmebem_sim_state'); } catch (e) { console.warn('Session recovery unavailable (storage blocked)', e); }
-                if (saved && view === 'setup') {
-                    try {
-                        const parsed = JSON.parse(saved);
-                        if (parsed && parsed.scenario) setResumeData(parsed);
-                    } catch(e) { console.warn('Discarding unreadable saved session', e); }
-                }
+                const saved = window.SimSnapshot.load(sessionID);
+                if (saved) setResumeData(saved);
             }, [view]);
 
             // --- RENDER ---
@@ -613,7 +607,7 @@
                                 setView={setView} 
                                 onRestart={() => {
                                     // A finished run is not offered for resuming.
-                                    try { localStorage.removeItem('wmebem_sim_state'); } catch (e) {}
+                                    window.SimSnapshot.clear(sessionID);
                                     setResumeData(null);
                                     engine.reset(); setView('setup');
                                 }}

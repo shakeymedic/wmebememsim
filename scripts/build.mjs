@@ -229,12 +229,13 @@ const stamp = (swRel, files) => {
     if (src === before) fail(`${swRel}: VERSION / PRECACHE markers not found`);
     fs.writeFileSync(f, src);
 };
-// The app: every file except source maps, the defib tablet's own folder and the workers.
+// The app: every file except source maps and the workers. The two device pages are included, so the room
+// monitor can bring in a defib or ventilator that has never been opened on it, with no internet.
 // The guide PDFs are left out: they are large and only wanted on demand (the guide pages are kept).
 // So are the investigation images (several MB together), the extra patient-picture skin tones and bariatric bodies (images/patient/tones/, about 2 MB) and the patient voice clips (voices/): the room monitor fetches the loaded
 // scenario's images when the scenario starts, and the worker stores each one as it is fetched.
-const appFiles = listFiles(OUT).filter(r => !r.endsWith('.map') && !r.endsWith('.pdf') && !r.startsWith('defib/') && !r.startsWith('vent/') && !r.startsWith('images/investigations/') && !r.startsWith('images/patient/tones/') && !r.startsWith('voices/') && !['sw.js', '_redirects'].includes(r));
-stamp('sw.js', ['./', ...appFiles]);
+const appFiles = listFiles(OUT).filter(r => !r.endsWith('.map') && !r.endsWith('.pdf') && !r.startsWith('images/investigations/') && !r.startsWith('images/patient/tones/') && !r.startsWith('voices/') && !['sw.js', 'defib/sw.js', 'vent/sw.js', '_redirects'].includes(r));
+stamp('sw.js', ['./', 'defib/', 'vent/', ...appFiles]);
 // Each device tablet (defib, ventilator): its folder plus every file its page loads from the rest of the site.
 const deviceFiles = (dev) => {
     const html = fs.readFileSync(path.join(OUT, dev, 'index.html'), 'utf8');
@@ -244,7 +245,7 @@ const deviceFiles = (dev) => {
 const defibFiles = deviceFiles('defib'), ventFiles = deviceFiles('vent');
 stamp('defib/sw.js', ['./', ...defibFiles]);
 stamp('vent/sw.js', ['./', ...ventFiles]);
-log(`service workers stamped ${VERSION} (app ${appFiles.length + 1} files, defib ${defibFiles.length + 1}, ventilator ${ventFiles.length + 1})`);
+log(`service workers stamped ${VERSION} (app ${appFiles.length + 3} files, defib ${defibFiles.length + 1}, ventilator ${ventFiles.length + 1})`);
 
 // ---- 6. refuse to ship a half-converted site -------------------------------------------------
 const problems = [];

@@ -233,11 +233,12 @@
         // Saving changes only the fields the author changed (see patchScenario).
         const buildOrigRef = useRef(null);
         // A blank Builder. After a save the next scenario built is a new one, not the saved one again.
+        const BLANK_FORM = { id: null, title: "", name: "", age: 40, sex: "Male", cat: "Medical", desc: autoDesc(40, "Male", ""), descDirty: false,
+            pmh: "Hypertension", dhx: "Nil", allergies: "NKDA", difficulty: "Intermediate", cxrUrl: "", ctUrl: "", invResults: {}, learningObj: "", customActions: "",
+            vitals: { hr: 80, bpSys: 120, rr: 16, spO2: 98, temp: 37, gcs: 15, rhythm: "Sinus Rhythm" }, hf: 'hf0' };
         const newBuilder = () => {
             buildOrigRef.current = null;
-            applyForm({ id: null, title: "", name: "", age: 40, sex: "Male", cat: "Medical", desc: autoDesc(40, "Male", ""), descDirty: false,
-                pmh: "Hypertension", dhx: "Nil", allergies: "NKDA", difficulty: "Intermediate", cxrUrl: "", ctUrl: "", invResults: {}, learningObj: "", customActions: "",
-                vitals: { hr: 80, bpSys: 120, rr: 16, spO2: 98, temp: 37, gcs: 15, rhythm: "Sinus Rhythm" }, hf: 'hf0' });
+            applyForm(BLANK_FORM);
         };
         // mine: one of the account's own scenarios, which saving updates whatever its id looks like.
         // Anything else (a library or course scenario) is a starting point for a new one.
@@ -254,7 +255,7 @@
                 pmh: Array.isArray(s.pmh) ? s.pmh.join(", ") : (s.pmh || ""),
                 dhx: Array.isArray(s.dhx) ? s.dhx.join(", ") : (s.dhx || "Nil"),
                 allergies: Array.isArray(s.allergies) ? s.allergies.join(", ") : (s.allergies || "NKDA"),
-                difficulty: s.difficulty || "Intermediate",
+                difficulty: (typeof s.difficulty === 'string' && s.difficulty) || "Intermediate",
                 cxrUrl: s.customImages?.xray || "",
                 ctUrl: s.customImages?.ct || "",
                 invResults: (s.invResults && typeof s.invResults === 'object') ? s.invResults : {},
@@ -279,14 +280,18 @@
             setMode('builder');
         };
 
-        // Signing in with Google in this window leaves the page (data/auth.js says when). What is in
-        // the Builder is kept in this tab until the page comes back, then put back and the copy deleted.
+        // Signing in with Google in this window leaves the page (data/auth.js says when), and so do the
+        // browser's Back and Reload. What is in the Builder is kept in this tab until the page comes
+        // back, then put back and the copy deleted. Not after signing out: the next person may not be the author.
+        const wasSignedIn = useRef(false);
+        const signedOutHere = useRef(false);
+        useEffect(() => { signedOutHere.current = !uid && (signedOutHere.current || wasSignedIn.current); wasSignedIn.current = !!uid; }, [uid]);
         const DRAFT_KEY = 'emsim.builderDraft';
         useEffect(() => {
             try {
                 const d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null');
                 sessionStorage.removeItem(DRAFT_KEY);
-                if (d && d.form && d.form.vitals) {
+                if (d && d.form && d.form.vitals && !window.SimSnapshot.beforeSignOut(d.savedAt)) {
                     buildOrigRef.current = d.orig || null;
                     applyForm(d.form);
                     setShowWetflag(d.form.showWetflag === true);
@@ -295,12 +300,19 @@
             } catch (e) {}
             const leaving = () => {
                 if (builderNow.current.mode !== 'builder') return;
-                try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ form: builderNow.current.form, orig: buildOrigRef.current })); } catch (e) {}
+                try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ form: builderNow.current.form, orig: buildOrigRef.current, savedAt: Date.now() })); } catch (e) {}
+            };
+            // Leaving any other way: only a form with something changed in it.
+            const pageLeft = () => {
+                const now = builderNow.current.form, was = (buildOrigRef.current && buildOrigRef.current.form) || BLANK_FORM;
+                if (!signedOutHere.current && Object.keys(BLANK_FORM).some(k => JSON.stringify(now[k]) !== JSON.stringify(was[k]))) leaving();
             };
             const stayed = () => { try { sessionStorage.removeItem(DRAFT_KEY); } catch (e) {} };
             window.addEventListener('emsim-signin-leaving', leaving);
             window.addEventListener('emsim-signin-stayed', stayed);
-            return () => { window.removeEventListener('emsim-signin-leaving', leaving); window.removeEventListener('emsim-signin-stayed', stayed); };
+            window.addEventListener('pagehide', pageLeft);
+            window.addEventListener('pageshow', stayed);   // the browser kept the page itself, form and all
+            return () => { window.removeEventListener('pagehide', pageLeft); window.removeEventListener('pageshow', stayed); window.removeEventListener('emsim-signin-leaving', leaving); window.removeEventListener('emsim-signin-stayed', stayed); };
         }, []);
 
         const exportCustomScenarios = () => {
@@ -335,7 +347,8 @@
         };
 
         const DIFF_COLOURS = { Beginner: 'bg-emerald-900/50 text-emerald-400 border-emerald-800', Intermediate: 'bg-amber-900/50 text-amber-400 border-amber-800', Advanced: 'bg-red-900/50 text-red-400 border-red-800' };
-        const DiffBadge = ({ d }) => d ? <span className={`text-[9px] px-1 rounded border ${DIFF_COLOURS[d] || DIFF_COLOURS.Intermediate}`}>{d.toUpperCase()}</span> : null;
+        // An imported file can hold a difficulty that is not text: no badge, rather than the whole list failing.
+        const DiffBadge = ({ d }) => d && typeof d === 'string' ? <span className={`text-[9px] px-1 rounded border ${DIFF_COLOURS[d] || DIFF_COLOURS.Intermediate}`}>{d.toUpperCase()}</span> : null;
 
         // The whole scenario a Builder form describes.
         const scenarioFromForm = (f, finalName) => {
@@ -410,11 +423,14 @@
 
         // run: start it straight away. Signed out it only runs; signed in it is saved first.
         const saveCustomScenario = (run = true) => {
-            if(!buildTitle) return alert("Please add a title");
+            if(!buildTitle.trim()) return alert("Please add a title");
             // Reject rather than clamp: a silently corrected age used to reclassify the scenario as
             // paediatric and produce WETFLAG doses for a patient the facilitator never described.
             const problems = Object.values(builderErrors).filter(Boolean);
             if (problems.length) return alert("Please correct the following before running:\n\n" + problems.join("\n"));
+
+            // Saving cuts a longer title (data/auth.js forStorage), which could lose the part that tells two apart.
+            if (canSave && buildTitle.length > US.TITLE_MAX) return alert(`The title is ${buildTitle.length} characters long. Please shorten it to ${US.TITLE_MAX} or fewer before saving.`);
 
             const finalName = buildName.trim() || generateName(buildSex);
             const orig = buildOrigRef.current;

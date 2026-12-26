@@ -1,0 +1,18 @@
+{
+  "id": "recovery-phone-2",
+  "steps": [
+    "Tab A: start Quick Sim and wait for recovery snapshot",
+    "Tab B: start Defib Sim under a different code",
+    "Tab A: reload, verify original code, resume"
+  ],
+  "observations": {
+    "differentCodes": true,
+    "codeRetained": true,
+    "restoredDefibInA": true,
+    "sameRunAsB": true
+  },
+  "errors": [],
+  "requests": {},
+  "dialogs": [],
+  "completed": true
+}

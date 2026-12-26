@@ -1,0 +1,16 @@
+{
+  "id": "pairing-desktop-1",
+  "steps": [
+    "First visit and joining validation",
+    "Pair second tab with lower-case code",
+    "Quick Sim range checks and linked monitor",
+    "Monitor rejoined after reload"
+  ],
+  "observations": {
+    "monitorWidth": 1280
+  },
+  "errors": [],
+  "requests": {},
+  "dialogs": [],
+  "completed": true
+}
