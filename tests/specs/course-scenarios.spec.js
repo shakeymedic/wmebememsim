@@ -105,7 +105,7 @@ test('team leader assessment: briefing and controller open the sheet, the debrie
   await expect(page.getByRole('dialog', { name: /Mark sheet: Assessment 3/ })).toBeVisible();
   await page.getByRole('dialog', { name: /Mark sheet: Assessment 3/ }).getByRole('button', { name: 'Close', exact: true }).click();
 
-  await page.getByRole('button', { name: 'Finish' }).first().click();
+  await page.getByRole('button', { name: 'Finish' }).first().click(); await page.getByTestId('end-debrief').click();
   await expect(page.getByText('Simulation Complete')).toBeVisible();
   const deb = page.getByTestId('debrief-marksheet');
   await expect(deb).toBeVisible();
@@ -308,7 +308,17 @@ test('course images: the mark sheet shows them with their credit and sends one t
   // The mark scheme itself never reaches the session
   const sess = await page.evaluate(([c]) => JSON.stringify(window.__fakeRtdb.get(`sessions/${c}/live`) || {}), [code]);
   expect(sess).not.toContain('markScheme');
+
+  // The copy on the session goes when results are cleared, and when the controller itself goes
+  const copy = () => monitor.evaluate(([c]) => window.__fakeRtdb.get(`sessions/${c}/courseImage`), [code]);
+  await expect.poll(async () => !!(await copy())).toBe(true);
+  await live.getByTestId('mark-media-clear').click();
+  await expect.poll(copy).toBeNull();
+  await live.getByTestId('mark-media-item').filter({ hasText: 'X-ray (1/2)' }).getByRole('button', { name: 'Show on monitor' }).click();
+  await expect.poll(async () => !!(await copy())).toBe(true);
   expect(errors).toEqual([]);
+  await page.goto('about:blank');
+  await expect.poll(copy).toBeNull();
 });
 
 test('admin: an upload routes ETC to its own place, moves an old ETC copy and stores the images', async ({ page }) => {

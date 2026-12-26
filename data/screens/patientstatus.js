@@ -286,7 +286,7 @@
                     <rect x="155" y="11" width="56" height="22" rx="2" fill="#020617" />
                     {a.ventilating && <path d="M157 28 l4 -12 h10 l3 12 h4 l4 -12 h10 l3 12 h4 l4 -12 h4" stroke={ventCol} strokeWidth="1" fill="none" />}
                     {!a.ventilating && <text x="183" y="25" fontSize="7" textAnchor="middle" fill={ventCol} fontWeight="bold">{a.vent.state === 'ventilating' ? (a.highFlow ? 'HFO' : a.manual ? 'MAN' : 'no link') : a.vent.state}</text>}
-                    <text x="183" y="44" fontSize="7.5" textAnchor="middle" fill={ventCol} fontWeight="bold">{a.model === 'a350' ? 'ANAESTHETIC' : a.model === 'c6' ? 'ICU' : 'TRANSPORT'}</text>
+                    <text x="183" y="44" fontSize="7.5" textAnchor="middle" fill={ventCol} fontWeight="bold">{a.model === 'a350' || a.model === 'flow' || a.model === 'aisys' || a.model === 'primus' || a.model === 'prima' ? 'ANAESTHETIC' : a.model === 'c6' ? 'ICU' : 'TRANSPORT'}</text>
                 </g>}
                 {a.pads && <g data-part="defib">
                     <rect x="150" y="112" width="66" height="34" rx="5" fill="#1c1917" stroke="#f97316" strokeWidth="1.5" />
@@ -437,7 +437,7 @@
     const PictureButton = ({ pic, className = '' }) => (
         <button type="button" onClick={pic.toggle} aria-pressed={pic.shown} data-testid="picture-on-monitor"
                 title={pic.shown ? 'Take the patient picture off the patient monitor' : 'Show this picture on the patient monitor, for the team to see'}
-                className={`flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border ${pic.shown ? 'bg-sky-900/50 border-sky-400 text-sky-100' : 'border-sky-600 text-sky-300 hover:bg-sky-900/40'} ${className}`}>
+                className={`tap44-up relative flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border ${pic.shown ? 'bg-sky-900/50 border-sky-400 text-sky-100' : 'border-sky-600 text-sky-300 hover:bg-sky-900/40'} ${className}`}>
             {pic.shown ? 'Hide from monitor' : 'Show on monitor'}
         </button>
     );
@@ -460,7 +460,7 @@
     const SidePictureButton = ({ side, className = '' }) => (
         <button type="button" onClick={side.toggle} aria-pressed={side.on} data-testid="picture-beside-monitor"
                 title={side.on ? 'Take the patient picture from beside the monitor' : 'Show the live patient picture beside the monitor on tablets and larger screens, so the team can see what is attached (phones keep the monitor as it is)'}
-                className={`flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border ${side.on ? 'bg-sky-900/50 border-sky-400 text-sky-100' : 'border-sky-600 text-sky-300 hover:bg-sky-900/40'} ${className}`}>
+                className={`tap44-up relative flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border ${side.on ? 'bg-sky-900/50 border-sky-400 text-sky-100' : 'border-sky-600 text-sky-300 hover:bg-sky-900/40'} ${className}`}>
             {side.on ? 'Beside monitor: on' : 'Beside monitor'}
         </button>
     );
@@ -661,7 +661,7 @@
             // Bring the controller's own defib controls (charge, shock) into view as well.
             if (!defibOpen) setTimeout(() => { try { const el = document.querySelector('[data-testid="defib-panel"]'); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 80);
         };
-        const resusButtons = a.arrest ? (
+        const resusButtons = (a.arrest || cprOn) ? (
             <span className="inline-flex gap-1 flex-none" data-testid="status-resus">
                 <button type="button" data-testid="status-cpr" onClick={() => sim.toggleCPR && sim.toggleCPR()} aria-pressed={cprOn}
                         title={cprOn ? 'Stop chest compressions (logged)' : 'Start chest compressions (logged)'}
@@ -701,26 +701,36 @@
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 py-1">
                     <span className={`flex-none w-2.5 h-2.5 rounded-full ${a.tone === 'red' ? 'bg-red-500 animate-pulse' : a.tone === 'amber' ? 'bg-amber-400' : a.tone === 'cyan' ? 'bg-cyan-400' : 'bg-emerald-400'}`} aria-hidden="true" />
                     {/* On a phone the headline has the row to itself and the buttons wrap under it. */}
-                    <div className="min-w-0 flex-1 max-md:basis-[calc(100%-1.5rem)]">
+                    <div className="min-w-0 flex-1 max-lg:basis-[calc(100%-1.5rem)]">
                         <span className="text-[9px] uppercase tracking-widest font-bold text-slate-400 mr-2">Patient now</span>
                         <span data-testid="patient-headline" className="text-sm md:text-base font-bold">{a.headline}</span>
+                        {/* A child's age and weight stay in sight: doses and energies depend on them. */}
+                        {(() => {
+                            const sc = state.scenario || {};
+                            const age = Number(sc.patientAge);
+                            const kg = Number((sc.wetflag && sc.wetflag.weight) || sc.weight);
+                            if (!(sc.ageRange === 'Paediatric' || (Number.isFinite(age) && age < 16))) return null;
+                            const ageTxt = !Number.isFinite(age) ? '' : age < 0.25 ? `${Math.max(1, Math.round(age * 52))} wk` : age < 2 ? `${Math.max(1, Math.round(age * 12))} mo` : `${Math.round(age)} y`;
+                            const txt = [ageTxt, Number.isFinite(kg) && kg > 0 ? `${kg} kg` : ''].filter(Boolean).join(' \u00b7 ');
+                            return txt ? <span data-testid="child-age-weight" className="ml-2 inline-block px-1.5 rounded bg-sky-900/70 border border-sky-500 text-sky-100 text-xs font-bold align-middle whitespace-nowrap">{txt}</span> : null;
+                        })()}
                     </div>
                     {/* The "Screens show: Monitor | Defib | Ventilator" switch (data/screens/screenspanel.js). On a
                         phone it takes its own full-width row under the headline, so the headline is not squeezed. */}
-                    {extra && <div className="min-w-0 max-md:order-last max-md:w-full">{extra}</div>}
+                    {extra && <div className="min-w-0 max-lg:order-last max-lg:w-full">{extra}</div>}
                     {withScenario && collapsed && (
-                        <button type="button" onClick={() => setShowFull(true)} data-testid="open-full-scenario-compact" className="flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border border-sky-500 text-sky-200 hover:bg-sky-900/40">
+                        <button type="button" onClick={() => setShowFull(true)} data-testid="open-full-scenario-compact" className="tap44-up relative flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border border-sky-500 text-sky-200 hover:bg-sky-900/40">
                             Full scenario
                         </button>
                     )}
                     {setUp && notStarted && state.scenario && (
-                        <button type="button" onClick={() => setShowSetup(true)} aria-label="Set up the patient" className="flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border border-amber-400 bg-amber-700 text-white hover:bg-amber-600">Set up patient</button>
+                        <button type="button" onClick={() => setShowSetup(true)} aria-label="Set up the patient" className="tap44-up relative flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border border-amber-400 bg-amber-700 text-white hover:bg-amber-600">Set up patient</button>
                     )}
                     {state.scenario && <PictureButton pic={pic} />}
                     {/* Only in the full strip: in the one-line strip it wrapped the row on a 1024 px laptop and
                         pushed ARREST/CPR below the fold. Also in Set up the patient. */}
                     {state.scenario && !collapsed && <SidePictureButton side={side} />}
-                    <button type="button" onClick={toggle} aria-expanded={!collapsed} title={collapsed ? 'Show the patient figure and details' : 'Make this strip one line'} className="flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border border-slate-600 text-slate-300 hover:bg-slate-700">
+                    <button type="button" onClick={toggle} aria-expanded={!collapsed} title={collapsed ? 'Show the patient figure and details' : 'Make this strip one line'} className="tap44-up relative flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border border-slate-600 text-slate-300 hover:bg-slate-700">
                         {collapsed ? 'More' : 'Less'}
                     </button>
                 </div>
@@ -763,11 +773,11 @@
                         {VP && showVent && ventInPlay && (
                             <div className="flex-none flex flex-col gap-1 w-full sm:w-auto sm:min-w-[11rem]" data-testid="status-vent">
                                 <span className="text-[9px] uppercase font-bold text-slate-400">Ventilator</span>
-                                <div className="flex gap-1" role="group" aria-label="Choose the ventilator">
+                                <div className="flex flex-wrap gap-1" role="group" aria-label="Choose the ventilator">
                                     {Object.keys(VP.MODELS).map(m => (
                                         <button key={m} type="button" aria-pressed={model === m} title={VP.MODELS[m]} onClick={() => setModel(m)}
                                                 className={`px-2 py-1 rounded border text-[10px] font-bold ${model === m ? 'bg-cyan-700 border-cyan-400 text-white' : 'bg-slate-900 border-slate-600 text-slate-300 hover:border-cyan-500'}`}>
-                                            {{ t1: 'Transport', c6: 'ICU', a350: 'Anaesthetic' }[m] || m}
+                                            {{ t1: 'Transport', oxylog: 'Transport 2', c6: 'ICU', a350: 'Anaesthetic', flow: 'Anaesthetic 2', aisys: 'Anaesthetic 3', primus: 'Anaesthetic 4', prima: 'Anaesthetic 5' }[m] || m}
                                         </button>
                                     ))}
                                 </div>

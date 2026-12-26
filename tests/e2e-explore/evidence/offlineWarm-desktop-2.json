@@ -1,0 +1,41 @@
+{
+  "id": "offlineWarm-desktop-2",
+  "steps": [
+    "Open each embedded device while connected, then take it away",
+    "Reopen defib on the paired monitor",
+    "Reopen vent on the paired monitor",
+    "Switched back to monitor"
+  ],
+  "observations": {
+    "defib": {
+      "present": true,
+      "appShell": false,
+      "title": false,
+      "loading": false
+    },
+    "vent": {
+      "present": true,
+      "appShell": false,
+      "title": false,
+      "loading": false
+    }
+  },
+  "errors": [],
+  "requests": {
+    "net::ERR_INTERNET_DISCONNECTED /defib/index.html fetch": 1,
+    "net::ERR_INTERNET_DISCONNECTED /data/rhythms.js fetch": 1,
+    "net::ERR_INTERNET_DISCONNECTED /data/defibsim.js fetch": 1,
+    "net::ERR_INTERNET_DISCONNECTED /vendor/firebase/firebase-app.js fetch": 2,
+    "net::ERR_INTERNET_DISCONNECTED /vendor/firebase/firebase-database.js fetch": 2,
+    "net::ERR_INTERNET_DISCONNECTED /data/local-link.js fetch": 2,
+    "net::ERR_INTERNET_DISCONNECTED /vendor/firebase/firebase-app-check.js fetch": 2,
+    "net::ERR_INTERNET_DISCONNECTED /data/firebase-config.js fetch": 2,
+    "net::ERR_INTERNET_DISCONNECTED /defib/device.css fetch": 1,
+    "net::ERR_INTERNET_DISCONNECTED /defib/images/logo.png fetch": 1,
+    "net::ERR_INTERNET_DISCONNECTED /defib/fonts/share-tech-mono.woff2 fetch": 1,
+    "net::ERR_INTERNET_DISCONNECTED /vent/index.html fetch": 1,
+    "net::ERR_INTERNET_DISCONNECTED /data/ventprofiles.js fetch": 1
+  },
+  "dialogs": [],
+  "completed": true
+}

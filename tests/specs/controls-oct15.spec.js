@@ -34,7 +34,7 @@ test('the sound prompt only shows while the patient screen cannot play sound', a
   }
   await expect.poll(() => monitor.evaluate(() => window.__monitorEngine.audioContextState)).toBe('running');
   // The next scenario remounts the monitor (it waits in between): sound is still allowed, so no prompt.
-  await page.getByRole('button', { name: 'Finish' }).first().click();
+  await page.getByRole('button', { name: 'Finish' }).first().click(); await page.getByTestId('end-debrief').click();
   await expect(page.getByText('Simulation Complete')).toBeVisible();
   await page.getByRole('button', { name: 'Exit to Menu' }).click();
   await expect.poll(() => monitor.evaluate(() => !!window.__monitorEngine.state.liveSeen)).toBe(false);
@@ -91,7 +91,7 @@ test('a premade scenario shows its summary, the full scenario, and the leg fract
   await startQuickSim(page);
   await loadPremade(page, 'AM002', { quickSim: false, profile: 'A 30-year-old motorcyclist with a closed fracture of the left femur.' });
   const summary = page.getByTestId('scenario-summary');
-  await expect(summary).toContainText('Severe Sepsis');
+  await expect(summary).toContainText('Sepsis (Pneumonia)');
   expect(await parts(page)).toEqual(expect.arrayContaining(['limbs', 'injury-thigh-fracture']));
   expect(await page.evaluate(() => window.Injuries.forScenario(window.__simEngine.state.scenario).map(i => `${i.region}:${i.kind}:${i.side}`))).toContain('thigh:fracture:L');
   expect(await parts(page)).not.toContain('traction');
@@ -113,7 +113,7 @@ test('Finish pressed by mistake: Back to scenario returns to the same run, pause
   await startQuickSim(page);
   await pressStart(page);
   const runId = await page.evaluate(() => window.__simEngine.state.runId);
-  await page.getByRole('button', { name: 'Finish' }).first().click();
+  await page.getByRole('button', { name: 'Finish' }).first().click(); await page.getByTestId('end-debrief').click();
   await expect(page.getByText('Simulation Complete')).toBeVisible();
   await page.getByRole('button', { name: 'Back to scenario' }).click();
   await expect(page.getByRole('button', { name: 'START', exact: true })).toBeVisible();

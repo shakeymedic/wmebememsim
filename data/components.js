@@ -25,6 +25,11 @@
             'activity': '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>',
             'chevron-down': '<polyline points="6 9 12 15 18 9"></polyline>',
             'chevron-right': '<polyline points="9 18 15 12 9 6"></polyline>',
+            'chevron-up': '<polyline points="18 15 12 9 6 15"></polyline>',
+            'chevrons-left': '<polyline points="11 17 6 12 11 7"></polyline><polyline points="18 17 13 12 18 7"></polyline>',
+            'chevrons-right': '<polyline points="13 17 18 12 13 7"></polyline><polyline points="6 17 11 12 6 7"></polyline>',
+            'log-out': '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line>',
+            'search': '<circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>',
             'heart-pulse': '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 5 9.04 11H6"/><path d="M12 5l3 6h3"/>',
             'shuffle': '<path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/>',
             'folder': '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
@@ -61,6 +66,10 @@
             'baby': '<path d="M9 12h.01"></path><path d="M15 12h.01"></path><path d="M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5"></path><path d="M19 6.3a9 9 0 0 1 1.8 3.9 2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 4 .5 5.7 1.6"></path><path d="M12 2v1"></path>',
             'skull': '<path d="m11.5 13.5-3.5 4"></path><path d="m12.5 13.5 3.5 4"></path><circle cx="9" cy="7" r="1.5"></circle><circle cx="15" cy="7" r="1.5"></circle><path d="M8 11.5v-1a4 4 0 0 1 8 0v1"></path><path d="M10.5 16.5h3"></path><path d="M22 12c0 5.5-4.5 10-10 10S2 17.5 2 12 6.5 2 12 2s10 4.5 10 10Z"></path>',
             'brain': '<path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"></path><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"></path>',
+            'trending-up': '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+            'trending-down': '<polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/>',
+            'rotate-ccw': '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+            'file-text': '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
             'clipboard-check': '<rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path><path d="M14 13l2 2 4-4"></path>',
             'external-link': '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line>',
             'scan': '<path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>',
@@ -190,15 +199,16 @@
         };
         return (
             <section data-section={id} className={`flex-none rounded border ${tones[tone] || tones.default} ${className}`}>
-                <div className="flex items-center gap-2 px-2 py-1.5 min-h-[2rem]">
+                <div className="flex items-stretch gap-2 px-2 min-h-[2rem]">
+                    {/* The whole header row is the button (its padding is inside it), not just the words. */}
                     <button type="button" onClick={toggle} aria-expanded={open} aria-controls={bodyId}
-                            className="flex-1 min-w-0 overflow-hidden flex items-center gap-1.5 text-left group">
+                            className="flex-1 min-w-0 overflow-hidden flex items-center gap-1.5 text-left group py-1.5 min-h-[2.75rem] md:min-h-[2rem]">
                         <Lucide icon={open ? 'chevron-down' : 'chevron-right'} className="w-3.5 h-3.5 flex-none text-slate-400 group-hover:text-white" />
                         <span className="text-[10px] uppercase tracking-widest font-bold text-slate-300 group-hover:text-white whitespace-nowrap flex-none">{title}</span>
                         {/* On a phone a summary beside header buttons would be cut to a stub ("AUT..."): the buttons say it. */}
                         {!open && summary ? <span className={`text-[11px] text-slate-400 truncate min-w-0 ${right ? 'max-md:hidden' : ''}`}>{summary}</span> : null}
                     </button>
-                    {right}
+                    {right ? <div className="flex items-center gap-1 flex-none">{right}</div> : null}
                 </div>
                 {open && <div id={bodyId} className="px-2 pb-2">{children}</div>}
             </section>
@@ -270,7 +280,7 @@
             if (first) first.focus();
             return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); };
         }, [open]);
-        const itemClass = 'w-full flex items-center gap-2 px-3 py-2 rounded text-left text-sm text-slate-200 hover:bg-slate-700 focus:bg-slate-700 outline-none whitespace-nowrap';
+        const itemClass = 'w-full flex items-center gap-2 px-3 py-2 [@media(pointer:coarse)]:min-h-[44px] rounded text-left text-sm text-slate-200 hover:bg-slate-700 focus:bg-slate-700 outline-none whitespace-nowrap';
         return (
             <div className="relative" ref={ref}>
                 <button type="button" aria-haspopup="menu" aria-expanded={open} aria-label={ariaLabel || undefined} onClick={() => {
@@ -311,7 +321,10 @@
         useEffect(() => {
             returnFocusRef.current = document.activeElement;
             const focusDialog = () => {
-                const focusable = dialogRef.current?.querySelector('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+                // On a touch screen the first BUTTON takes focus, not a number box: focusing a box would
+                // raise the on-screen keyboard over the dialog before the user has chosen to type.
+                const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+                const focusable = dialogRef.current?.querySelector(coarse ? 'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])' : 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
                 (focusable || dialogRef.current)?.focus();
             };
             const timer = setTimeout(focusDialog, 0);
@@ -336,8 +349,10 @@
             // max-md:fixed — on a phone the controller is one long scrolling page, so an absolutely
             // positioned overlay was centred in the middle of that page (jumping the view away from
             // the obs); fixed keeps every dialog over the screen the facilitator is looking at.
-            <div className={`${fixed ? 'fixed' : 'absolute max-md:fixed'} inset-0 z-50 bg-black/90 flex items-center justify-center p-4 backdrop-blur-sm max-md:overflow-y-auto`}>
-                <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={labelIdRef.current} tabIndex="-1" className={className}>
+            <div className={`${fixed ? 'fixed' : 'absolute max-md:fixed'} inset-0 z-50 bg-black/90 flex items-start justify-center p-4 max-md:p-2 backdrop-blur-sm overflow-y-auto overscroll-contain`}>
+                {/* my-auto centres a dialog that fits and lets a taller one scroll from its top (a centred
+                    flex child taller than the screen had its title and Cancel cut off at 768 px high). */}
+                <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={labelIdRef.current} tabIndex="-1" className={`my-auto ${className}`}>
                     <span id={labelIdRef.current} className="sr-only">{label}</span>
                     {children}
                 </div>

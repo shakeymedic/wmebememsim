@@ -14,7 +14,7 @@
     const useSessionSync = (ctx) => {
         const {
             addLogEntry, analyseRhythm, deliverShock, dispatch, initCharge, isAudioLive, isMonitorMode,
-            lastPayloadRef, postToChannel, sessionID, setDefibEnergy, setDefibMode, simChannel, start, state,
+            lastPayloadRef, openedRunRef, postToChannel, resumeExtras, sessionID, setDefibEnergy, setDefibMode, simChannel, start, state,
             stateRef, toggleCPR
         } = ctx;
 
@@ -145,6 +145,17 @@
             const VE = window.VENT_ENGINE;
             if (!VE) return { profile: 'normal', breathing: null, airway: 'tube' };
             return { ...VE.configFor(cur), airway: VE.airwayCode(cur) };
+        };
+        // The anaesthetic monitor's share of the payload: its settings, the gas now (g), the lungs the
+        // loops are drawn from (m), whether the gas module sees breaths (meas) and the patient's age for MAC.
+        const anaesPayloadFor = (cur) => {
+            const a = cur.anaes;
+            if (!a || !a.on || !window.ANAES) return false;
+            const out = { on: true, src: a.src, agent: a.agent, vap: a.vap, fgf: a.fgf, fgo2: a.fgo2, carrier: a.carrier, conn: !!a.conn,
+                vent: { ...a.vent }, lung: a.lung, lim: { ...a.lim }, g: { ...a.g }, meas: !!a.meas, age: Number(a.age) || 40 };
+            if (a.ov && Object.keys(a.ov).length) out.ov = { ...a.ov };
+            if (a.m) { out.m = {}; Object.keys(a.m).forEach(k => { const v = a.m[k]; out.m[k] = typeof v === 'number' ? Math.round(v * 100) / 100 : v; }); }
+            return out;
         };
         const DEVICE_WHERE = { 'standalone-defib': 'standalone defib', 'monitor-defib': 'monitor defib', 'monitor-vent': 'ventilator on the monitor', 'standalone-vent': 'ventilator tablet' };
         const nibpCuffOn = (cur) => !!((cur.scenario && cur.scenario.defibSim) || getSensors(cur).nibp);
@@ -280,7 +291,13 @@
                             chestXray: cur.scenario.chestXray || gen.chestXray || null,
                             urine: cur.scenario.urine || gen.urine || null,
                             ct: cur.scenario.ct || gen.ct || null,
-                            pocus: cur.scenario.pocus || gen.pocus || null
+                            pocus: cur.scenario.pocus || gen.pocus || null,
+                            // The patient notes (data/notes.js): the few facts the patient screens need to
+                            // make the same notes, and whether the facilitator lets the team open them.
+                            // Rides in `investigations` (free-form in the rules) so no rules change is needed.
+                            notesLink: (window.PatientNotes && window.PatientNotes.available(cur.scenario))
+                                ? { ...window.PatientNotes.inputFor(cur.scenario), shown: cur.scenario.notesShown !== false }
+                                : null
                         };
                     })(),
                     activeInterventions: Array.from(cur.activeInterventions),
@@ -318,6 +335,8 @@
                     // facilitator's choice, else one picked from the scenario).
                     ventPanelOpen: !!cur.ventPanelOpen,
                     vent: ventConfigFor(cur),
+                    // The anaesthetic monitor (data/anaes.js): false, not null, when off, so the database clears it.
+                    anaes: anaesPayloadFor(cur),
                     // The defib tablet's pulse-check result (Education) and pacing capture state.
                     pacing: { electrical: !!(cur.pacing && cur.pacing.electrical), mechanical: !!(cur.pacing && cur.pacing.mechanical) },
                     defibView: defibViewFor(cur),
@@ -418,7 +437,7 @@
             state.isRunning, state.isMuted, state.volume, state.activeLoops, state.isParalysed,
             state.activeDrugs, state.deteriorationMode,
             state.defibPanelOpen, state.defib, state.pacing, state.metronomeOn,
-            state.ventPanelOpen, state.vent, state.screenFront, state.sidePicture, state.wetflagCard
+            state.ventPanelOpen, state.vent, state.screenFront, state.sidePicture, state.wetflagCard, state.anaes
         ]);
 
         useEffect(() => {
@@ -713,15 +732,19 @@
             return () => { clearInterval(sweep); ref.off('value', onVal); };
         }, [isMonitorMode, sessionID]);
 
-        // Persist a slim snapshot to localStorage every 5s. This is a single interval keyed only on
-        // isMonitorMode: the previous effect re-ran on every vitals tick, and its cleanup cleared the
+        // Persist a slim snapshot (window.SimSnapshot) every 5s, and as the page is left or hidden, so a
+        // reload between two saves keeps the latest notes. This is a single interval keyed only on the
+        // session: the previous effect re-ran on every vitals tick, and its cleanup cleared the
         // pending timeout each time, so at 1Hz the 5s write never actually fired and resume was dead.
         useEffect(() => {
             if (isMonitorMode) return;
-            const id = setInterval(() => {
+            const persist = () => {
                 try {
                     const cur = stateRef.current;
                     if (!cur.scenario || cur.log.length === 0 || cur.isFinished) return;
+                    // Only a run whose controller has been opened: a scenario being read on its briefing must
+                    // not replace the run waiting to be resumed.
+                    if (openedRunRef.current !== cur.runId) return;
                     const slim = {
                         // The whole scenario, not just an identifier: every screen dereferences fields
                         // like patientProfileTemplate, and a stub makes them throw on resume.
@@ -748,8 +771,11 @@
                         ventSamples: (cur.ventSamples || []).slice(-800), ventPhys: cur.ventPhys || null,
                         // Shock count / cumulative energy must survive a resume.
                         defib: cur.defib, lastConversion: cur.lastConversion, defibSettings: cur.defibSettings,
-                        arrest: cur.arrest, defibStep: cur.defibStep,
+                        arrest: cur.arrest, defibStep: cur.defibStep, queuedRhythm: cur.queuedRhythm || null,
+                        // What is waiting for START, what each treatment changed, and gases on the analyser.
+                        ...resumeExtras(),
                         vent: cur.vent || null,
+                        anaes: cur.anaes || null,
                         // What the room monitor shows and sounds like: without these, a resumed session
                         // took the ventilator and defib off the monitor and reset the capnography shape.
                         ventPanelOpen: !!cur.ventPanelOpen, defibPanelOpen: !!cur.defibPanelOpen,
@@ -762,13 +788,17 @@
                         pacing: cur.pacing || null, remotePacerState: cur.remotePacerState || null, pacingThreshold: cur.pacingThreshold,
                         ventLink: cur.ventLink !== false, assessments: cur.assessments || {}
                     };
-                    localStorage.setItem('wmebem_sim_state', JSON.stringify(slim));
+                    window.SimSnapshot.save(sessionID, slim);
                 } catch (e) {
                     console.warn('localStorage persist failed', e);
                 }
-            }, 5000);
-            return () => clearInterval(id);
-        }, [isMonitorMode]);
+            };
+            const onHidden = () => { if (document.visibilityState === 'hidden') persist(); };
+            const id = setInterval(persist, 5000);
+            window.addEventListener('pagehide', persist);
+            document.addEventListener('visibilitychange', onHidden);
+            return () => { clearInterval(id); window.removeEventListener('pagehide', persist); document.removeEventListener('visibilitychange', onHidden); };
+        }, [isMonitorMode, sessionID]);
 
         // THE FACILITATOR'S REMOTE CONTROL OF ONE VENTILATOR (phase 3): sessions/<CODE>/ventCmd, read
         // and removed by the ventilator it is addressed to. The ventilator logs what it did.
@@ -792,6 +822,56 @@
         return {
             sendDeviceEvent, sendVentCommand
         };
+    };
+
+    // THE RESUME SNAPSHOT. localStorage holds the last run saved on this device, for when the tab was
+    // closed; every controller tab in the browser writes it. So each tab also keeps its own run in
+    // sessionStorage: with two controllers open, a reload must offer that tab's run, not the other's.
+    const SNAPSHOT_KEY = 'wmebem_sim_state', SIGNED_OUT_KEY = 'wmebem_signed_out_at';
+    const readSnapshot = (store) => {
+        try {
+            const s = JSON.parse(window[store].getItem(SNAPSHOT_KEY) || 'null');
+            return s && s.scenario ? s : null;
+        } catch (e) { console.warn('Session recovery unavailable (storage blocked or unreadable)', e); return null; }
+    };
+    const dropSnapshot = (store) => { try { window[store].removeItem(SNAPSHOT_KEY); } catch (e) {} };
+    // Another open controller tab is using this code (its claim, refreshed every 2 s: see App in index.html).
+    const usedByAnotherTab = (code, mine) => {
+        if (!code || code === mine) return false;
+        try {
+            const hb = JSON.parse(localStorage.getItem('wmebem_ctrl_tab_' + code) || 'null');
+            return !!hb && Date.now() - Number(hb.ts) < 6000;
+        } catch (e) { return false; }
+    };
+    window.SimSnapshot = {
+        save(code, slim) {
+            const text = JSON.stringify({ ...slim, sessionCode: code || null, savedAt: Date.now() });
+            try { sessionStorage.setItem(SNAPSHOT_KEY, text); } catch (e) { dropSnapshot('sessionStorage'); }   // full: no copy rather than an old one
+            localStorage.setItem(SNAPSHOT_KEY, text);
+        },
+        // The run to offer in this tab, or null.
+        load(code) {
+            const last = readSnapshot('localStorage');
+            if (last && last.sessionCode && last.sessionCode === code) return last;
+            const own = readSnapshot('sessionStorage');
+            if (own && !window.SimSnapshot.beforeSignOut(own.savedAt)) return own;
+            return last && !usedByAnotherTab(last.sessionCode, code) ? last : null;
+        },
+        // This tab's run is over: another open tab's is left alone.
+        clear(code) {
+            dropSnapshot('sessionStorage');
+            const last = readSnapshot('localStorage');
+            if (!last || !usedByAnotherTab(last.sessionCode, code)) dropSnapshot('localStorage');
+        },
+        // Signing out drops the runs of every tab: another tab's own copy cannot be reached from here,
+        // so it is ignored from now on instead.
+        signedOut() {
+            dropSnapshot('sessionStorage'); dropSnapshot('localStorage');
+            try { localStorage.setItem(SIGNED_OUT_KEY, String(Date.now())); } catch (e) {}
+        },
+        beforeSignOut(ts) {
+            try { return (Number(ts) || 0) <= Number(localStorage.getItem(SIGNED_OUT_KEY) || -1); } catch (e) { return false; }
+        }
     };
 
     window.__EngineSync = { useSessionSync };

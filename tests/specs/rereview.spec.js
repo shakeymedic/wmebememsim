@@ -87,7 +87,7 @@ test('an ED quick sim does not offer the ventilator chooser in the status strip;
   await startQuickSim(page);
   await expect(page.getByTestId('patient-status')).toBeVisible();
   await expect(page.getByTestId('status-vent')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Finish' }).click();
+  await page.getByRole('button', { name: 'Finish' }).click(); await page.getByTestId('end-debrief').click();
   let asked = '';
   page.once('dialog', d => { asked = d.message(); });
   await page.getByRole('button', { name: 'Exit to Menu' }).click();

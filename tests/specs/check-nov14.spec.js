@@ -115,7 +115,7 @@ test('recommended actions follow NICE: ticagrelor for STEMI, no heparin for TIA,
   });
   expect(rec.AM001.rec).toContain('Ticagrelor');
   expect(rec.AM001.rec).not.toContain('Clopidogrel');
-  expect(rec.AM082.rec).toEqual(['Obs', 'IV Access', 'Aspirin']);
+  expect(rec.AM082.rec).toEqual(['Obs', 'Aspirin']);
   for (const id of ['AM003', 'AM012']) {
     expect(rec[id].rec).toContain('Hydrocortisone');
     expect(rec[id].rec.concat(rec[id].stab)).not.toContain('Dexamethasone');

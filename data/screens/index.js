@@ -17,7 +17,7 @@
         // Finish ends the run for good, so it is not offered for resuming after a reload.
         // withFeedback: "Feedback" (end + feedback on monitor) puts the feedback board on the patient screens too.
         const [autoFeedback, setAutoFeedback] = useState(false);
-        const finish = (withFeedback) => { setAutoFeedback(withFeedback === true); sim.stop(); try { localStorage.removeItem('wmebem_sim_state'); } catch (e) {} setView('debrief'); };
+        const finish = (withFeedback) => { setAutoFeedback(withFeedback === true); sim.stop(); window.SimSnapshot.clear(sessionID); setView('debrief'); };
 
         // Finish pressed by mistake: the debrief offers the way back into the same run (paused, so
         // the facilitator presses START when ready). The patient screens come back with it.
@@ -28,7 +28,7 @@
         };
 
         if (view === 'debrief') {
-            return <DebriefScreen sim={sim} onExit={onRestart} onReturn={returnToScenario} autoFeedback={autoFeedback} />;
+            return <DebriefScreen sim={sim} onExit={onRestart} onReturn={returnToScenario} autoFeedback={autoFeedback} sessionID={sessionID} />;
         }
 
         // Defib Sim scenarios get their own controller, on the same engine.

@@ -114,6 +114,25 @@
         .animate-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
         @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
 
+        /* Touch targets (controller review round 2, item 7). On a touch screen (coarse pointer) a small
+           secondary control gets an invisible hit area of at least 44 x 44 px. Nothing is laid out
+           differently, so the tablet and laptop screens keep their height (ARREST stays above the fold).
+           The control must be positioned: add Tailwind's `relative` unless it is already absolute.
+             tap44       centred on the control.
+             tap44-up    grows upwards (4 px below at most): the "Patient now" strip, whose next row
+                         holds other buttons.
+             tap44-down  grows downwards only: the timer and Change Rhythm row, over the top of the trace.
+             tap44-in    the round corner control of an intervention tile: 44 x 44 from the tile's top
+                         right corner, using the 8 px gaps beside the tile, so 36 px of the tile itself.
+           A mouse keeps the exact shape. */
+        @media (pointer: coarse) {
+            .tap44::before, .tap44-up::before, .tap44-down::before, .tap44-in::before { content: ''; position: absolute; }
+            .tap44::before { left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+            .tap44-up::before { left: 50%; bottom: -4px; width: max(100%, 44px); height: max(calc(100% + 4px), 44px); transform: translateX(-50%); }
+            .tap44-down::before { left: 50%; top: 0; width: max(100%, 44px); height: max(100%, 44px); transform: translateX(-50%); }
+            .tap44-in::before { top: -12px; right: -12px; width: 44px; height: 44px; }
+        }
+
         /* Accessibility: visible focus indicators (WCAG 2.4.7). */
         :focus { outline: none; }
         :focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; border-radius: 4px; }
@@ -152,6 +171,19 @@
     <script type="text/babel" src="data/generators.js"></script>
     <script src="data/presets.js"></script>
     <script src="data/prehospital.js"></script>
+    <!-- Patient notes for each scenario: ambulance record, triage, EPR and the facilitator's fuller story. -->
+    <script src="data/notes.js"></script>
+    <script src="data/notes/medical-a.js"></script>
+    <script src="data/notes/medical-a-details.js"></script>
+    <script src="data/notes/batch-b.js"></script>
+    <script src="data/notes/batch-c.js"></script>
+    <script src="data/notes/batch-d.js"></script>
+    <script src="data/notes/batch-e.js"></script>
+    <script src="data/notes/batch-f.js"></script>
+    <script src="data/notes/batch-g.js"></script>
+    <script src="data/notes/batch-h.js"></script>
+    <script src="data/notes/batch-i.js"></script>
+    <script src="data/notes/ward.js"></script>
     <script src="data/defibsim.js"></script>
     <!-- The ventilator's lungs, shared with vent/index.html. -->
     <script src="data/ventprofiles.js"></script>
@@ -159,7 +191,10 @@
     <script src="data/simscreens.js"></script>
     <!-- What a ventilating transport ventilator does to the patient (used by the engine). -->
     <script src="data/engine-vent.js"></script>
+    <!-- The anaesthetic monitor's gas and spirometry model (engine, controller panel and monitor layout). -->
+    <script src="data/anaes.js"></script>
     <script src="data/investigations.js"></script>
+    <script src="data/cprmetrics.js"></script>
     <script src="data/voices.js"></script>
     <script src="data/voice-clips.js"></script>
     <script type="text/babel" src="data/scenarios.js"></script>
@@ -180,10 +215,16 @@
     <script type="text/babel" src="data/screens/ventsetup.js"></script>
     <script type="text/babel" src="data/screens/screenspanel.js"></script>
     <script type="text/babel" src="data/screens/markscheme.js"></script>
+    <script type="text/babel" src="data/screens/runaids.js"></script>
+    <script type="text/babel" src="data/screens/teamlib.js"></script>
+    <script type="text/babel" src="data/screens/stages.js"></script>
     <script type="text/babel" src="data/screens/invresults.js"></script>
+    <script type="text/babel" src="data/screens/notesview.js"></script>
     <script type="text/babel" src="data/screens/setup.js"></script>
+    <script type="text/babel" src="data/screens/anaesmonitor.js"></script>
     <script type="text/babel" src="data/screens/monitor.js"></script>
     <script type="text/babel" src="data/screens/ventcontrol.js"></script>
+    <script type="text/babel" src="data/screens/anaescontrol.js"></script>
     <script src="data/screens/bodyart.js"></script>
     <script type="text/babel" src="data/screens/injuries.js"></script>
     <script type="text/babel" src="data/screens/scenarioview.js"></script>
@@ -252,6 +293,7 @@
 
             // URL Params for Monitor Mode
             const urlParams = new URLSearchParams(window.location.search);
+            const feedbackCode = (urlParams.get('feedback') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
             // A new visit first asks what this device is for (controller or patient screen). A
             // reload in the same browser tab goes straight back to the controller.
             const initialMode = urlParams.get('mode') === 'monitor' ? 'monitor' : (() => {
@@ -271,6 +313,7 @@
             // bar — is replaced here, which is why a hard refresh alone used to keep it: both
             // places survive a refresh. Monitors still JOIN any code they are given, old or new.
             const [sessionID, setSessionID] = useState(() => {
+                if (feedbackCode) return null;
                 if (initialMode === 'monitor') return initialSession || null;
                 if (initialSession && window.isCurrentSessionCode(initialSession)) return initialSession;
                 let stored = null;
@@ -289,7 +332,7 @@
             // This tab's claim on its code (see above), refreshed while it is open and released on leaving,
             // so a reload or going back to the start still keeps the code.
             useEffect(() => {
-                if (!sessionID || view === 'monitor') return;
+                if (!sessionID || view === 'monitor' || feedbackCode) return;
                 const beat = () => { try { localStorage.setItem('wmebem_ctrl_tab_' + sessionID, JSON.stringify({ tab: CTRL_TAB, ts: Date.now() })); } catch (e) {} };
                 const release = () => {
                     try { const k = 'wmebem_ctrl_tab_' + sessionID, hb = JSON.parse(localStorage.getItem(k) || 'null'); if (hb && hb.tab === CTRL_TAB) localStorage.removeItem(k); } catch (e) {}
@@ -301,7 +344,7 @@
             }, [sessionID, view]);
 
             useEffect(() => {
-                if (!sessionID || view === 'monitor') return;
+                if (!sessionID || view === 'monitor' || feedbackCode) return;
                 try { localStorage.setItem('wmebem_session_id', sessionID); } catch (e) {}
                 // Keep the code in the URL so a reload or a shared link resolves to the same session.
                 if (urlParams.get('session') !== sessionID) {
@@ -311,6 +354,10 @@
                 }
             }, [sessionID, view]);
 
+            // Learner feedback form (a learner's phone, from the QR code on the debrief): no controller.
+            if (feedbackCode && window.RunAids) {
+                return <ErrorBoundary><window.RunAids.FeedbackForm code={feedbackCode} /></ErrorBoundary>;
+            }
             // 1. Monitor View (Clean, Full Screen) — no controller engine is created at all.
             if (view === 'monitor') {
                 return <ErrorBoundary><MonitorContainer sessionID={sessionID} screen={screen} /></ErrorBoundary>;
@@ -334,6 +381,9 @@
             const engine = useSimulation(generatedScenario, false, sessionID);
             // Console / test handle on the live controller engine (read it, don't build on it).
             useEffect(() => { window.__simEngine = engine; });
+            // A run can be resumed after a reload once its live controller has been opened. A scenario
+            // only being read on its briefing must not replace the run already waiting there.
+            useEffect(() => { if (view === 'livesim') engine.markOpened(engine.state.runId); }, [view, engine.state.runId]);
             // The patient screens in this session: numbered here, and told what to show (Screens).
             const screenLink = useScreenLinkController(sessionID, !['welcome', 'join'].includes(view));
             // No scenario chosen yet on this controller: every patient screen on its code shows
@@ -459,7 +509,7 @@
                     setView('livesim');
                 } catch (e) {
                     console.error('Failed to resume session', e);
-                    try { localStorage.removeItem('wmebem_sim_state'); } catch (err) {}
+                    window.SimSnapshot.clear(sessionID);
                     setResumeData(null);
                     alert('That saved session could not be restored and has been cleared.');
                 }
@@ -475,14 +525,8 @@
                     setResumeData({ scenario: engine.state.scenario, live: true });
                     return;
                 }
-                let saved = null;
-                try { saved = localStorage.getItem('wmebem_sim_state'); } catch (e) { console.warn('Session recovery unavailable (storage blocked)', e); }
-                if (saved && view === 'setup') {
-                    try {
-                        const parsed = JSON.parse(saved);
-                        if (parsed && parsed.scenario) setResumeData(parsed);
-                    } catch(e) { console.warn('Discarding unreadable saved session', e); }
-                }
+                const saved = window.SimSnapshot.load(sessionID);
+                if (saved) setResumeData(saved);
             }, [view]);
 
             // --- RENDER ---
@@ -492,12 +536,12 @@
                 // (header included), instead of a fixed top section with small scroll boxes inside
                 // it. Desktop/tablet (md+) keeps the fixed-height, panel-scrolling layout.
                 <ScreenLinkContext.Provider value={screenLink}>
-                <div className={`h-full flex flex-col ${view === 'livesim' ? 'max-md:overflow-y-auto' : view === 'debrief' ? 'max-lg:overflow-y-auto' : ''}`}>
+                <div className={`h-full flex flex-col ${view === 'livesim' ? 'max-md:overflow-y-auto [@media(max-height:500px)]:overflow-y-auto' : view === 'debrief' ? 'max-lg:overflow-y-auto' : ''}`}>
                     {/* Header */}
-                    <header className={`flex items-center justify-between p-3 ${view === 'livesim' ? 'max-md:py-1.5' : ''} border-b border-slate-800 bg-slate-900 flex-shrink-0`}>
+                    <header className={`flex items-center justify-between p-3 ${view === 'livesim' ? 'max-md:py-1.5 [@media(max-height:899px)]:py-1' : ''} border-b border-slate-800 bg-slate-900 flex-shrink-0`}>
                         <div className="flex items-center gap-3">
                             <a href="https://emevidence.org" target="_blank" rel="noopener noreferrer">
-                                <img src="images/emevidence-logo.png" alt="EM Evidence Logo" className={`h-10 ${view === 'livesim' ? 'max-md:h-8' : ''} object-contain`} />
+                                <img src="images/emevidence-logo.png" alt="EM Evidence Logo" className={`h-10 ${view === 'livesim' ? 'max-md:h-8 [@media(max-height:899px)]:h-8' : ''} object-contain`} />
                             </a>
                             <h1 className="text-xl font-bold text-sky-400 tracking-tight hidden md:block">EM Evidence Sim</h1>
                         </div>
@@ -520,7 +564,7 @@
                     </header>
 
                     {/* Main Content */}
-                    <main className={`flex-grow overflow-hidden relative bg-slate-900 ${view === 'livesim' ? 'max-md:overflow-visible max-md:flex-none' : view === 'debrief' ? 'max-lg:overflow-visible max-lg:flex-none' : ''}`}>
+                    <main className={`flex-grow overflow-hidden relative bg-slate-900 ${view === 'livesim' ? 'max-md:overflow-visible max-md:flex-none [@media(max-height:500px)]:overflow-visible [@media(max-height:500px)]:flex-none' : view === 'debrief' ? 'max-lg:overflow-visible max-lg:flex-none' : ''}`}>
                       <ErrorBoundary onReset={() => { try { engine.reset(); } catch (e) {} setView('setup'); }}>
                         {view === 'setup' && (
                             <SetupScreen 
@@ -563,7 +607,7 @@
                                 setView={setView} 
                                 onRestart={() => {
                                     // A finished run is not offered for resuming.
-                                    try { localStorage.removeItem('wmebem_sim_state'); } catch (e) {}
+                                    window.SimSnapshot.clear(sessionID);
                                     setResumeData(null);
                                     engine.reset(); setView('setup');
                                 }}
@@ -573,13 +617,14 @@
                       </ErrorBoundary>
                     </main>
 
-                    {/* Footer. Hidden on a phone during a run (Jake, 15 Nov 2026: fewer extras on the phone);
-                        the start and set-up screens and the debrief still carry it. */}
+                    {/* Footer. Hidden on a phone during a run (Jake, 15 Nov 2026: fewer extras on the phone), and one
+                        slim line on a larger screen during a run; the start and set-up screens and the debrief
+                        carry all of it. */}
                     {/* The instructor guides (static pages in guides/) sit at the far left; the
                         controller layout is never shown on the room monitor or the defib. */}
-                    <footer className={`${view === 'livesim' ? 'max-md:hidden ' : ''}bg-slate-950 border-t border-slate-800 px-2 py-1 text-center text-[10px] text-slate-400 flex-shrink-0 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 md:grid md:grid-cols-[1fr_auto_1fr]`}>
+                    <footer className={`bg-slate-950 border-t border-slate-800 px-2 ${view === 'livesim' ? 'py-0.5' : 'py-1'} text-center text-[10px] text-slate-400 flex-shrink-0 ${view === 'livesim' ? 'max-md:hidden ' : ''}flex flex-wrap items-center justify-center gap-x-4 gap-y-1 md:grid md:grid-cols-[1fr_auto_1fr]`}>
                         <p className="md:justify-self-start" data-testid="guide-links">
-                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border border-amber-600/70 bg-amber-950/50 text-amber-300">
+                            <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border border-amber-600/70 bg-amber-950/50 text-amber-300 ${view === 'livesim' ? 'whitespace-nowrap' : ''}`}>
                                 <span className="font-bold uppercase tracking-wider">Instructor guides:</span>
                                 <a href="guides/quick-start.html" target="_blank" rel="noopener" className="underline hover:text-white">Quick start</a>
                                 <span aria-hidden="true">&middot;</span>
@@ -590,7 +635,8 @@
                                 <a href="guides/image-credits.html" target="_blank" rel="noopener" className="underline hover:text-white">Image credits</a>
                             </span>
                         </p>
-                        <p>&copy; {new Date().getFullYear()} <a href="https://emevidence.org" target="_blank" rel="noopener noreferrer" className="text-sky-400 hover:text-sky-300">EM Evidence</a> &nbsp;&bull;&nbsp; <a href="https://emevidence.org" target="_blank" rel="noopener noreferrer" className="hover:text-slate-400">emevidence.org</a> &nbsp;&bull;&nbsp; <a href="mailto:hello@emevidence.org" className="hover:text-slate-400">hello@emevidence.org</a> &nbsp;&bull;&nbsp; <a href="privacy.html" target="_blank" rel="noopener" className="hover:text-slate-400">Privacy</a></p>
+                        {/* During a run the controller needs the height: only the guides and the version stay. */}
+                        <p className={view === 'livesim' ? 'hidden' : ''}>&copy; {new Date().getFullYear()} <a href="https://emevidence.org" target="_blank" rel="noopener noreferrer" className="text-sky-400 hover:text-sky-300">EM Evidence</a> &nbsp;&bull;&nbsp; <a href="https://emevidence.org" target="_blank" rel="noopener noreferrer" className="hover:text-slate-400">emevidence.org</a> &nbsp;&bull;&nbsp; <a href="mailto:hello@emevidence.org" className="hover:text-slate-400">hello@emevidence.org</a> &nbsp;&bull;&nbsp; <a href="privacy.html" target="_blank" rel="noopener" className="hover:text-slate-400">Privacy</a></p>
                         {/* Which deploy this is, so anyone can check they are on the latest one (data/version.js). */}
                         <p className="md:justify-self-end font-mono text-slate-400" data-testid="app-version" title={window.APP_VERSION ? `Built ${window.APP_VERSION.built} from commit ${window.APP_VERSION.sha}` : 'Running from the source files, not a deploy'}>
                             {window.APP_VERSION ? `Version ${window.APP_VERSION.label}` : 'Version: development copy'}

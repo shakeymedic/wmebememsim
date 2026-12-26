@@ -1,0 +1,15 @@
+{
+  "id": "whitespace-desktop-2",
+  "steps": [
+    "Empty title then three spaces"
+  ],
+  "observations": {
+    "blankAccepted": true
+  },
+  "errors": [],
+  "requests": {},
+  "dialogs": [
+    "Please add a title"
+  ],
+  "completed": true
+}

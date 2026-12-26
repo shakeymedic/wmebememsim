@@ -43,3 +43,22 @@ test('the defib tablet works offline after one visit, and keeps the app cache', 
   expect(appKeys).toBe(1);
   await context.setOffline(false);
 });
+
+// E03, 26 Dec 2026: the room monitor brings these pages in as frames, and showed the app's own loading
+// screen in them unless each had been opened once with the internet.
+test('the defib and ventilator pages work offline before their first use', async ({ page, context }) => {
+  await page.goto('/index.html');
+  await waitForStoredFiles(page, 'emsim-app-');
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), { timeout: 20000 }).toBe(true);
+  await context.setOffline(true);
+  for (const [url, part] of [['/defib/index.html?session=K7PQ3M', '#zollDevice'], ['/defib/?session=K7PQ3M', '#zollDevice'], ['/vent/index.html?session=K7PQ3M', '#kPower'], ['/vent/c6.html?session=K7PQ3M', '#kPower']]) {
+    const missing = [];
+    const failed = r => { if (r.status() === 503) missing.push(new URL(r.url()).pathname); };
+    page.on('response', failed);
+    await page.goto(url);
+    await expect(page.locator(part)).toBeAttached();
+    page.off('response', failed);
+    expect(missing).toEqual([]);
+  }
+  await context.setOffline(false);
+});

@@ -537,10 +537,28 @@
                 if (roscMenuRef.current && roscMenuRef.current.contains(e.target)) return;
                 setShowArrestMenu(false); setShowROSCMenu(false);
             };
-            const onKey = (e) => { if (e.key === 'Escape') { setShowArrestMenu(false); setShowROSCMenu(false); } };
+            // Focus goes into the sheet, Tab stays inside it, and focus returns to where it was on close.
+            // Only a keyboard user gets focus back (a tapped button is blurred so Space still pauses).
+            const opener = (() => { const a = document.activeElement; try { return a && a.matches && a.matches(':focus-visible') ? a : null; } catch (err) { return null; } })();
+            const sheet = () => arrestMenuRef.current || roscMenuRef.current;
+            const focusables = () => { const el = sheet(); return el ? Array.from(el.querySelectorAll('button:not([disabled])')) : []; };
+            const first = setTimeout(() => { const f = focusables(); if (f[0]) f[0].focus(); }, 0);
+            const onKey = (e) => {
+                if (e.key === 'Escape') { setShowArrestMenu(false); setShowROSCMenu(false); return; }
+                if (e.key === 'Tab') {
+                    const f = focusables(); if (!f.length) return;
+                    const i = f.indexOf(document.activeElement);
+                    if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+                    else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+                }
+            };
             document.addEventListener('pointerdown', onDown);
             document.addEventListener('keydown', onKey);
-            return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); };
+            return () => {
+                clearTimeout(first);
+                document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey);
+                if (opener && opener.focus && document.contains(opener)) { try { opener.focus({ preventScroll: true }); } catch (err) { /* ignore */ } }
+            };
         }, [showArrestMenu, showROSCMenu]);
 
         const [invModal, setInvModal] = useState(null);
@@ -559,6 +577,35 @@
         const drugCalcWeightError = window.validateBuilderField ? window.validateBuilderField('weight', drugCalcWeightStr) : null;
         const drugCalcWeight = drugCalcWeightError ? 0 : parseFloat(drugCalcWeightStr);
         const [showTimerModal, setShowTimerModal] = useState(false);
+        // The slim bar on a phone (rhythm, clock, HR / BP / SpO2 and START/PAUSE) shows only once the obs
+        // have scrolled off the screen, so the first screen is as it was. Two blocks hold the obs (the
+        // phone block, and the tablet tiles a phone on its side uses); only the one on show counts.
+        const phoneObsRef = useRef(null);
+        const tabletObsRef = useRef(null);
+        const [obsOffScreen, setObsOffScreen] = useState(false);
+        useEffect(() => {
+            if (typeof IntersectionObserver === 'undefined') return undefined;
+            const seen = new Map();
+            const io = new IntersectionObserver((entries) => {
+                entries.forEach(en => seen.set(en.target, en));
+                const shown = Array.from(seen.values()).filter(en => en.boundingClientRect.height > 0);
+                setObsOffScreen(shown.length > 0 && shown.every(en => !en.isIntersecting));
+            });
+            [phoneObsRef.current, tabletObsRef.current].forEach(el => { if (el) io.observe(el); });
+            return () => io.disconnect();
+        }, []);
+        // A phone: narrower than Tailwind's md, or under 500 px high (a phone on its side). The bar is not
+        // in the page at all on a tablet or a computer.
+        const PHONE_BAR_QUERY = '(max-width: 767.98px), (max-height: 500px)';
+        const [phoneBarScreen, setPhoneBarScreen] = useState(() => { try { return !!window.matchMedia(PHONE_BAR_QUERY).matches; } catch (e) { return false; } });
+        useEffect(() => {
+            let mq = null;
+            try { mq = window.matchMedia(PHONE_BAR_QUERY); } catch (e) { return undefined; }
+            const onChange = () => setPhoneBarScreen(!!mq.matches);
+            onChange();
+            if (mq.addEventListener) mq.addEventListener('change', onChange); else if (mq.addListener) mq.addListener(onChange);
+            return () => { if (mq.removeEventListener) mq.removeEventListener('change', onChange); else if (mq.removeListener) mq.removeListener(onChange); };
+        }, []);
         // Timer alerts and a running preset belong to the run, not to this screen: Back to the menu
         // unmounts it, so they are kept per run id and picked up again on "Return to scenario".
         const keepStore = window.__liveSimKeep || (window.__liveSimKeep = {});
@@ -590,6 +637,15 @@
         // Course scenarios (e.g. ETC) carry a mark sheet: the pathway, results and criteria.
         const [showMarkSheet, setShowMarkSheet] = useState(false);
         const hasMarkSheet = !!(window.MarkScheme && window.MarkScheme.get(scenario));
+        // The patient's notes (data/notes.js, data/screens/notesview.js): the facilitator reads them, prints
+        // them and decides whether the team can open them on the patient screens.
+        const [showNotes, setShowNotes] = useState(false);
+        const hasNotes = !!(window.PatientNotes && window.NotesView && window.PatientNotes.available(scenario));
+        const toggleNotesShown = () => {
+            const on = scenario.notesShown === false;
+            sim.dispatch({ type: 'UPDATE_SCENARIO', payload: { ...scenario, notesShown: on } });
+            addLogEntry(on ? 'Patient notes can be opened on the patient screens (facilitator)' : 'Patient notes hidden from the patient screens (facilitator)', 'system');
+        };
         const [showJoin, setShowJoin] = useState(false);
         const [showFlagsModal, setShowFlagsModal] = useState(false);
         // Alarm tones now live in the shared engine (so the STUDENT monitor alarms too) and are routed
@@ -633,12 +689,12 @@
             "Resus / Cardiac": ["AdrenalineIV", "AdrenalinePush", "AdrenalineInfusion", "Amiodarone", "AmiodaroneInfusion", "Atropine", "Adenosine", "Digoxin", "MagSulph", "MagnesiumInfusion", "Calcium", "CalciumChloride", "SodiumBicarb", "AdrenalineIM"],
             // 'Morphine' was a dead slot here: the intervention key is 'Analgesia' (label "Morphine"),
             // so the group rendered one permanently missing button.
-            "RSI / Induction": ["Propofol", "Ketamine", "KetamineIM", "Etomidate", "Thiopentone", "Midazolam", "Alfentanil", "Fentanyl", "Roc", "Sux", "Sugammadex"],
+            "RSI / Induction": ["Propofol", "Ketamine", "KetamineIM", "Etomidate", "Thiopentone", "Midazolam", "Alfentanil", "Fentanyl", "Roc", "Sux", "Sugammadex", "Neostigmine"],
             "Sedation / Analgesia": ["Analgesia", "MorphineIM", "MorphineOral", "Paracetamol", "ParacetamolOral", "Metoclopramide", "Naloxone", "NaloxoneIM", "NaloxoneIN", "Flumazenil"],
             // NICE NG217 / APLS: buccal midazolam is step 1 when there is no IV/IO access, and PR
             // diazepam is the community alternative. Neither existed before Wave 4a.
             "Seizures (by route)": ["MidazolamBuccal", "MidazolamIN", "MidazolamIM", "Lorazepam", "LorazepamIM", "DiazepamIV", "DiazepamPR", "Levetiracetam", "Phenytoin"],
-            "Vasoactive": ["Metaraminol", "Noradrenaline", "Labetalol", "LabetalolInfusion", "Phentolamine"],
+            "Vasoactive": ["Metaraminol", "Phenylephrine", "Noradrenaline", "Labetalol", "LabetalolInfusion", "Phentolamine"],
             // Osmotherapy lowers the modelled ICP in a neuro scenario (so does a tube with normocapnia).
             "Raised ICP": ["HypertonicSaline", "Mannitol"],
             "Antibiotics": ["Antibiotics", "Ceftriaxone", "Tazocin", "Gentamicin", "Benzylpenicillin", "BenzylpenicillinIM"],
@@ -714,7 +770,7 @@
                 if ((e.key === 'w' || e.key === 'W') && showWetflagModal) { setShowWetflagModal(false); return; }
                 if (e.key === '?' && showKeyHelp) { setShowKeyHelp(false); return; }
                 // Arrest View is a layout on the team's monitor, not a window here, so it does not block.
-                const modalOpen = showJoin || modalVital || showDrugCalc || showTimerModal || invModal || showNIBPModal || showLogModal || showRhythmModal || showKeyHelp || showFlagsModal || showArrestMenu || showROSCMenu || showSetup || showMarkSheet || showVolume || showWetflagModal;
+                const modalOpen = showJoin || modalVital || showDrugCalc || showTimerModal || invModal || showNIBPModal || showLogModal || showRhythmModal || showKeyHelp || showFlagsModal || showArrestMenu || showROSCMenu || showSetup || showMarkSheet || showNotes || showVolume || showWetflagModal;
                 if (modalOpen) return;
                 if (e.key === ' ') {
                     if (active?.matches?.('button, a, [role="button"]')) return;
@@ -728,7 +784,7 @@
             };
             window.addEventListener('keydown', handler);
             return () => window.removeEventListener('keydown', handler);
-        }, [isRunning, showJoin, modalVital, showDrugCalc, showTimerModal, invModal, showNIBPModal, showLogModal, showRhythmModal, showKeyHelp, showFlagsModal, showArrestMenu, showROSCMenu, showSetup, showMarkSheet, showVolume, showWetflagModal]);
+        }, [isRunning, showJoin, modalVital, showDrugCalc, showTimerModal, invModal, showNIBPModal, showLogModal, showRhythmModal, showKeyHelp, showFlagsModal, showArrestMenu, showROSCMenu, showSetup, showMarkSheet, showNotes, showVolume, showWetflagModal]);
 
         // A blank entry is never logged (Enter or a stray click on an empty box used to add empty
         // lines to the log and the debrief timeline).
@@ -746,9 +802,10 @@
             if (!sensors.nibp) { sim.dispatch({ type: 'SET_NOTIFICATION', payload: { msg: 'No NIBP cuff attached — attach it first.', type: 'warning', id: Date.now() } }); return; }
             triggerNIBP();
         };
-        const confirmFinish = () => { if (window.confirm('End the simulation and go to debrief?')) onFinish(); };
-        // Ends the run and puts the feedback board on the patient monitor at once (data/screens/debrief.js).
-        const confirmFinishWithFeedback = () => { if (window.confirm('End the simulation and show the feedback on the patient monitor?')) onFinish(true); };
+        // ONE End button opens a small sheet (no browser pop-up): "End and debrief" or "End and show the
+        // feedback on the patient monitor" (data/screens/debrief.js), with Keep going to close it.
+        const [showEndMenu, setShowEndMenu] = useState(false);
+        const confirmFinish = () => setShowEndMenu(true);
 
         const formatTime = (s) => `${Math.floor(s/60).toString().padStart(2,'0')}:${(s%60).toString().padStart(2,'0')}`;
         // Individual sensors, derived from the shared engine helper so the
@@ -942,6 +999,33 @@
         // The small x / - on a card goes through the engine's own toggle-off path (log line, toast,
         // CPR flag cleared, queued pre-START effects dropped) rather than a bare reducer dispatch,
         // which used to leave CPR "in progress" on the monitor after the x on the CPR card.
+        // UNDO: the last tile pressed can be taken back for 8 seconds with one large button (a mis-tap
+        // on a drug was otherwise only fixable with the small minus in the tile's corner).
+        const [undoable, setUndoable] = useState(null);
+        // A button clicked with a mouse or finger keeps focus in Chrome and Edge, and the Space shortcut
+        // then stood aside and pressed that button again (e.g. Worse) instead of pausing. Drop focus
+        // after a pointer click; keyboard users keep their focus.
+        useEffect(() => {
+            const onUp = () => setTimeout(() => {
+                const a = document.activeElement;
+                if (a && a.tagName === 'BUTTON' && !a.closest('[role="dialog"]')) a.blur();
+            }, 0);
+            document.addEventListener('pointerup', onUp, true);
+            return () => document.removeEventListener('pointerup', onUp, true);
+        }, []);
+        useEffect(() => {
+            if (!undoable) return;
+            const t = setTimeout(() => setUndoable(u => (u && u.id === undoable.id ? null : u)), 8000);
+            return () => clearTimeout(t);
+        }, [undoable]);
+        const undoLast = () => {
+            if (!undoable) return;
+            if (undoable.type === 'continuous') sim.applyIntervention(undoable.key);
+            else if (sim.undoIntervention) sim.undoIntervention(undoable.key, undoable.since);
+            else sim.dispatch({ type: 'DECREMENT_INTERVENTION', payload: undoable.key });
+            addLogEntry(`Undo: ${undoable.label} taken back (facilitator correction). Its count and drug effect are removed; a change in the patient's course it already started stays (use Worse or Better if needed).`, 'system');
+            setUndoable(null);
+        };
         const handleRemove = (e, key, type) => {
             e.stopPropagation();
             if (type === 'continuous') { sim.applyIntervention(key); return; }
@@ -984,7 +1068,7 @@
              const hasCorner = (isActive && isContinuous) || (!isActive && count > 0 && !isContinuous);
              return (
                  <div key={key} className="relative">
-                 <button title={btnTitle} onClick={() => applyIntervention(key)} className={`relative w-full h-14 p-2 rounded text-left bg-slate-700 hover:bg-slate-600 border flex flex-col justify-between overflow-hidden group/btn ${isActive && isContinuous ? 'border-emerald-500 ring-1 ring-emerald-500/40' : (missing.length ? 'border-amber-500/60' : 'border-slate-600')}`}>
+                 <button title={btnTitle} onClick={() => { const wasOn = isActive && isContinuous; const since = Number(state.time) || 0; applyIntervention(key); setUndoable(!wasOn && !/^Check/.test(key) ? { key, type: isContinuous ? 'continuous' : 'bolus', label: action.label, since, id: Date.now() } : null); }} className={`relative w-full h-14 p-2 rounded text-left bg-slate-700 hover:bg-slate-600 border flex flex-col justify-between overflow-hidden group/btn ${isActive && isContinuous ? 'border-emerald-500 ring-1 ring-emerald-500/40' : (missing.length ? 'border-amber-500/60' : 'border-slate-600')}`}>
                      <span data-testid="action-label" className={`text-xs font-bold leading-tight line-clamp-2 shrink-0 ${missing.length ? 'pl-2.5' : ''} ${hasCorner ? 'pr-6' : ''} ${variant === 'success' ? 'text-emerald-400' : 'text-slate-200'}`}>{action.label}</span>
                      <div className="flex justify-between items-end w-full">
                         {/* The ROUTE is shown on every button, because IM vs IV vs buccal
@@ -999,12 +1083,12 @@
                      {activeDurations[key] && (<div className="absolute bottom-0 left-0 h-1 bg-emerald-400 transition-all duration-1000" style={{width: `${Math.max(0, 100 - ((time - activeDurations[key].startTime)/activeDurations[key].duration*100))}%`}}></div>)}
                  </button>
                  {isActive && action.type === 'continuous' && (
-                     <button type="button" aria-label={`Stop ${action.label}`} className="absolute top-1 right-1 text-red-400 bg-slate-900/80 hover:bg-red-600 hover:text-white rounded-full p-1 cursor-pointer transition-colors z-10" onClick={(e) => handleRemove(e, key, 'continuous')}>
+                     <button type="button" aria-label={`Stop ${action.label}`} className="tap44-in absolute top-1 right-1 text-red-400 bg-slate-900/80 hover:bg-red-600 hover:text-white rounded-full p-1 cursor-pointer transition-colors z-10" onClick={(e) => handleRemove(e, key, 'continuous')}>
                          <Lucide icon="x" className="w-3 h-3"/>
                      </button>
                  )}
                  {!isActive && count > 0 && action.type !== 'continuous' && (
-                     <button type="button" aria-label={`Remove one ${action.label} from the count`} className="absolute top-1 right-1 text-red-400 bg-slate-900/80 hover:bg-red-600 hover:text-white rounded-full p-1 cursor-pointer transition-colors z-10" onClick={(e) => handleRemove(e, key, 'bolus')}>
+                     <button type="button" aria-label={`Remove one ${action.label} from the count`} className="tap44-in absolute top-1 right-1 text-red-400 bg-slate-900/80 hover:bg-red-600 hover:text-white rounded-full p-1 cursor-pointer transition-colors z-10" onClick={(e) => handleRemove(e, key, 'bolus')}>
                          <Lucide icon="minus" className="w-3 h-3"/>
                      </button>
                  )}
@@ -1022,7 +1106,7 @@
                          return (
                              <div key={group}>
                                  <h4 className="text-xs font-bold text-slate-400 uppercase mb-1 border-b border-slate-700 pb-1">{group}</h4>
-                                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+                                 <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] max-sm:grid-cols-2 gap-2">
                                      {groups[group].map(key => renderActionBtn(key))}
                                  </div>
                              </div>
@@ -1219,7 +1303,8 @@
         const courseMediaRef = useRef(courseMedia); courseMediaRef.current = courseMedia;
         const showCourseImage = (item, withReport) => MSX.showOnMonitor({ sim, sessionID, scenario, item, withReport });
         useEffect(() => () => { if (courseMedia.length && MSX && MSX.clearMonitorImage) MSX.clearMonitorImage(sessionID); }, [sessionID, courseMedia.length]);
-        const clearInvOnMonitor = () => { clearInvestigation(); setInvModal(null); addLogEntry('Results and images cleared from the patient screens', 'system'); };
+        const clearCourseImage = () => { if (courseMedia.length && MSX && MSX.clearMonitorImage) MSX.clearMonitorImage(sessionID); };
+        const clearInvOnMonitor = () => { clearInvestigation(); clearCourseImage(); setInvModal(null); addLogEntry('Results and images cleared from the patient screens', 'system'); };
 
         // A narrow monitor panel (small laptop, or dragged narrow) gets the compact tiles too: the
         // large tiles size their numbers by SCREEN width, so in a narrow panel "120/75" was clipped.
@@ -1229,6 +1314,10 @@
         // obs" starts closed (its summary still shows GCS and glucose), so the obs tiles and the
         // Rhythm & resus controls are all on screen without scrolling.
         const shortScreen = (window.innerHeight || 1000) < 900;
+        // In a Ventilator or Anaesthetics sim the device's own controls come straight after the obs and
+        // the steering row (flex order), instead of below ARREST, ROSC and WETFLAG; DOM order is unchanged.
+        const devFirst = !!(rawScenario && rawScenario.ventSim);
+        const anaesFirst = devFirst && !!(window.VENT_PROFILES && window.VENT_PROFILES.isAnaes && window.VENT_PROFILES.isAnaes(window.VENT_PROFILES.modelOf(rawScenario.ventSim.device)));
         const phoneResusOpen = phoneResusMore || !!arrestPanelOpen || !!defibPanelOpen || !!(state.nibp && state.nibp.mode === 'auto');
         const compactTiles = narrowPanel || shortScreen;
         // The vital tiles. The core six (HR, BP, SpO2, RR, Temp, ETCO2) are the big tiles in the
@@ -1254,6 +1343,13 @@
             <VitalDisplay key="bm" compact visible label="Glucose" value={vitals.bm} unit="mmol" onClick={()=>openVitalControl('bm')} trend={getTrend('bm')} note={pocReadings.bm ? `POC ${pocReadings.bm.clock}` : 'POC not checked'} />
         ];
         const renderVitalTiles = () => <>{coreTiles(true)}{moreTiles()}</>;
+        // The same three for the phone's sticky bar, as text: only what is attached (as the tiles' notes say).
+        const stickyNum = (v) => (Number.isFinite(Number(v)) ? String(Math.round(Number(v))) : '--');
+        const stickyObs = [
+            sEcg ? ['HR', stickyNum(vitals.hr)] : null,
+            sensors.art || sensors.nibp ? ['BP', `${stickyNum(vitals.bpSys)}/${stickyNum(vitals.bpDia)}`] : null,
+            sSpo2 ? ['SpO2', stickyNum(vitals.spO2)] : null
+        ].filter(Boolean);
 
         // One-line summaries shown on a closed section.
         const yesNo = (b) => (b ? '\u2713' : '\u2717');
@@ -1281,59 +1377,118 @@
         const resusSummary = `${RG.labelFor(state.rhythm)} \u00b7 ${defib.shockCount || 0} shock${(defib.shockCount || 0) === 1 ? '' : 's'}${cprInProgress ? ' \u00b7 CPR on' : ''}`;
         const trendBetter = () => { sim.dispatch({type: 'TRIGGER_IMPROVE'}); addLogEntry("Patient Improving (Trend)", "success"); };
         const trendWorse = () => { sim.dispatch({type: 'TRIGGER_DETERIORATE'}); addLogEntry("Patient Deteriorating (Trend)", "danger"); };
-        // Auto/Manual and Trend Better/Worse: ONE set of controls, shown in one place only (see below).
+        // Auto/Manual and Trend Better/Worse: ONE set of controls, shown in one place only: a row of
+        // large buttons straight under the obs (Worse on the left, Better on the right, AUTO between),
+        // the most-used steering controls, so they are full-size touch targets (44 px or more).
+        const autoTitle = `${deteriorationMode === 'auto' ? 'Deterioration is AUTO: tap to go MANUAL' : 'Deterioration is MANUAL: tap to go AUTO'}. ${detInfo.declared ? `Scenario: ${detInfo.type} at rate ${detInfo.rate}. Treating the cause slows, then reverses it.` : 'This scenario declares no deterioration rate, so AUTO would change nothing.'} Switching either way leaves the obs where they are.`;
+        const steerBtn = 'min-h-[44px] rounded font-bold uppercase text-sm tracking-wide flex items-center justify-center gap-1.5 border active:scale-95 transition-transform';
+        const worseBtn = <button type="button" onClick={trendWorse} title="Trend the patient WORSE (logged)" aria-label="Worse" className={`${steerBtn} bg-red-900 border-red-500 text-red-100 hover:bg-red-800`}><Lucide icon="trending-down" className="w-4 h-4"/>Worse</button>;
+        const betterBtn = <button type="button" onClick={trendBetter} title="Trend the patient BETTER (logged)" aria-label="Better" className={`${steerBtn} bg-emerald-900 border-emerald-500 text-emerald-100 hover:bg-emerald-800`}>Better<Lucide icon="trending-up" className="w-4 h-4"/></button>;
         const conditionButtons = (
-                            <span className="flex gap-1 flex-none" data-testid="condition-quick">
-                                <button type="button" onClick={() => sim.toggleDeteriorationMode && sim.toggleDeteriorationMode()} aria-pressed={deteriorationMode === 'auto'}
-                                        title={`${deteriorationMode === 'auto' ? 'Deterioration is AUTO: click to go MANUAL' : 'Deterioration is MANUAL: click to go AUTO'}. ${detInfo.declared ? `Scenario: ${detInfo.type} at rate ${detInfo.rate}. Treating the cause slows, then reverses it.` : 'This scenario declares no deterioration rate, so AUTO would change nothing.'}`}
-                                        className={`h-6 px-2 rounded text-[10px] font-bold uppercase border ${deteriorationMode === 'auto' ? 'bg-amber-700 border-amber-400 text-white' : 'bg-slate-800 border-slate-500 text-slate-200'}`}>{deteriorationMode === 'auto' ? 'Auto' : 'Manual'}</button>
-                                <button type="button" onClick={trendBetter} title="Trend the patient BETTER (logged)" className="h-6 px-2 rounded text-[10px] font-bold uppercase bg-emerald-900 border border-emerald-500 text-emerald-100 hover:bg-emerald-800">Better</button>
-                                <button type="button" onClick={trendWorse} title="Trend the patient WORSE (logged)" className="h-6 px-2 rounded text-[10px] font-bold uppercase bg-red-900 border border-red-500 text-red-100 hover:bg-red-800">Worse</button>
-                            </span>
+                            <div className="grid grid-cols-3 gap-1" data-testid="condition-quick">
+                                {worseBtn}
+                                <button type="button" onClick={() => sim.toggleDeteriorationMode && sim.toggleDeteriorationMode()} aria-pressed={deteriorationMode === 'auto'} aria-label={deteriorationMode === 'auto' ? 'Auto' : 'Manual'}
+                                        title={autoTitle}
+                                        className={`${steerBtn} ${deteriorationMode === 'auto' ? 'bg-amber-700 border-amber-400 text-white' : 'bg-slate-800 border-slate-500 text-slate-200'}`}>
+                                    <span className="flex flex-col items-center leading-tight"><span>{deteriorationMode === 'auto' ? 'Auto' : 'Manual'}</span><span className="text-[9px] font-normal normal-case tracking-normal">{deteriorationMode === 'auto' ? 'deteriorating' : 'tap for auto'}</span></span>
+                                </button>
+                                {betterBtn}
+                            </div>
         );
         // Quick Sim has no Auto deterioration, only Trend Better / Worse. With its rhythm column folded away
-        // they sit on the More obs row instead (one set on screen at a time).
+        // they sit in this row under the obs instead (one set on screen at a time).
         const trendOnlyButtons = (
-                            <span className="flex gap-1 flex-none" data-testid="trend-quick">
-                                <button type="button" onClick={trendBetter} title="Trend the patient BETTER (logged)" className="h-6 px-2 rounded text-[10px] font-bold uppercase bg-emerald-900 border border-emerald-500 text-emerald-100 hover:bg-emerald-800">Better</button>
-                                <button type="button" onClick={trendWorse} title="Trend the patient WORSE (logged)" className="h-6 px-2 rounded text-[10px] font-bold uppercase bg-red-900 border border-red-500 text-red-100 hover:bg-red-800">Worse</button>
-                            </span>
+                            <div className="grid grid-cols-2 gap-1" data-testid="trend-quick">{worseBtn}{betterBtn}</div>
         );
-        // Patient condition: AUTO/MANUAL deterioration and the Trend buttons (placed under the obs, see below).
-        const conditionSection = (extraClass = '') => (
-                        <Section id="condition" className={extraClass} tone={deteriorationMode === 'auto' ? 'amber' : 'default'} title="Patient condition" summary={conditionSummary} defaultOpen={false}
-                            right={conditionButtons}>
-                            <div title="Switching either way leaves the obs exactly where they are; there is no jump in either direction." className="flex items-center justify-between gap-2">
-                                <div className="min-w-0">
-                                    <div className={`text-sm font-bold ${deteriorationMode === 'auto' ? 'text-amber-300' : 'text-slate-200'}`}>
-                                        {deteriorationMode === 'auto' ? 'AUTO \u2014 deteriorating on its own' : 'MANUAL \u2014 obs only change when you change them'}
-                                    </div>
-                                    <div className="text-[10px] text-slate-400 mt-0.5">
-                                        {detInfo.declared
-                                            ? `Scenario: ${detInfo.type} at rate ${detInfo.rate}. Treating the cause slows, then reverses it.`
-                                            : 'This scenario declares no deterioration rate, so AUTO would change nothing.'}
-                                    </div>
-                                </div>
-                                <Button
-                                    ariaLabel={deteriorationMode === 'auto' ? 'Switch deterioration to MANUAL' : 'Switch deterioration to AUTO'}
-                                    variant={deteriorationMode === 'auto' ? 'warning' : 'secondary'}
-                                    onClick={() => sim.toggleDeteriorationMode && sim.toggleDeteriorationMode()}
-                                    className="h-9 px-3 flex-none font-bold text-[11px] uppercase">
-                                    <Lucide icon={deteriorationMode === 'auto' ? 'pause' : 'play'} className="w-4 h-4 mr-1"/>
-                                    {deteriorationMode === 'auto' ? 'Go MANUAL' : 'Go AUTO'}
-                                </Button>
+        // Patient condition: the steering row under the obs. data-section keeps its place in the column order.
+        // ARREST BAR. While the patient is pulseless the steering row becomes the arrest controls, with the
+        // times a team leader asks for (arrest time, since the last shock, since the last adrenaline).
+        const pulseless = RG.isPulseless(state.rhythm);
+        const arrestRec = state.arrest || {};
+        const tNow = Number(state.time) || 0;
+        const ago = (t) => (Number.isFinite(Number(t)) ? formatTime(Math.max(0, Math.floor(tNow - Number(t)))) : null);
+        const lastOf = (list) => (Array.isArray(list) && list.length ? list[list.length - 1] : null);
+        const giveTile = (key) => {
+            const act = INTERVENTIONS[key]; if (!act) return;
+            const since = tNow; applyIntervention(key);
+            setUndoable({ key, type: act.type === 'continuous' ? 'continuous' : 'bolus', label: act.label, since, id: Date.now() });
+        };
+        const openDefib = () => {
+            if (!state.defibPanelOpen) sim.dispatch({ type: 'SET_DEFIB_PANEL', payload: true });
+            setTimeout(() => { try { const el = document.querySelector('[data-testid="defib-panel"]'); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 80);
+        };
+        const arrestBtn = 'min-h-[48px] rounded font-bold uppercase text-xs tracking-wide flex flex-col items-center justify-center leading-tight border active:scale-95 transition-transform px-1';
+        const subLine = (t) => <span className="text-[10px] font-mono font-normal normal-case tracking-normal opacity-90">{t}</span>;
+        const adrLast = lastOf(arrestRec.adrenaline), amioLast = lastOf(arrestRec.amiodarone);
+        const arrestBar = (
+                            // On a phone the two drugs have their own row: five across left no room for their names.
+                            <div className="grid grid-cols-6 sm:grid-cols-5 gap-1 [&>*]:col-span-2 sm:[&>*]:col-span-1" data-testid="arrest-bar">
+                                <button type="button" onClick={() => sim.toggleCPR && sim.toggleCPR()} aria-pressed={!!cprInProgress} data-testid="arrest-bar-cpr"
+                                        className={`${arrestBtn} ${cprInProgress ? 'bg-slate-900 border-red-400 text-red-200' : 'bg-red-600 border-red-300 text-white'}`}>
+                                    <span>{cprInProgress ? 'Stop CPR' : 'Start CPR'}</span>{subLine(`Arrest ${arrestRec.since !== null && arrestRec.since !== undefined ? ago(arrestRec.since) : '--'}`)}
+                                </button>
+                                <button type="button" onClick={openDefib} data-testid="arrest-bar-defib" className={`${arrestBtn} bg-amber-500 border-amber-300 text-black`}>
+                                    <span>Defib</span>{subLine(`${arrestRec.shocks || 0} shock${arrestRec.shocks === 1 ? '' : 's'}${arrestRec.lastShock !== undefined && arrestRec.shocks ? ` · ${ago(arrestRec.lastShock)}` : ''}`)}
+                                </button>
+                                <button type="button" onClick={() => giveTile('AdrenalineIV')} data-testid="arrest-bar-adrenaline" title={(INTERVENTIONS.AdrenalineIV || {}).label}
+                                        className={`${arrestBtn} max-sm:order-1 max-sm:!col-span-3 bg-slate-700 border-slate-400 text-white`}>
+                                    <span>Adrenaline</span>{subLine(adrLast !== null ? `${arrestRec.adrenaline.length} · ${ago(adrLast)} ago` : 'none yet')}
+                                </button>
+                                <button type="button" onClick={() => giveTile('Amiodarone')} data-testid="arrest-bar-amiodarone" title={(INTERVENTIONS.Amiodarone || {}).label}
+                                        className={`${arrestBtn} max-sm:order-1 max-sm:!col-span-3 bg-slate-700 border-slate-400 text-white`}>
+                                    <span>Amiodarone</span>{subLine(amioLast !== null ? `${arrestRec.amiodarone.length} · ${ago(amioLast)} ago` : 'none yet')}
+                                </button>
+                                <button type="button" onClick={() => { setShowROSCMenu(true); setShowArrestMenu(false); }} data-testid="arrest-bar-rosc"
+                                        className={`${arrestBtn} bg-emerald-700 border-emerald-400 text-white`}>
+                                    <span>ROSC</span>{subLine('pick rhythm')}
+                                </button>
                             </div>
-                        </Section>
+        );
+        const conditionSection = (extraClass = '') => (
+                        <div data-section="condition" className={`flex-none ${extraClass}`}>{pulseless ? arrestBar : conditionButtons}{window.SimStages && <window.SimStages.StagePanel sim={sim} />}</div>
         );
 
         return (
-            <div className={`h-full overflow-hidden max-md:h-auto max-md:overflow-visible flex flex-col p-2 bg-slate-900 relative ${flash === 'red' ? 'flash-red' : (flash === 'green' ? 'flash-green' : '')}`}>
+            <div className={`h-full overflow-hidden max-md:h-auto max-md:overflow-visible [@media(max-height:500px)]:h-auto [@media(max-height:500px)]:overflow-visible flex flex-col p-2 bg-slate-900 relative ${flash === 'red' ? 'flash-red' : (flash === 'green' ? 'flash-green' : '')}`}>
+                {/* The ARREST and ROSC sheets sit at the top level, so they open from the arrest bar too,
+                    even with the Rhythm & resus section folded. */}
+                {showArrestMenu && (
+                    <div className="fixed inset-0 z-[70] bg-black/60 flex items-end sm:items-center justify-center p-2" data-testid="arrest-sheet">
+                        <div ref={arrestMenuRef} role="dialog" aria-modal="true" aria-label="Choose an arrest rhythm" className="bg-slate-800 border border-red-700 rounded-lg shadow-2xl w-full max-w-sm sm:max-w-lg max-h-[92vh] overflow-y-auto flex flex-col p-2 gap-1">
+                            <div className="flex items-center justify-between px-1 pb-1 border-b border-slate-700">
+                                <span className="text-xs text-red-300 uppercase tracking-wider font-bold">Arrest: pick the rhythm</span>
+                                <button type="button" onClick={() => setShowArrestMenu(false)} className="min-h-[44px] px-3 text-slate-300 hover:text-white text-sm">Cancel</button>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
+                            {ARREST_RHYTHMS.map(r => (
+                                <button key={r} type="button" data-rhythm={r} onClick={() => { triggerArrest(r); setShowArrestMenu(false); }} className="text-left px-3 min-h-[48px] text-base font-bold text-red-200 bg-red-950/40 border border-red-800/60 hover:bg-red-900 hover:text-white rounded">{RG.labelFor(r)}</button>
+                            ))}
+                            </div>
+                        </div>
+                    </div>
+                )}
+                {showROSCMenu && (
+                    <div className="fixed inset-0 z-[70] bg-black/60 flex items-end sm:items-center justify-center p-2" data-testid="rosc-sheet">
+                        <div ref={roscMenuRef} role="dialog" aria-modal="true" aria-label="Choose a ROSC rhythm" className="bg-slate-800 border border-emerald-700 rounded-lg shadow-2xl w-full max-w-sm sm:max-w-lg max-h-[92vh] overflow-y-auto flex flex-col p-2 gap-1">
+                            <div className="flex items-center justify-between px-1 pb-1 border-b border-slate-700">
+                                <span className="text-xs text-emerald-300 uppercase tracking-wider font-bold">Pick the post-ROSC rhythm</span>
+                                <button type="button" onClick={() => setShowROSCMenu(false)} className="min-h-[44px] px-3 text-slate-300 hover:text-white text-sm">Cancel</button>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
+                            {ROSC_RHYTHMS.map(r => (
+                                <button key={r} type="button" data-rhythm={r} onClick={() => { triggerROSC(r); setShowROSCMenu(false); if (cprInProgress && sim.toggleCPR) sim.toggleCPR(false, 'ROSC chosen by the facilitator'); }} className="text-left px-3 min-h-[48px] text-base font-bold text-emerald-200 bg-emerald-950/40 border border-emerald-800/60 hover:bg-emerald-900 hover:text-white rounded">{RG.labelFor(r)}</button>
+                            ))}
+                            </div>
+                        </div>
+                    </div>
+                )}
                 <div data-testid="controller-toast" className={`fixed bottom-3 max-md:w-[92vw] md:max-w-2xl left-1/2 -translate-x-1/2 z-50 pointer-events-none bg-slate-800 border-l-4 rounded shadow-2xl px-6 py-3 transition-all duration-300 ${showToast ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'} ${notification?.type === 'danger' ? 'border-red-500' : notification?.type === 'success' ? 'border-emerald-500' : notification?.type === 'warning' ? 'border-amber-500' : 'border-sky-500'}`}>
                     <div className="flex items-center gap-3">
                         <Lucide icon={notification?.type === 'danger' || notification?.type === 'warning' ? 'alert-triangle' : notification?.type === 'success' ? 'check-circle' : 'info'} className={`w-5 h-5 ${notification?.type === 'danger' ? 'text-red-500' : notification?.type === 'warning' ? 'text-amber-500' : notification?.type === 'success' ? 'text-emerald-500' : 'text-sky-500'}`} />
                         <span className="font-bold text-white">{notification?.msg}</span>
                     </div>
                 </div>
+
 
                 {/* B3 RHYTHM CONVERSION TOAST — ASSESSOR ONLY.
                     Driven by state.rhythmEvent, which is deliberately NOT part of the Firebase sync
@@ -1354,12 +1509,40 @@
                     </div>
                 )}
 
+                {/* ===================== PHONE STICKY BAR =====================
+                    Once the obs have scrolled away (the defib, the drug tiles, the log), this slim bar keeps
+                    the rhythm, the clock, HR / BP / SpO2 and START/PAUSE in reach. Phones only: below md, or
+                    any screen under 500 px high (a phone on its side). It sits under the windows (z-50) and
+                    clears the notch and the rounded corners (safe-area insets). The numbers are the tiles'
+                    own, and only for what is attached. The button's accessible name is longer than the
+                    block's ("Pause the scenario"), so "PAUSE" still names one button only. */}
+                {obsOffScreen && phoneBarScreen && (
+                    <div data-testid="phone-sticky-bar" role="region" aria-label="Patient at a glance"
+                         className="fixed top-0 inset-x-0 z-40 md:hidden [@media(max-height:500px)]:block bg-slate-950 border-b border-slate-600 shadow-lg shadow-black/60"
+                         style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingLeft: 'max(0.5rem, env(safe-area-inset-left, 0px))', paddingRight: 'max(0.5rem, env(safe-area-inset-right, 0px))' }}>
+                        <div className="flex items-center gap-2 h-11">
+                            <div className="min-w-0 flex-1 leading-tight">
+                                <div data-testid="phone-sticky-rhythm" className={`text-xs font-bold truncate ${RG.isPulseless(state.rhythm) ? 'text-red-300' : 'text-white'}`}>{RG.labelFor(state.rhythm)}</div>
+                                <div data-testid="phone-sticky-obs" className="text-[11px] font-mono truncate text-slate-400">
+                                    {stickyObs.length
+                                        ? stickyObs.map(([k, v]) => <span key={k} className="mr-2">{k} <b className="text-white">{v}</b></span>)
+                                        : <span className="text-amber-400 font-sans font-bold">{sensors.any ? 'HR, BP, SpO2 not on monitor' : 'none on monitor'}</span>}
+                                </div>
+                            </div>
+                            <div className="flex-none font-mono text-lg font-bold text-white">{formatTime(clockSeconds)}</div>
+                            {!isRunning
+                                ? <Button variant="success" onClick={start} ariaLabel="Start the scenario" className={`tap44 relative flex-none h-9 px-3 font-bold text-sm ${notStarted ? 'ring-2 ring-amber-400' : ''}`}><Lucide icon="play" className="w-4 h-4"/> START</Button>
+                                : <Button variant="warning" onClick={pause} ariaLabel="Pause the scenario" className="tap44 relative flex-none h-9 px-3 font-bold text-sm !bg-amber-400 hover:!bg-amber-300 !text-black"><Lucide icon="pause" className="w-4 h-4"/> PAUSE</Button>}
+                        </div>
+                    </div>
+                )}
+
                 {/* ===================== PHONE OBS (below md only) =====================
                     On a phone the obs come FIRST: every vital as a compact tile (tap to change),
                     with the clock, the current rhythm and START/PAUSE beside them, so the whole
                     patient can be driven from one screen without scrolling. The page scrolls as one
                     below this (no fixed toolbar eating the screen). */}
-                <div className="md:hidden mb-2">
+                <div ref={phoneObsRef} className="md:hidden mb-2">
                     <div className="flex items-center gap-2 mb-1">
                         <div className="min-w-0 flex-1">
                             <div className="text-[9px] uppercase tracking-widest text-slate-400 font-bold leading-none whitespace-nowrap">Obs &middot; {sensors.any ? 'tap to change' : <span className="text-amber-400" data-testid="phone-none-on-monitor">none on monitor</span>}</div>
@@ -1368,7 +1551,7 @@
                         <div className="font-mono text-xl font-bold text-white">{formatTime(clockSeconds)}</div>
                         {!isRunning
                             ? <Button variant="success" onClick={start} className={`h-9 px-3 font-bold text-sm ${notStarted ? 'ring-2 ring-amber-400' : ''}`}><Lucide icon="play" className="w-4 h-4"/> START</Button>
-                            : <Button variant="warning" onClick={pause} className="h-9 px-3 font-bold text-sm"><Lucide icon="pause" className="w-4 h-4"/> PAUSE</Button>}
+                            : <Button variant="warning" onClick={pause} className="h-9 px-3 font-bold text-sm !bg-amber-400 hover:!bg-amber-300 !text-black"><Lucide icon="pause" className="w-4 h-4"/> PAUSE</Button>}
                     </div>
                     {/* Not started: the amber ring on START and the amber toolbar say so (no extra banner on a phone). */}
                     {setUpButton('mb-1 w-full justify-center')}
@@ -1385,14 +1568,23 @@
                 <div data-testid="controller-toolbar" data-setup={notStarted ? 'true' : undefined} className={`flex flex-wrap justify-between items-center gap-y-2 p-2 rounded mb-2 border ${notStarted ? 'bg-amber-950/70 border-amber-500 ring-2 ring-amber-400/70' : 'bg-slate-800 border-slate-700'}`}>
                     <div className="flex flex-wrap gap-2 items-center relative z-20">
                         <Button variant="secondary" ariaLabel="Back" onClick={onBack} className="h-8 !px-2 whitespace-nowrap"><Lucide icon="arrow-left"/><span className="max-xl:hidden ml-1">Back</span></Button>
-                        <Button variant="danger" onClick={confirmFinish} className="h-8 px-2 font-bold whitespace-nowrap"><Lucide icon="square"/> Finish</Button>
-                        <Button variant="outline" onClick={confirmFinishWithFeedback} data-testid="finish-feedback" ariaLabel="End and show feedback on the monitor"
-                                title="End the simulation and show the feedback (objectives, key moments, teaching points) on the patient monitor"
-                                className="h-8 !px-2 font-bold whitespace-nowrap text-red-300 border-red-700/70 hover:border-red-400"><Lucide icon="monitor"/><span className="ml-1 max-xl:hidden">Feedback</span></Button>
+                        {/* Neutral, not red (red is the patient's colour); opens the End sheet. */}
+                        <Button variant="secondary" onClick={confirmFinish} data-testid="end-menu" ariaLabel="Finish" title="End the simulation (debrief, or feedback on the monitor)"
+                                aria-haspopup="dialog" className="h-8 px-2 font-bold whitespace-nowrap border border-slate-500"><Lucide icon="square"/> Finish<Lucide icon="chevron-down" className="w-3 h-3 ml-0.5"/></Button>
                         {hasMarkSheet && <Button variant="outline" onClick={() => setShowMarkSheet(true)} className="h-8 px-2 whitespace-nowrap text-fuchsia-300 border-fuchsia-600/60"><Lucide icon="clipboard-check"/> Mark sheet</Button>}
+                        {hasNotes && <Button variant="outline" onClick={() => setShowNotes(true)} data-testid="open-patient-notes" ariaLabel="Patient notes" title="The ambulance record, triage note, EPR summary and the sim details" className="h-8 px-2 whitespace-nowrap text-sky-200 border-sky-600/60"><Lucide icon="file-text"/><span className="ml-1">Notes</span></Button>}
+                        {/* Timed prompts and system issues (data/screens/runaids.js). */}
+                        {window.RunAids && <window.RunAids.ToolbarTools sim={sim} addLogEntry={addLogEntry} />}
                         {/* START/PAUSE lives beside the phone obs on small screens. */}
-                        {!isRunning ? ( <Button variant="success" onClick={start} className={`h-8 px-4 font-bold max-md:hidden ${notStarted ? 'ring-2 ring-amber-400' : ''}`}><Lucide icon="play"/> START</Button> ) : ( <Button variant="warning" onClick={pause} className="h-8 px-4 max-md:hidden"><Lucide icon="pause"/> PAUSE</Button> )}
+                        {!isRunning ? ( <Button variant="success" onClick={start} className={`h-8 px-4 font-bold max-md:hidden ${notStarted ? 'ring-2 ring-amber-400' : ''}`}><Lucide icon="play"/> START</Button> ) : ( <Button variant="warning" onClick={pause} className="h-8 px-4 max-md:hidden !bg-amber-400 hover:!bg-amber-300 !text-black font-bold"><Lucide icon="pause"/> PAUSE</Button> )}
                         {notStarted && <NotStartedBadge className="max-md:hidden" />}
+                        {/* UNDO sits at the end of this row for 8 seconds after a tile press: never over a control. */}
+                        {undoable && (
+                            <button type="button" onClick={undoLast} data-testid="undo-last" title={`Take back ${undoable.label} (count and drug effect)`}
+                                    className="h-8 max-w-[16rem] px-3 rounded bg-slate-100 text-slate-900 font-bold text-xs border-2 border-white shadow-lg flex items-center gap-1.5 active:scale-95 animate-fadeIn">
+                                <Lucide icon="rotate-ccw" className="w-4 h-4 flex-none"/><span className="truncate">Undo {String(undoable.label).replace(/\s*\(.*\)\s*$/, '')}</span>
+                            </button>
+                        )}
                         {setUpButton('max-md:hidden')}
                         {showSetup && PS && PS.PatientSetup && <PS.PatientSetup sim={sim} addLogEntry={addLogEntry} onClose={() => setShowSetup(false)} />}
                         {!isRunning && !notStarted && !state.isFinished && (
@@ -1446,11 +1638,6 @@
                             performed before their usual prerequisites were in place). Arrests and
                             shocks are flagged for significance, not counted here, so the chip agrees
                             with the deviations list it opens. Facilitator-only; none in Quick Sim. */}
-                        {!quickSim && deviationEntries.length > 0 && (
-                            <Button ariaLabel={`Review ${deviationEntries.length} sequence deviations`} variant="outline" onClick={() => setShowFlagsModal(true)} className="h-8 px-2 text-amber-400 border-amber-500/60 bg-amber-950/30 text-[10px] uppercase font-bold">
-                                <Lucide icon="flag" className="w-3 h-3 mr-1"/> Safety flags ({deviationEntries.length})
-                            </Button>
-                        )}
                         {/* Muted alarms stay visible as one red button, so they are never silently off. */}
                         {isMuted && (
                             <Button ariaLabel="Unmute alarms" variant="danger" onClick={() => sim.dispatch({type: 'SET_MUTED', payload: false})} className="h-8 px-2 text-[10px] uppercase font-bold">
@@ -1506,6 +1693,12 @@
                         {/* Before START a narrower laptop shows "Not started" in place of a 00:00 clock,
                             so the toolbar stays on one row. */}
                         <div className={`font-mono text-2xl font-bold text-white ml-2 max-md:hidden ${notStarted ? 'max-xl:hidden' : ''}`}>{formatTime(clockSeconds)}</div>
+                        {/* Last in the row, so the buttons before it never move when the first flag appears. */}
+                        {!quickSim && deviationEntries.length > 0 && (
+                            <Button ariaLabel={`Review ${deviationEntries.length} sequence deviations`} variant="outline" onClick={() => setShowFlagsModal(true)} className="h-8 px-2 text-amber-400 border-amber-500/60 bg-amber-950/30 text-[10px] uppercase font-bold">
+                                <Lucide icon="flag" className="w-3 h-3 mr-1"/> Safety flags ({deviationEntries.length})
+                            </Button>
+                        )}
                     </div>
                 </div>
 
@@ -1519,12 +1712,12 @@
                     can carry a dragged pixel width, with the right pane taking the remainder. Below
                     md it stacks exactly as before (flex-col, full width), so the verified 375 px
                     layout is untouched. */}
-                <div ref={panel.rowRef} className="flex-1 flex flex-col md:flex-row gap-2 overflow-hidden min-h-0 max-md:flex-none max-md:overflow-visible">
-                    <div style={rightFolded ? undefined : panel.panelStyle} className={`w-full ${rightFolded ? 'md:flex-1 md:min-w-0' : 'md:w-[34%] md:max-w-[72%]'} flex flex-col ${shortScreen ? 'gap-1' : 'gap-2'} md:overflow-y-auto md:h-full md:pr-1`}>
+                <div ref={panel.rowRef} className="flex-1 flex flex-col md:flex-row gap-2 overflow-hidden min-h-0 max-md:flex-none max-md:overflow-visible [@media(max-height:500px)]:flex-none [@media(max-height:500px)]:overflow-visible">
+                    <div style={rightFolded ? undefined : panel.panelStyle} className={`w-full ${rightFolded ? 'md:flex-1 md:min-w-0' : 'md:w-[34%] md:max-w-[72%]'} flex flex-col ${shortScreen ? 'gap-1' : 'gap-2'} md:overflow-y-auto md:h-full md:pr-1 [@media(max-height:500px)]:overflow-visible [@media(max-height:500px)]:h-auto`}>
                          {/* ---- OBS AT THE TOP of the column on desktop/tablet (Jake's request), so the obs you
                               change are the first thing in it; the monitor strip stays lower down. Being its own block adds a gap,
                               so a short screen tightens the column's gaps to keep ARREST on screen (start-rule.spec). ---- */}
-                         <div className="hidden md:block flex-none bg-black border border-slate-800 rounded overflow-hidden" data-testid="obs-top">
+                         <div ref={tabletObsRef} className={`hidden md:block flex-none bg-black border border-slate-800 rounded overflow-hidden ${devFirst ? 'order-[-3]' : ''}`} data-testid="obs-top">
                              {/* Desktop/tablet tiles. On a phone the same tiles render compactly at the
                                  very top of the page instead (see PHONE OBS below). */}
                              <div className={`hidden md:grid ${compactTiles ? 'grid-cols-3' : 'grid-cols-2'} gap-1 p-1 bg-black`}>
@@ -1532,7 +1725,7 @@
                              </div>
                              <div className="hidden md:block bg-black px-1 pb-1">
                                  <Section id="moreObs" title="More obs" summary={`GCS ${vitals.gcs} \u00b7 Glucose ${Number.isFinite(vitals.bm) ? vitals.bm.toFixed(1) : '--'}`} defaultOpen={!shortScreen} className="border-slate-800 bg-black"
-                                     right={quickSim ? (rightFolded ? trendOnlyButtons : null) : (shortScreen ? conditionButtons : null)}>
+                                     right={null}>
                                      <div className="grid grid-cols-2 gap-1">{moreTiles()}</div>
                                  </Section>
                              </div>
@@ -1545,7 +1738,8 @@
                              (the scenario's rate is on the Auto button's tooltip). Phones have no More obs row,
                              so they keep this row. Hidden in Quick Sim (no scenario, so no declared
                              deterioration; its own pane has the Trend buttons). ---- */}
-                        {!quickSim && conditionSection(shortScreen ? 'md:hidden' : '')}
+                        {!quickSim && conditionSection()}
+                        {quickSim && rightFolded && <div className={`flex-none ${devFirst ? 'order-[-3]' : ''}`}>{trendOnlyButtons}</div>}
 
                          {/* The scenario brief card is replaced in Quick Sim by a one-line factual
                              patient strip. No brief, no diagnosis, no human-factors challenge — none
@@ -1624,7 +1818,7 @@
                             monitoring is its own clearly-labelled button. */}
                         <Section id="monitoring" title="Monitoring & access" summary={monitoringSummary} defaultOpen={false} remember={!quickSim}
                             right={!sensors.standard && (
-                                <Button onClick={attachStandard} variant="primary" className="h-6 px-2 text-[10px] uppercase font-bold flex-none" ariaLabel="Attach standard monitoring"
+                                <Button onClick={attachStandard} variant="primary" className="tap44 relative h-6 px-2 text-[10px] uppercase font-bold flex-none" ariaLabel="Attach standard monitoring"
                                         title="Attach the standard four: ECG electrodes, SpO2 probe, NIBP cuff and temperature probe.">Attach</Button>
                             )}>
                             <div className="flex items-center justify-between mb-1 gap-2">
@@ -1702,25 +1896,25 @@
                                      resizable panel below makes the panel narrower still. The cluster
                                      is therefore OUT of the trace area entirely, in its own toolbar
                                      row above the strip. Nothing overlaps the label at any width. */}
-                                 <div className="flex items-center gap-1 bg-slate-900/90 border-b border-slate-800 px-1 py-0.5">
-                                     <button onClick={() => sim.dispatch({type: 'TOGGLE_MONITOR_TIMER'})} className={`${state.monitorTimer?.visible ? '' : 'max-md:hidden'} bg-slate-800 hover:bg-slate-700 border ${state.monitorTimer?.visible ? 'border-sky-500 text-sky-400' : 'border-slate-600 text-white'} px-2 py-0.5 text-[10px] rounded font-bold uppercase tracking-wider`}>
+                                 <div className="relative z-20 flex items-center gap-1 bg-slate-900/90 border-b border-slate-800 px-1 py-0.5">
+                                     <button onClick={() => sim.dispatch({type: 'TOGGLE_MONITOR_TIMER'})} className={`tap44-down relative max-md:[@media(pointer:coarse)]:min-h-[44px] ${state.monitorTimer?.visible ? '' : 'max-md:hidden'} bg-slate-800 hover:bg-slate-700 border ${state.monitorTimer?.visible ? 'border-sky-500 text-sky-400' : 'border-slate-600 text-white'} px-2 py-0.5 text-[10px] rounded font-bold uppercase tracking-wider`}>
                                          <Lucide icon="clock" className="w-3 h-3 inline mr-1"/>{state.monitorTimer?.visible ? 'Hide Timer' : 'Show Timer'}
                                      </button>
                                      {state.monitorTimer?.visible && (
                                          <>
-                                             <button onClick={() => sim.dispatch({type: state.monitorTimer?.active ? 'PAUSE_MONITOR_TIMER' : 'START_MONITOR_TIMER'})} className="bg-slate-800 border border-slate-600 px-2 py-0.5 text-[10px] rounded text-white font-bold uppercase hover:bg-slate-700">
+                                             <button onClick={() => sim.dispatch({type: state.monitorTimer?.active ? 'PAUSE_MONITOR_TIMER' : 'START_MONITOR_TIMER'})} className="tap44-down relative max-md:[@media(pointer:coarse)]:min-h-[44px] bg-slate-800 border border-slate-600 px-2 py-0.5 text-[10px] rounded text-white font-bold uppercase hover:bg-slate-700">
                                                  {state.monitorTimer?.active ? 'Pause' : 'Start'}
                                              </button>
-                                             <button onClick={() => sim.dispatch({type: 'RESET_MONITOR_TIMER'})} className="bg-slate-800 border border-slate-600 px-2 py-0.5 text-[10px] rounded text-white font-bold uppercase hover:bg-slate-700">
+                                             <button onClick={() => sim.dispatch({type: 'RESET_MONITOR_TIMER'})} className="tap44-down relative max-md:[@media(pointer:coarse)]:min-h-[44px] bg-slate-800 border border-slate-600 px-2 py-0.5 text-[10px] rounded text-white font-bold uppercase hover:bg-slate-700">
                                                  Reset
                                              </button>
                                          </>
                                      )}
                                      <button type="button" onClick={() => setPhoneTrace(v => !v)} aria-expanded={phoneTrace} data-testid="phone-trace-toggle"
-                                             className="md:hidden bg-slate-800 border border-slate-600 px-2 py-0.5 text-[10px] text-white rounded font-bold uppercase tracking-wider">
+                                             className="tap44-down relative max-md:[@media(pointer:coarse)]:min-h-[44px] md:hidden bg-slate-800 border border-slate-600 px-2 py-0.5 text-[10px] text-white rounded font-bold uppercase tracking-wider">
                                          <Lucide icon="activity" className="w-3 h-3 inline mr-1"/>{phoneTrace ? 'Hide trace' : 'Trace'}
                                      </button>
-                                     <button onClick={()=>setShowRhythmModal(true)} className="ml-auto bg-slate-800 hover:bg-slate-700 border border-slate-600 px-2 py-0.5 text-[10px] text-white rounded font-bold uppercase tracking-wider">Change Rhythm</button>
+                                     <button onClick={()=>setShowRhythmModal(true)} className="tap44-down relative max-md:[@media(pointer:coarse)]:min-h-[44px] ml-auto bg-slate-800 hover:bg-slate-700 border border-slate-600 px-2 py-0.5 text-[10px] text-white rounded font-bold uppercase tracking-wider">Change Rhythm</button>
                                  </div>
                                  {/* The strip height is the facilitator's dragged value. ECGMonitor
                                      re-measures parentElement.clientWidth/clientHeight every frame and
@@ -1745,7 +1939,7 @@
                                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black z-10 p-2 text-center">
                                          <div className="text-slate-400 text-xs font-mono uppercase tracking-widest">No monitoring attached</div>
                                          <div className="text-[10px] text-slate-400">The team's monitor reads "No sensor detected".</div>
-                                         <Button onClick={attachStandard} variant="primary" className="min-h-8 h-auto py-1 px-3 max-w-full text-[11px] uppercase font-bold leading-tight text-center"
+                                         <Button onClick={attachStandard} variant="primary" className="tap44 relative min-h-8 h-auto py-1 px-3 max-w-full text-[11px] uppercase font-bold leading-tight text-center"
                                                  title="Attach the standard four: ECG electrodes, SpO2 probe, NIBP cuff and temperature probe.">
                                              Attach standard monitoring
                                          </Button>
@@ -1776,35 +1970,22 @@
                         {quickSim && window.InvResults && (
                             <Section id="quickInvResults" tone="card" title="Investigations: send or change" defaultOpen={false}
                                      summary={invChangedSummary(scenario)}>
-                                <window.InvResults.LiveResults sim={sim} addLogEntry={addLogEntry} />
+                                <window.InvResults.LiveResults sim={sim} addLogEntry={addLogEntry} onClear={clearCourseImage} />
                             </Section>
                         )}
                         <Section id="resus" title="Rhythm & resus" summary={resusSummary} defaultOpen={true}>
                         <div className="flex flex-col gap-2">
                         <div className="flex-none grid grid-cols-2 gap-2">
-                            <div className="relative" ref={arrestMenuRef}>
+                            <div className="relative">
                                 {/* WAVE 5 (minor note, with ITEM 7): both of these OPEN A MENU — a bare
                                     click was mistaken for an action that did nothing. The caret and the
                                     aria-expanded state say so explicitly. */}
                                 <Button ariaLabel={`Choose an arrest rhythm (${showArrestMenu ? 'menu open' : 'menu closed'})`} variant="danger" onClick={()=>{ setShowArrestMenu(!showArrestMenu); setShowROSCMenu(false); }} className="w-full font-bold"><Lucide icon="activity" className="w-4 h-4"/> ARREST ▾</Button>
-                                {showArrestMenu && (
-                                    <div className="absolute top-full mt-1 left-0 bg-slate-800 border border-slate-600 rounded shadow-xl w-full flex flex-col p-1 z-50">
-                                        {ARREST_RHYTHMS.map(r => (
-                                            <button key={r} onClick={() => { triggerArrest(r); setShowArrestMenu(false); }} className="text-left px-3 py-2 text-sm text-red-300 hover:bg-slate-700 hover:text-white rounded">{RG.labelFor(r)}</button>
-                                        ))}
-                                    </div>
-                                )}
+                                {/* A sheet over the whole screen, not a drop-down: inside the scrolling column a
+                                    drop-down was clipped (only the first rhythm showed at 1024x768). */}
                             </div>
-                            <div className="relative" ref={roscMenuRef}>
+                            <div className="relative">
                                 <Button ariaLabel={`Choose a ROSC rhythm (${showROSCMenu ? 'menu open' : 'menu closed'})`} variant="success" onClick={()=>{ setShowROSCMenu(!showROSCMenu); setShowArrestMenu(false); }} className="w-full font-bold"><Lucide icon="heart" className="w-4 h-4"/> ROSC ▾</Button>
-                                {showROSCMenu && (
-                                    <div className="absolute top-full mt-1 right-0 bg-slate-800 border border-slate-600 rounded shadow-xl w-full flex flex-col p-1 z-50">
-                                        <div className="text-[9px] text-slate-400 px-2 py-1 border-b border-slate-700 uppercase tracking-wider font-bold">Pick the post-ROSC rhythm</div>
-                                        {ROSC_RHYTHMS.map(r => (
-                                            <button key={r} onClick={() => { triggerROSC(r); setShowROSCMenu(false); }} className="text-left px-3 py-2 text-sm text-emerald-300 hover:bg-slate-700 hover:text-white rounded">{RG.labelFor(r)}</button>
-                                        ))}
-                                    </div>
-                                )}
                             </div>
                         </div>
                         
@@ -2059,16 +2240,23 @@
                             </Section>
                         )}
 
+                        {/* ---- ANAESTHESIA: gases, MAC and spirometry on the patient monitor (data/screens/anaescontrol.js). ---- */}
+                        {window.AnaesControls && (
+                        <Section id="anaes" title="Anaesthesia" summary={window.AnaesControls.summaryOf(state)} defaultOpen={anaesFirst} remember={!quickSim} className={anaesFirst ? 'order-[-2]' : ''}>
+                            <window.AnaesControls.AnaesPanel sim={sim} state={state} />
+                        </Section>
+                        )}
+
                         {/* ---- VENTILATOR: the transport ventilator (vent/index.html) or ICU ventilator (vent/c6.html) or anaesthetic machine (vent/a350.html) on the
                              room monitor or its own tablet. Its settings, tests and alarms arrive in the event log. ---- */}
                         {VP && (
-                        <Section id="vent" title="Ventilator" summary={ventSummary} defaultOpen={!!(rawScenario && rawScenario.ventSim)} remember={!quickSim}>
+                        <Section id="vent" title={VP.isAnaes(VP.modelOf(ventCfg.model)) ? 'Anaesthetic machine' : 'Ventilator'} summary={ventSummary} defaultOpen={!!(rawScenario && rawScenario.ventSim)} remember={!quickSim} className={devFirst ? 'order-[-2]' : ''}>
                             <div className="flex flex-col gap-2 text-[11px] text-slate-300">
                                 {rawScenario && rawScenario.ventSim && (
                                     <div className="bg-cyan-950/40 border border-cyan-700/60 rounded p-2" data-testid="vent-brief">
                                         <div className="font-bold text-cyan-300">Ventilator Sim: {rawScenario.ventSim.name} ({rawScenario.ventSim.mode === 'assessment' ? 'Assessment' : 'Education'})</div>
                                         <div className="text-slate-300">{rawScenario.ventSim.description}</div>
-                                        {VP && rawScenario.ventSim.problems.length > 0 && <div className="mt-1"><span className="text-slate-400">Problems to inject, one at a time: </span>{rawScenario.ventSim.problems.map(id => { const p = VP.PROBLEMS.find(x => x.id === id); return p ? p.label : id; }).join(', ')}.</div>}
+                                        {VP && rawScenario.ventSim.problems.length > 0 && !VP.isAnaes(VP.modelOf(ventCfg.model)) && <div className="mt-1"><span className="text-slate-400">Problems to inject, one at a time: </span>{rawScenario.ventSim.problems.map(id => { const p = VP.PROBLEMS.find(x => x.id === id); return p ? p.label : id; }).join(', ')}.</div>}
                                     </div>
                                 )}
                                 <Button variant="outline" onClick={() => sim.dispatch({ type: 'SET_VENT_PANEL', payload: !ventPanelOpen })}
@@ -2082,7 +2270,7 @@
                                             title="The device the candidate sees. Changing it swaps the ventilator on every screen; it starts switched off."
                                             onChange={e => { sim.dispatch({ type: 'SET_VENT_CONFIG', payload: { model: e.target.value } }); addLogEntry(`Ventilator changed to the ${VP.MODEL_SHORT[e.target.value]} (facilitator)`, 'system'); }}
                                             className="min-w-0 max-w-[16rem] bg-slate-900 border border-slate-600 rounded px-1 py-0.5 text-[11px] text-white">
-                                        {Object.keys(VP.MODELS).map(k => <option key={k} value={k}>{VP.MODELS[k]}</option>)}
+                                        {Object.keys(VP.MODELS).map(k => <option key={k} value={k}>{VP.MODELS[k]}{VP.MODEL_MAKE[k] ? ' (' + VP.MODEL_MAKE[k] + ' style)' : ''}</option>)}
                                     </select>
                                 </label>
                                 {window.VentControls && <window.VentControls.VentPatientPanel sim={sim} cfg={ventCfg} addLogEntry={addLogEntry} />}
@@ -2144,9 +2332,13 @@
                                     </div>
                                 )}
                                 {ventMirrors.length === 0 && (
-                                    <div className="text-slate-500">No ventilator is connected. Show it on the room monitor, or join a tablet with the Ventilator QR code (Screens &gt; Join by QR code).</div>
+                                    <div className="text-slate-500">{VP.isAnaes(VP.modelOf(ventCfg.model)) ? 'No anaesthetic machine is connected' : 'No ventilator is connected'}. Show it on the room monitor, or join a tablet with the Ventilator QR code (Screens &gt; Join by QR code).</div>
                                 )}
-                                {ventMirrors.map(m => {
+                                {/* the one-press events work on the patient with or without a machine connected (23 Dec 2026 review) */}
+                                {ventMirrors.length === 0 && VP.isAnaes(VP.modelOf(ventCfg.model)) && window.VentControls && window.VentControls.MachineEvents && (
+                                    <div data-testid="vent-events-nomachine"><window.VentControls.MachineEvents sim={sim} cfg={ventCfg} addLogEntry={addLogEntry} /></div>
+                                )}
+                                {ventMirrors.map((m, mi) => {
                                     const mon = m.mon || {};
                                     const ibw = Number(m.ibw) || 0;
                                     const alarms = String(m.alarms || '').split('|').filter(Boolean).map(a => { const i = a.indexOf(':'); return { p: a.slice(0, i), t: a.slice(i + 1) }; });
@@ -2174,7 +2366,7 @@
                                             )}
                                             <div className="text-slate-400">{m.sex}, {m.height} cm, IBW {ibw} kg{' \u00b7 '}Tests: {m.tests}{m.win && m.win !== 'standby' ? ` \u00b7 Window open: ${m.win}` : ''}</div>
                                             {m.lim && !m.lv && <details><summary className="cursor-pointer text-slate-400">Alarm limits</summary><div>{m.lim}</div></details>}
-                                            {window.VentControls && <window.VentControls.VentRemotePanel sim={sim} m={m} />}
+                                            {window.VentControls && <window.VentControls.VentRemotePanel sim={sim} m={m} cfg={ventCfg} addLogEntry={addLogEntry} first={!ventMirrors.slice(0, mi).some(x => VP.isAnaes(VP.modelOf(x.model)))} />}
                                         </div>
                                     );
                                 })}
@@ -2209,7 +2401,7 @@
                     </div>
                     <div id="right-column" className={`contents ${rightFolded ? 'md:[&>*]:hidden' : ''}`}>
                     {quickSim ? (
-                    <div className="flex-1 min-w-0 flex flex-col bg-slate-800 rounded border border-slate-700 md:overflow-hidden relative">
+                    <div className="flex-1 min-w-0 flex flex-col bg-slate-800 rounded border border-slate-700 md:overflow-hidden [@media(max-height:500px)]:overflow-visible relative">
                         <div className="bg-slate-900 p-3 max-md:p-2 border-b border-slate-700 flex flex-wrap gap-2 items-center">
                             <div className="flex-1 min-w-[12rem] max-md:hidden">
                                 <div className="text-[9px] uppercase tracking-widest text-slate-400 font-bold">Rhythm</div>
@@ -2219,7 +2411,7 @@
                             <Button onClick={() => {sim.dispatch({type: 'TRIGGER_DETERIORATE'}); addLogEntry("Patient Deteriorating (Trend)", "danger")}} variant="danger" className="h-11 w-24 max-md:w-auto max-md:flex-1 shrink-0 text-xs px-2 flex-col gap-0 leading-tight"><span>Trend</span><span className="font-bold">Worse</span></Button>
                         </div>
 
-                        <div className="md:flex-1 md:overflow-y-auto p-3 space-y-3">
+                        <div className="md:flex-1 md:overflow-y-auto [@media(max-height:500px)]:overflow-visible p-3 space-y-3">
                             {/* SCRIPTED PRESETS: one press runs a timed sequence of rhythm/obs changes.
                                 Simple view keeps only a running preset (so it can be stopped) and a link
                                 to the list in Full view. */}
@@ -2333,7 +2525,7 @@
                         </div>
                     </div>
                     ) : (
-                    <div className="flex-1 min-w-0 flex flex-col bg-slate-800 rounded border border-slate-700 md:overflow-hidden relative">
+                    <div className="flex-1 min-w-0 flex flex-col bg-slate-800 rounded border border-slate-700 md:overflow-hidden [@media(max-height:500px)]:overflow-visible relative">
                         {searchTerm.length > 0 && searchResults.length > 0 && (
                             <div className="absolute top-[64px] left-2 right-2 bg-slate-800 border border-slate-600 rounded shadow-2xl z-40 max-h-64 overflow-y-auto">
                                 {searchResults.map(key => (
@@ -2359,7 +2551,7 @@
                              ))}
                         </div>
                         
-                        <div className="md:flex-1 p-3 md:overflow-y-auto bg-slate-800 relative">
+                        <div className="md:flex-1 p-3 md:overflow-y-auto [@media(max-height:500px)]:overflow-visible bg-slate-800 relative">
                             {activeTab === 'Assessment' ? (
                                 <div className="space-y-4 p-2">
                                     <div className="bg-sky-900/20 border border-sky-500/30 p-4 rounded-lg">
@@ -2385,7 +2577,7 @@
                                 {window.InvResults && (
                                     <Section id="invResults" tone="card" title="What the monitor buttons give" defaultOpen={true}
                                              summary={invChangedSummary(scenario)} className="mb-3">
-                                        <window.InvResults.LiveResults sim={sim} addLogEntry={addLogEntry} />
+                                        <window.InvResults.LiveResults sim={sim} addLogEntry={addLogEntry} onClear={clearCourseImage} />
                                     </Section>
                                 )}
                                 <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
@@ -2402,7 +2594,7 @@
                                         </select>
                                     </label>
                                 </div>
-                                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+                                <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] max-sm:grid-cols-2 gap-2">
                                     {['ECG', 'VBG', 'ABG', 'CBG', 'X-ray', 'Urine', 'POCUS', 'CT'].map(type => {
                                         const left = gasLeft(type);
                                         const name = type === 'CBG' ? 'capillary gas' : type;
@@ -2426,7 +2618,7 @@
                                     {scenario.recommendedActions && scenario.recommendedActions.length > 0 && activeTab === 'Common' && (
                                         <div className="mb-4 p-4 max-md:p-2 max-md:mb-2 bg-amber-900/20 border-2 border-amber-500 rounded-lg shadow-lg">
                                             <h4 className="text-sm font-bold text-amber-400 uppercase mb-3 max-md:mb-2 flex items-center gap-2"><Lucide icon="check-circle" className="w-4 h-4"/> Recommended Actions</h4>
-                                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-md:gap-2">
+                                            <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] max-sm:grid-cols-2 gap-3 max-md:gap-2">
                                                 {scenario.recommendedActions.map(key => {
                                                     if (!INTERVENTIONS[key]) return null;
                                                     return renderActionBtn(key);
@@ -2437,7 +2629,7 @@
 
                                     {/* The Common list leaves out what the Recommended actions box above
                                         already shows, so nothing appears twice. */}
-                                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+                                    <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] max-sm:grid-cols-2 gap-2">
                                         {getInterventionsByCat(activeTab)
                                             .filter(key => !(activeTab === 'Common' && (scenario.recommendedActions || []).indexOf(key) !== -1))
                                             .map(key => renderActionBtn(key))}
@@ -2445,7 +2637,7 @@
                                     {scenario.customActions && scenario.customActions.length > 0 && activeTab === 'Common' && (
                                         <div className="mt-4 p-4 bg-sky-900/20 border-2 border-sky-500 rounded-lg shadow-lg">
                                             <h4 className="text-sm font-bold text-sky-400 uppercase mb-3 flex items-center gap-2"><Lucide icon="settings" className="w-4 h-4"/> Scenario Actions</h4>
-                                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                                            <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] max-sm:grid-cols-2 gap-3">
                                                 {scenario.customActions.map((action, idx) => (
                                                     <button key={idx} onClick={() => addLogEntry(action, 'action')} className="h-14 p-2 rounded text-left bg-sky-900/30 hover:bg-sky-800/50 border border-sky-600 flex items-center text-xs font-bold text-sky-300">{action}</button>
                                                 ))}
@@ -2459,13 +2651,13 @@
                         {/* EVENT LOG, always on screen: the latest entries (newest first), flag any of
                             them for the debrief, and add a note. The full log is in Tools. */}
                         <div className="flex-none border-t border-slate-700 bg-slate-900" data-testid="event-log">
-                            <Section key={panel.isWide ? 'eventLog' : 'eventLogPhone'} id={panel.isWide ? 'eventLog' : 'eventLogPhone'} remember={panel.isWide} title={`Event log (${state.log.length})`} summary={state.log.length ? state.log[state.log.length - 1].msg : 'Nothing logged yet'} defaultOpen={panel.isWide} className="border-0 rounded-none bg-slate-900"
+                            <Section key={panel.isWide ? 'eventLog' : 'eventLogPhone'} id={panel.isWide ? 'eventLog' : 'eventLogPhone'} remember={panel.isWide} title={`Event log (${state.log.length})`} summary={state.log.length ? state.log[state.log.length - 1].msg : 'Nothing logged yet'} defaultOpen={panel.isWide && (typeof window === 'undefined' || window.innerHeight >= 900)} className="border-0 rounded-none bg-slate-900"
                                 right={<button type="button" onClick={() => setShowLogModal(true)} className="text-[10px] uppercase font-bold text-sky-400 hover:text-sky-200 flex-none">Full log</button>}>
                                 <div className="font-mono text-[11px] space-y-0.5 max-h-[18vh] min-h-[3rem] overflow-y-auto mb-2 pr-1">
                                     {state.log.length === 0 && <div className="text-slate-400 py-2">Nothing logged yet.</div>}
                                     {state.log.map((entry, i) => ({ entry, i })).reverse().slice(0, 60).map(({ entry, i }) => (
                                         <div key={i} className={`flex gap-2 items-start ${entry.flagged ? 'bg-amber-900/20 rounded' : ''}`}>
-                                            <button type="button" aria-label={`${entry.flagged ? 'Unflag' : 'Flag'} log entry at ${entry.simTime}`} onClick={() => sim.dispatch({type: 'TOGGLE_FLAG', payload: i})} className={`flex-none mt-0.5 ${entry.flagged ? 'text-amber-500' : 'text-slate-500 hover:text-amber-500'}`}><Lucide icon="flag" className="w-3 h-3"/></button>
+                                            <button type="button" aria-label={`${entry.flagged ? 'Unflag' : 'Flag'} log entry at ${entry.simTime}`} onClick={() => sim.dispatch({type: 'TOGGLE_FLAG', payload: i})} className={`flex-none mt-0.5 [@media(pointer:coarse)]:mt-0 [@media(pointer:coarse)]:min-w-[44px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:inline-flex [@media(pointer:coarse)]:items-center [@media(pointer:coarse)]:justify-center ${entry.flagged ? 'text-amber-500' : 'text-slate-500 hover:text-amber-500'}`}><Lucide icon="flag" className="w-3 h-3 [@media(pointer:coarse)]:w-4 [@media(pointer:coarse)]:h-4"/></button>
                                             <span className="text-slate-400 w-11 flex-none" title={entry.time ? `Clock time ${entry.time}` : undefined}>{entry.simTime}</span>
                                             <span title={entry.msg} className={`flex-1 min-w-0 line-clamp-2 ${entry.type==='danger' ? 'text-red-400 font-bold' : entry.type==='warning' ? 'text-amber-300' : entry.type==='success' ? 'text-emerald-400' : 'text-slate-300'}`}>{entry.msg}</span>
                                         </div>
@@ -2493,7 +2685,7 @@
                             <div className="flex-1 overflow-y-auto bg-slate-900 p-4 rounded border border-slate-700 font-mono text-sm space-y-2">
                                 {state.log.map((entry, i) => (
                                     <div key={i} className={`flex gap-4 border-b border-slate-800 pb-1 items-center ${entry.flagged ? 'bg-amber-900/20 -mx-2 px-2' : ''}`}>
-                                        <button aria-label={`${entry.flagged ? 'Unflag' : 'Flag'} log entry at ${entry.simTime}`} onClick={() => sim.dispatch({type: 'TOGGLE_FLAG', payload: i})} className={`text-slate-400 hover:text-amber-500 transition-colors ${entry.flagged ? 'text-amber-500' : ''}`}><Lucide icon="flag" className="w-4 h-4"/></button>
+                                        <button aria-label={`${entry.flagged ? 'Unflag' : 'Flag'} log entry at ${entry.simTime}`} onClick={() => sim.dispatch({type: 'TOGGLE_FLAG', payload: i})} className={`flex-none [@media(pointer:coarse)]:min-w-[44px] [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:inline-flex [@media(pointer:coarse)]:items-center [@media(pointer:coarse)]:justify-center text-slate-400 hover:text-amber-500 transition-colors ${entry.flagged ? 'text-amber-500' : ''}`}><Lucide icon="flag" className="w-4 h-4"/></button>
                                         <span className="text-slate-400 w-20 flex-shrink-0">{entry.simTime}</span>
                                         <span className={`flex-grow ${entry.type==='danger' ? 'text-red-400 font-bold' : entry.type==='warning' ? 'text-amber-300 font-bold' : entry.type==='success' ? 'text-emerald-400 font-bold' : 'text-slate-300'}`}>{entry.msg}</span>
                                     </div>
@@ -2610,7 +2802,9 @@
                                  {(invModal === 'X-ray' || invModal === 'CT') && scenario.customImages && scenario.customImages[invModal === 'X-ray' ? 'xray' : 'ct'] && (
                                      <div>
                                          <label className="text-xs text-slate-400 font-bold uppercase mb-1 block">Scenario Image</label>
-                                         <a href={scenario.customImages[invModal === 'X-ray' ? 'xray' : 'ct']} target="_blank" rel="noopener noreferrer" className="text-sky-400 hover:text-sky-300 underline text-sm break-all">{scenario.customImages[invModal === 'X-ray' ? 'xray' : 'ct']}</a>
+                                         {window.safeLink(scenario.customImages[invModal === 'X-ray' ? 'xray' : 'ct'])
+                                             ? <a href={window.safeLink(scenario.customImages[invModal === 'X-ray' ? 'xray' : 'ct'])} target="_blank" rel="noopener noreferrer" className="text-sky-400 hover:text-sky-300 underline text-sm break-all">{scenario.customImages[invModal === 'X-ray' ? 'xray' : 'ct']}</a>
+                                             : <span className="text-slate-300 text-sm break-all">{String(scenario.customImages[invModal === 'X-ray' ? 'xray' : 'ct'])}</span>}
                                      </div>
                                  )}
 
@@ -2634,7 +2828,58 @@
                             <h3 className="text-lg font-bold text-white mb-4 uppercase tracking-wider">Set {VITAL_NAMES[modalVital] || modalVital}</h3>
                             {/* Enter confirms from either field, so a value can be typed and sent without the mouse. */}
                             <div className="space-y-4" onKeyDown={e => { if (e.key === 'Enter' && e.target && e.target.type === 'number') { e.preventDefault(); confirmVitalUpdate(false); } }}>
-                                <div><label className="text-xs text-slate-400 font-bold uppercase">{modalVital === 'bp' ? 'Systolic' : modalVital === 'gcs' ? 'Total (type it, or pick E, V and M below)' : 'Target'}</label><input aria-label={modalVital === 'bp' ? 'Systolic' : (VITAL_NAMES[modalVital] || 'Target')} type="number" step={modalVital === 'ph' ? 0.01 : (modalVital === 'temp' || modalVital === 'etco2' || modalVital === 'bm' || modalVital === 'k') ? 0.1 : 1} value={modalTarget} onChange={e=>{ setModalTarget(e.target.value); if (modalVital === 'gcs') { const t = Math.round(parseFloat(e.target.value)); setGcsParts(t >= 3 && t <= 15 ? gcsSplit(t) : null); } }} onFocus={e => e.target.select()} className="w-full bg-slate-900 border border-slate-500 rounded p-3 text-xl font-mono text-white text-center font-bold" autoFocus /></div>
+                                <div><label className="text-xs text-slate-400 font-bold uppercase">{modalVital === 'bp' ? 'Systolic' : modalVital === 'gcs' ? 'Total (type it, or pick E, V and M below)' : 'Target'}</label><input aria-label={modalVital === 'bp' ? 'Systolic' : (VITAL_NAMES[modalVital] || 'Target')} type="number" step={modalVital === 'ph' ? 0.01 : (modalVital === 'temp' || modalVital === 'etco2' || modalVital === 'bm' || modalVital === 'k') ? 0.1 : 1} value={modalTarget} onChange={e=>{ setModalTarget(e.target.value); if (modalVital === 'gcs') { const t = Math.round(parseFloat(e.target.value)); setGcsParts(t >= 3 && t <= 15 ? gcsSplit(t) : null); } }} onFocus={e => e.target.select()} className="w-full bg-slate-900 border border-slate-500 rounded p-3 text-xl font-mono text-white text-center font-bold" autoFocus={!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)} /></div>
+                                {/* Steppers: change the value without the on-screen keyboard (a tablet held in one hand). */}
+                                {(() => {
+                                    const STEPS = { hr: [-10, -5, 5, 10], bp: [-10, -5, 5, 10], spO2: [-5, -1, 1, 5], rr: [-4, -2, 2, 4], temp: [-0.5, -0.1, 0.1, 0.5], gcs: [-2, -1, 1, 2], bm: [-2, -0.5, 0.5, 2], etco2: [-1, -0.5, 0.5, 1], k: [-0.5, -0.1, 0.1, 0.5], ph: [-0.05, -0.01, 0.01, 0.05] };
+                                    const steps = STEPS[modalVital];
+                                    if (!steps) return null;
+                                    const dp = modalVital === 'ph' ? 2 : (['temp', 'etco2', 'bm', 'k'].includes(modalVital) ? 1 : 0);
+                                    const bump = (d) => {
+                                        const cur = parseFloat(modalTarget);
+                                        const base = Number.isFinite(cur) ? cur : (Number.isFinite(vitals[modalVital]) ? vitals[modalVital] : 0);
+                                        let v = Math.round((base + d) * Math.pow(10, dp)) / Math.pow(10, dp);
+                                        if (modalVital === 'gcs') v = Math.max(3, Math.min(15, v));
+                                        if (modalVital === 'spO2') v = Math.max(0, Math.min(100, v));
+                                        if (v < 0) v = 0;
+                                        const txt = v.toFixed(dp);
+                                        setModalTarget(txt);
+                                        if (modalVital === 'gcs') setGcsParts(gcsSplit(Math.round(v)));
+                                        if (modalVital === 'bp' && Number.isFinite(parseFloat(modalTarget2))) setModalTarget2(String(Math.max(0, Math.round(parseFloat(modalTarget2) + d * 0.6))));
+                                    };
+                                    return (
+                                        <>
+                                        <div className="grid grid-cols-4 gap-1" data-testid="vital-steppers">
+                                            {steps.map(d => (
+                                                <button key={d} type="button" onClick={() => bump(d)} aria-label={`${d > 0 ? 'Up' : 'Down'} ${Math.abs(d)}`}
+                                                        className={`min-h-[44px] rounded border font-mono font-bold text-base ${d < 0 ? 'bg-slate-900 border-slate-500 text-sky-200 hover:bg-slate-700' : 'bg-slate-900 border-slate-500 text-amber-200 hover:bg-slate-700'}`}>
+                                                    {d > 0 ? '+' : '\u2212'}{Math.abs(d)}
+                                                </button>
+                                            ))}
+                                        </div>
+                                        {/* Quick values: one tap to a common target, no keyboard. */}
+                                        {(() => {
+                                            const PRESETS = { hr: [40, 60, 100, 140, 180], spO2: [80, 88, 92, 96, 99], rr: [8, 16, 24, 32, 40], bp: [60, 80, 100, 120, 160], gcs: [3, 8, 12, 14, 15], etco2: [2, 3.5, 4.5, 6, 8], bm: [2, 4, 6, 12, 25], temp: [34, 36.5, 37.5, 38.5, 40] };
+                                            const vals = PRESETS[modalVital];
+                                            if (!vals) return null;
+                                            return (
+                                                <div className="grid grid-cols-5 gap-1 mt-1" data-testid="vital-presets">
+                                                    {vals.map(v => (
+                                                        <button key={v} type="button" aria-label={`Set to ${v}`} onClick={() => {
+                                                                const txt = v.toFixed(dp); setModalTarget(txt);
+                                                                if (modalVital === 'gcs') setGcsParts(gcsSplit(v));
+                                                                if (modalVital === 'bp') setModalTarget2(String(Math.max(20, Math.round(v * 0.6))));
+                                                            }}
+                                                            className={`min-h-[44px] rounded border font-mono text-sm font-bold ${String(modalTarget) === v.toFixed(dp) ? 'bg-sky-700 border-sky-300 text-white' : 'bg-slate-700 border-slate-500 text-slate-100 hover:bg-slate-600'}`}>
+                                                            {v}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            );
+                                        })()}
+                                        </>
+                                    );
+                                })()}
                                 {modalVital === 'gcs' && (
                                     <div data-testid="gcs-parts" className="space-y-2">
                                         {['e', 'v', 'm'].map(k => (
@@ -2711,7 +2956,7 @@
                                         <p className="sm:col-span-2 text-[10px] text-slate-400 leading-relaxed">“Change, don't send” changes the patient now; the monitor shows it at the next cuff cycle. “Cycle cuff now” changes it and starts a measurement: the cuff inflates for about 5 s, then the new reading appears.</p>
                                     </div>
                                 ) : (
-                                    <Button onClick={() => confirmVitalUpdate(false)} variant="success" disabled={!!vitalModalError} className={`w-full mt-4 h-12 text-lg font-bold ${vitalModalError ? 'opacity-40 cursor-not-allowed' : ''}`}>{modalVital === 'bp' ? (trendDuration === 0 ? 'Change BP' : 'Start the change') : 'CONFIRM'}</Button>
+                                    <Button onClick={() => confirmVitalUpdate(false)} variant="success" disabled={!!vitalModalError} className={`w-full mt-4 h-12 text-lg font-bold ${vitalModalError ? 'opacity-40 cursor-not-allowed' : ''}`}>{trendDuration === 0 ? `Set ${modalVital === 'bp' ? 'BP' : (VITAL_NAMES[modalVital] || modalVital)}` : 'Start the change'}</Button>
                                 )}
                                 <Button onClick={()=>setModalVital(null)} variant="outline" className="w-full">Cancel</Button>
                             </div>
@@ -2725,13 +2970,36 @@
                             <h3 className="text-lg font-bold text-white mb-1 uppercase tracking-wider">Select Rhythm</h3>
                             {/* State the precedence rule at the point of use. */}
                             <p className="text-[10px] text-slate-400 mb-3">Each rhythm carries a typical rate, which is applied only if you have not set HR yourself. If you have, your HR stands and the log records why — facilitator values are never silently overwritten.</p>
-                            <div className="grid grid-cols-3 gap-2">
-                                {RHYTHMS.map(r => (
-                                    <button key={r} onClick={() => { changeRhythm(r, 'manual selection'); setShowRhythmModal(false); }} className={`p-3 text-sm font-bold rounded border ${state.rhythm === r ? 'bg-sky-700 border-sky-400 text-white' : 'bg-slate-700 border-slate-600 text-slate-300 hover:bg-slate-600'}`}>
-                                        {RG.labelFor(r)}
-                                    </button>
-                                ))}
-                            </div>
+                            {/* Grouped, with the arrest rhythms marked: one tap on one of those arrests the patient. */}
+                            {(() => {
+                                const groups = [
+                                    ['Perfusing', RHYTHMS.filter(r => !RG.isPulseless(r) && !RG.isShockable(r) && !RG.isSyncCardiovertible(r))],
+                                    ['Peri-arrest (may need synchronised shock)', RHYTHMS.filter(r => !RG.isPulseless(r) && (RG.isShockable(r) || RG.isSyncCardiovertible(r)))],
+                                    ['Cardiac arrest (pulseless)', RHYTHMS.filter(r => RG.isPulseless(r))]
+                                ].filter(g => g[1].length);
+                                return groups.map(([name, list]) => (
+                                    <div key={name} className="mb-3" data-rhythm-group={name}>
+                                        <div className={`text-[11px] uppercase tracking-wider font-bold mb-1 ${/arrest \(/.test(name) ? 'text-red-300' : 'text-slate-400'}`}>{name}</div>
+                                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                            {list.map(r => {
+                                                const pl = RG.isPulseless(r);
+                                                return (
+                                                    <button key={r} onClick={() => { changeRhythm(r, 'manual selection'); setShowRhythmModal(false); }}
+                                                            className={`p-2 min-h-[48px] text-sm font-bold rounded border text-left leading-tight ${state.rhythm === r ? 'bg-sky-700 border-sky-400 text-white' : pl ? 'bg-red-950/50 border-red-700 text-red-100 hover:bg-red-900' : 'bg-slate-700 border-slate-600 text-slate-100 hover:bg-slate-600'}`}>
+                                                        {RG.labelFor(r)}
+                                                        {(RG.isShockable(r) || pl) && (
+                                                            <span className="block mt-0.5">
+                                                                {RG.isShockable(r) && <span className="text-[9px] uppercase tracking-wider px-1 mr-1 rounded bg-red-900/70 border border-red-600 text-red-200">shock</span>}
+                                                                {pl && <span className="text-[9px] uppercase tracking-wider px-1 rounded bg-slate-900 border border-slate-500 text-slate-300">pulseless</span>}
+                                                            </span>
+                                                        )}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                ));
+                            })()}
                             <Button onClick={()=>setShowRhythmModal(false)} variant="outline" className="w-full mt-4">Cancel</Button>
                         </div>
                     </Modal>
@@ -2866,6 +3134,28 @@
                     </Modal>
                 )}
 
+                {showNotes && hasNotes && <window.NotesView.NotesViewer facilitator notes={window.PatientNotes.build(window.PatientNotes.inputFor(scenario))} scenario={scenario}
+                    shown={scenario.notesShown !== false} onToggleShown={toggleNotesShown} onClose={() => setShowNotes(false)} />}
+                {showEndMenu && (
+                    <Modal label="End the simulation" fixed onClose={() => setShowEndMenu(false)} className="w-full max-w-md">
+                        <div data-testid="end-sheet" className="bg-slate-900 border border-slate-600 rounded-lg shadow-2xl p-4">
+                            <h2 className="text-lg font-bold text-white mb-1">End the simulation?</h2>
+                            <p className="text-xs text-slate-400 mb-3">You can still go back to the scenario from the debrief.</p>
+                            <div className="flex flex-col gap-2">
+                                <button type="button" data-testid="end-debrief" onClick={() => { setShowEndMenu(false); onFinish(); }}
+                                        className="min-h-[52px] px-4 rounded bg-slate-100 text-slate-900 font-bold text-left flex items-center gap-3 hover:bg-white">
+                                    <Lucide icon="clipboard-check" className="w-5 h-5 flex-none"/><span>End and debrief<span className="block text-xs font-normal text-slate-600">Opens the debrief on this screen</span></span>
+                                </button>
+                                <button type="button" data-testid="finish-feedback" onClick={() => { setShowEndMenu(false); onFinish(true); }}
+                                        className="min-h-[52px] px-4 rounded bg-slate-800 border border-slate-500 text-white font-bold text-left flex items-center gap-3 hover:bg-slate-700">
+                                    <Lucide icon="message-square" className="w-5 h-5 flex-none"/><span>End and show feedback on the monitor<span className="block text-xs font-normal text-slate-400">Objectives, key moments and teaching points on the patient screen</span></span>
+                                </button>
+                                <button type="button" data-testid="end-cancel" onClick={() => setShowEndMenu(false)}
+                                        className="min-h-[44px] px-4 rounded text-slate-300 hover:text-white hover:bg-slate-800 font-bold">Keep going</button>
+                            </div>
+                        </div>
+                    </Modal>
+                )}
                 {showMarkSheet && hasMarkSheet && <window.MarkScheme.MarkSheetModal scenario={scenario} onClose={() => setShowMarkSheet(false)} onShowImage={showCourseImage} onClearImage={clearInvOnMonitor} />}
                 {showWetflagModal && (
                     <WetflagPicker onClose={() => setShowWetflagModal(false)} scenarioWf={scenarioWf} card={state.wetflagCard} shown={showWetflag && !!shownWf}

@@ -38,7 +38,7 @@ test('every built-in objective has authored components that name real interventi
   expect(problems).toEqual([]);
 });
 
-test('ACE-inhibitor angio-oedema: securing the airway meets the airway objective, antihistamine and steroid meet nothing', async ({ page }) => {
+test('ACE-inhibitor angio-oedema: an awake intubation or front-of-neck access meets the airway objective (a rapid sequence induction alone does not), antihistamine and steroid meet nothing', async ({ page }) => {
   await openController(page);
   const wrong = await progress(page, 'AM078', { Hydrocortisone: 1, Chlorphenamine: 1 });
   expect(wrong.fullyMet).toBe(0);
@@ -46,7 +46,11 @@ test('ACE-inhibitor angio-oedema: securing the airway meets the airway objective
   expect(wrong.rows['Plan a difficult airway with a surgical backup'].status).toBe('none');
 
   const right = await progress(page, 'AM078', { Oxygen: 1, RSI: 1 });
-  expect(right.rows['Plan a difficult airway with a surgical backup'].status).toBe('met');
+  // Paralysing a swelling airway is not the taught answer: an awake technique with front-of-neck
+  // access ready is.
+  expect(right.rows['Plan a difficult airway with a surgical backup'].status).toBe('none');
+  const awake = await progress(page, 'AM078', { Oxygen: 1, AwakeIntubation: 1 });
+  expect(awake.rows['Plan a difficult airway with a surgical backup'].status).toBe('met');
   // Recognition and judgement objectives are the facilitator's call, never scored from drugs.
   expect(right.rows['Distinguish bradykinin angio-oedema from anaphylaxis']).toMatchObject({ status: 'none', judged: true, source: 'authored' });
   expect(right.rows['Recognise limits of adrenaline in this condition']).toMatchObject({ status: 'none', judged: true });
@@ -125,7 +129,7 @@ test('in a live run the wrong drugs no longer tick a judgement objective, and th
   await expect.poll(() => page.evaluate(() => (window.__simEngine.state.interventionCounts || {}).Chlorphenamine || 0)).toBe(1);
   expect(await page.evaluate(() => Array.from(window.__simEngine.state.completedObjectives))).toEqual([]);
 
-  await page.getByRole('button', { name: 'Finish' }).first().click();
+  await page.getByRole('button', { name: 'Finish' }).first().click(); await page.getByTestId('end-debrief').click();
   await expect(page.getByText('Simulation Complete')).toBeVisible();
   await expect(page.getByText('Objectives Met: 0/3')).toBeVisible();
   const tick = page.getByRole('button', { name: 'Tick: Distinguish bradykinin angio-oedema from anaphylaxis' });

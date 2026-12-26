@@ -1,0 +1,22 @@
+{
+  "id": "importcase-phone-1",
+  "steps": [
+    "Import training case with numerical difficulty"
+  ],
+  "observations": {
+    "renderFailure": true,
+    "failsOnReopen": true,
+    "scriptErrors": 4
+  },
+  "errors": [
+    "TypeError: c.toUpperCase is not a function",
+    "Render error caught by boundary: TypeError: c.toUpperCase is not a function",
+    "TypeError: c.toUpperCase is not a function",
+    "Render error caught by boundary: TypeError: c.toUpperCase is not a function"
+  ],
+  "requests": {},
+  "dialogs": [
+    "Imported 1 new scenario(s) into your account."
+  ],
+  "completed": true
+}

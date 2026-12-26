@@ -24,6 +24,7 @@ test('Anaesthetics / ICU: a C6 scenario sets the model, and a ventilator tablet 
   const errors = trackErrors(page);
   const code = await openController(page);
   await page.getByRole('button', { name: 'Anaesthetics / ICU', exact: true }).click();
+  await page.getByTestId('an-kind-scenario').click();   // the card opens on the Anaesthetic Quick Sim
   await page.locator('[data-vent-device="c6"]').click();
   await expect(page.getByTestId('vent-setup')).toContainText('ICU ventilator');
   await page.locator('[data-vent-scenario="icu-vc"]').click();
@@ -103,15 +104,17 @@ test('every anaesthetic emergency builds with its interventions, and the setup l
     const missing = (s.recommended || []).concat(s.stabilisers || []).filter(k => !window.INTERVENTIONS[k]);
     return { id: s.id, title: b.title, missing, probsOk: s.problems.every(p => window.VENT_PROFILES.PROBLEMS.some(x => x.id === p)) };
   }));
-  expect(r.map(x => x.id)).toEqual(['an-arrest', 'an-hypoxia', 'an-paw', 'an-bronch', 'an-anaph', 'an-hypo', 'an-mh', 'an-equip', 'an-oeso', 'an-disc']);
+  expect(r.map(x => x.id)).toEqual(['an-arrest', 'an-hypoxia', 'an-paw', 'an-bronch', 'an-anaph', 'an-hypo', 'an-mh', 'an-equip', 'an-oeso', 'an-disc', 'an-ptx']);
   for (const x of r) { expect(x.missing, x.id).toEqual([]); expect(x.probsOk, x.id).toBe(true); expect(x.title).toMatch(/^Anaesthetic emergency: /); if (!['an-oeso', 'an-disc'].includes(x.id)) expect(x.title).toMatch(/\(QRH /); }
   await page.getByRole('button', { name: 'Anaesthetics / ICU', exact: true }).click();
+  await page.getByTestId('an-kind-scenario').click();   // the card opens on the Anaesthetic Quick Sim
   await expect(page.locator('[data-vent-scenario]').first()).toHaveAttribute('data-vent-scenario', 'an-arrest');
 });
 
 test('desaturation after intubation: an endobronchial tube on the C6, fixed by pulling the tube back', async ({ page, context }) => {
   const code = await openController(page);
   await page.getByRole('button', { name: 'Anaesthetics / ICU', exact: true }).click();
+  await page.getByTestId('an-kind-scenario').click();   // the card opens on the Anaesthetic Quick Sim
   await page.locator('[data-vent-device="c6"]').click();
   await page.locator('[data-vent-scenario="an-hypoxia"]').click();
   await page.getByRole('button', { name: 'Start ICU ventilator scenario' }).click();
@@ -136,13 +139,14 @@ test('desaturation after intubation: an endobronchial tube on the C6, fixed by p
 test('malignant hyperthermia: CO2 production starts raised and dantrolene brings it back', async ({ page }) => {
   const code = await openController(page);
   await page.getByRole('button', { name: 'Anaesthetics / ICU', exact: true }).click();
+  await page.getByTestId('an-kind-scenario').click();   // the card opens on the Anaesthetic Quick Sim
   await page.locator('[data-vent-device="c6"]').click();
   await page.locator('[data-vent-scenario="an-mh"]').click();
   await page.getByRole('button', { name: 'Start ICU ventilator scenario' }).click();
   await pressStart(page);   // dantrolene acts once the patient is live
-  await expect.poll(() => live(page, code, '/vent/lung')).toEqual({ m: 200 });
+  // the crisis is the malignant hyperthermia event, and dantrolene ends it
+  await expect.poll(() => live(page, code, '/vent/probs')).toBe('mh');
   expect(await page.evaluate(() => window.__simEngine.state.scenario.stabilisers)).toEqual(['Dantrolene']);
   await page.evaluate(() => window.__simEngine.applyIntervention('Dantrolene'));
-  await expect.poll(() => page.evaluate(() => window.__simEngine.state.vent.lung)).toEqual({});
-  expect(await logHas(page, /^Ventilator lungs: CO2 production back to normal after dantrolene/)).toBe(true);
+  await expect.poll(() => page.evaluate(() => (window.__simEngine.state.vent.probs || []).length)).toBe(0);
 });

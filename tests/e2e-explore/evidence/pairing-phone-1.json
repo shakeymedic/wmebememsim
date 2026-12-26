@@ -1,0 +1,16 @@
+{
+  "id": "pairing-phone-1",
+  "steps": [
+    "First visit and joining validation",
+    "Pair second tab with lower-case code",
+    "Quick Sim range checks and linked monitor",
+    "Monitor rejoined after reload"
+  ],
+  "observations": {
+    "monitorWidth": 390
+  },
+  "errors": [],
+  "requests": {},
+  "dialogs": [],
+  "completed": true
+}

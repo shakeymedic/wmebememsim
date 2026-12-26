@@ -108,7 +108,7 @@ sub(`  if (peepM < base - 3) B.lowPeepBr = (B.lowPeepBr || 0) + 1; else B.lowPee
   return true;
 }
 /* a spontaneous breath taken on top of a pressure level`);
-sub("  M.ppeak = Math.max(br.maxP, br.peepM);", "  M.ppeak = Math.max(br.maxP, br.peepM);\n  if (M.ppeak >= V.lim.phigh - 0.01 && !(br.kind === 'manual' && V.mode === 'MAN')) { raise('phigh'); B.highPT = 3; }");
+sub("  M.ppeak = Math.max(br.maxP, br.peepM);", "  M.ppeak = Math.max(br.maxP, br.peepM);\n  if (M.ppeak >= V.lim.phigh - 0.01) { raise('phigh'); B.highPT = 3; }   /* in Man/Spon too (23 Dec 2026 review) */");
 sub("  if (M.ppeak < V.lim.plow) raise('plow'); else clear('plow');\n", '');
 sub("  if (isInvasive(m) && !V.cpr && V.o2Enrich <= 0 && M.vti > 50 && M.vte < M.vti / 8) raise('discpat'); else clear('discpat');   /* suppressed during O2 enrichment (10.4) */\n", '');
 sub("  if (B.vlimit) raise('vlimit'); else clear('vlimit');\n", '');
@@ -129,6 +129,8 @@ sub("  bufP[bufIdx] = p; bufF[bufIdx] = f;", "  bufC[bufIdx] = co2Now(); bufP[bu
 between('/* ======================= alarms ======================= */', '/* ======================= screen: scaling', read('alarms.js'));
 
 // ---- scaling and waveforms (Paw, Flow, CO2) ----------------------------------------------------
+// the relaxant wearing off (the facilitator's 'nmb' event): about a third of the ventilator's breaths are fought
+sub("const fightP = P.cough ? 0.55 : fightChance(kind);", "const fightP = P.cough ? 0.55 : probsNow.includes('nmb') ? Math.max(0.3, fightChance(kind)) : fightChance(kind);", 2);
 sub('const DEV_W = 1360, DEV_H = 1000;', 'const DEV_W = 1500, DEV_H = 900;');
 between('function fitDevice() {', 'new ResizeObserver(fitDevice)', read('fit.js'));   /* the stacked layout on a tall screen, and 44 px touch targets */
 sub('const GW = 860, GH = 178;', 'const GW = 760, GH = 176;');
@@ -160,20 +162,27 @@ between('function ventStateNow() {', 'let lastMirror = ', read('mirror.js'));
 sub("inv:isInvasive() ? 1 : 0,", "inv:isInvasive() && V.mode !== 'MAN' ? 1 : 0,");
 /* the gas in the circle survives a reload (FiO2, the agent and the bag), so the patient is not suddenly on air */
 sub("v, onNivMin:P.onNivMin}));",
-    "v, onNivMin:P.onNivMin, gas:{fio2:G.fio2, fin2o:G.fin2o, etn2o:G.etn2o, fiag:G.fiag, etag:G.etag, bag:G.bag}}));");
+    "v, onNivMin:P.onNivMin, gas:{fio2:G.fio2, eto2:G.eto2, fin2o:G.fin2o, etn2o:G.etn2o, n2oV:G.n2oV, n2oM:G.n2oM, ag:G.ag, used:G.used, bag:G.bag}}));");
 sub("  P.onNivMin = Number(s.onNivMin) || 0;\n",
-    "  P.onNivMin = Number(s.onNivMin) || 0;\n  if (s.gas) ['fio2', 'fin2o', 'etn2o', 'fiag', 'etag', 'bag'].forEach(k => { if (Number.isFinite(Number(s.gas[k]))) G[k] = Number(s.gas[k]); });\n");
+    "  P.onNivMin = Number(s.onNivMin) || 0;\n  if (!AGENTS[V.agent]) V.agent = 'sev';\n  if (s.gas) {\n    ['fio2', 'eto2', 'fin2o', 'etn2o', 'n2oV', 'n2oM', 'fiag', 'etag', 'bag'].forEach(k => { if (Number.isFinite(Number(s.gas[k]))) G[k] = Number(s.gas[k]); });\n    AG_KEYS.forEach(a => { const c = s.gas.ag && s.gas.ag[a]; if (c) ['fi', 'et', 'v', 'm'].forEach(k => { if (Number.isFinite(Number(c[k]))) G.ag[a][k] = clamp(Number(c[k]), 0, 20); }); if (s.gas.used && Number.isFinite(Number(s.gas.used[a]))) G.used[a] = Math.max(0, Number(s.gas.used[a])); });\n  }\n");
+sub("'loud', 'apl', 'vap', 'o2sw', 'auxO2', 'light'];", "'loud', 'apl', 'vap', 'agent', 'gfx', 'o2sw', 'auxO2', 'light', 'pre'];");
 between('function deviceDefaults() {', '/* ---------- what the facilitator sees ---------- */', read('defaults.js'));
 sub(`      case 'o2':
         if (V.power && !P.o2fail) { if (V.o2Enrich > 0) { V.o2Enrich = 0; logEvent('O2 enrichment cancelled', 'info'); } else { V.o2Enrich = O2_ENRICH_S; logEvent('O2 enrichment started', 'info'); } renderAll(); }
         break;`, `      case 'o2':   /* the anaesthetic machine has no O2 enrichment key: the facilitator's button sets FG O2 to 100% */
         if (V.power) remoteEdit('ctrl', 'o2', 100);
         break;`);
+/* a case already under way (the Anaesthetic Quick Sim): checked after every snapshot, once the machine is set up */
+sub("  else if (run) LIVE.run = run;\n", "  else if (run) LIVE.run = run;\n  preCheck();\n");
+/* the facilitator's "fresh, switched-off" reset stays switched off */
+sub("case 'fresh': deviceDefaults();", "case 'fresh': deviceDefaults(); V.pre = true;");
+/* the machine's own hardware answers the facilitator too (scripts/a350/hardware.js machineCommand) */
+sub("      case 'fresh': deviceDefaults();", "      default: machineCommand(c.type, key, val); break;\n      case 'fresh': deviceDefaults();");
 sub("  engineStep(dt);\n  if (V.selftest > 0) { V.selftest -= dt; if (V.selftest <= 0) { V.selftest = 0; win = 'standby'; logEvent('Self-test passed', 'info'); renderAll(); } }",
-    "  engineStep(dt);\n  gasTick(dt);\n  bagTick();\n  editTick(dt);\n  if (V.selftest > 0) { V.selftest -= dt; if (V.selftest <= 0) { V.selftest = 0; win = null; logEvent('Machine switched on: Standby', 'info'); renderAll(); } }");
-sub("['monitoring', 'alarms', 'system', 'standby'].includes(win)", "['alarms', 'tests'].includes(win)");
+    "  engineStep(dt);\n  gasTick(dt);\n  eventTick();\n  loopTick();\n  bagTick();\n  editTick(dt);\n  if (V.selftest > 0) { V.selftest -= dt; if (V.selftest <= 0) { V.selftest = 0; win = null; logEvent('Machine switched on: Standby', 'info'); renderAll(); } }");
+sub("['monitoring', 'alarms', 'system', 'standby'].includes(win)", "(['alarms', 'tests', 'views'].includes(win) || (win === 'trends' && winTab === 'data'))");
 sub("    $('#simClock').textContent = V.power && !V.standby ? 'Ventilating ' + clockStr() : '';", "    $('#simClock').textContent = V.power && !V.standby ? 'In use ' + clockStr() : '';");
-sub("window.__vent = {V, get P() { return P; }, B,", "window.__vent = {V, G, get P() { return P; }, B,");
+sub("window.__vent = {V, get P() { return P; }, B,", "window.__vent = {V, G, LOOP, xMAC, inspMAC, alarmIds:() => [...active.keys()], ff:s => { for (let t = 0; t < s; t += 0.05) advance(0.05); }, get P() { return P; }, B,");
 
 // Nothing of the ventilator screens, and no manufacturer's name, may show on the anaesthetic machine page (comments that explain the shared engine aside).
 const visible = html.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');

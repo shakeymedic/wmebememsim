@@ -92,7 +92,7 @@ test('adrenaline improves anaphylaxis but not ACE-inhibitor (bradykinin) angio-o
   await engine(page, 'sim.applyIntervention("AdrenalineIM")');
   await expect.poll(() => engine(page, 'return !!(sim.state.trends && sim.state.trends.active)')).toBe(true);
 
-  await page.getByRole('button', { name: 'Finish' }).click();
+  await page.getByRole('button', { name: 'Finish' }).click(); await page.getByTestId('end-debrief').click();
   await page.getByRole('button', { name: 'Exit to Menu' }).click();
   await startPremade(page, 'Adult Medical', 'ACE-Inhibitor Angio-oedema');
   await engine(page, 'sim.applyIntervention("AdrenalineIM")');

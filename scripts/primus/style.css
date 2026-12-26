@@ -1,0 +1,162 @@
+
+/* ===== the fourth anaesthetic machine (scripts/primus/): a cream housing, a pale screen with black curves, grey
+   keys beside and under the screen's labels, and one rotary knob. The arrangement, wording and colours are read
+   from a published photograph of the machine in use; every size and position is the simulator's. ===== */
+.t1.primus .a-body{background:linear-gradient(180deg,#f2eee2 0,#e6e0d0 55%,#d8d1bf 100%);box-shadow:0 12px 28px rgba(0,0,0,.4),inset 0 0 0 2px #bdb5a0}
+.t1.primus .t1-screenbox{left:40px;top:36px;width:880px;height:704px;box-shadow:0 0 0 8px #1d1f22,0 0 0 10px #8d8779}
+.t1.primus .screen{width:1024px;height:820px;background:#c9d3dc;color:#111;font-size:15px}
+.t1.primus .t1-name{left:44px;top:13px;font-size:13px;letter-spacing:1px;color:#5d5747}
+.t1.primus .t1-name small{display:inline;margin-left:10px;font-size:10px;color:#857e6b}
+.t1.primus .t1-lamp{left:1004px;top:44px;width:64px;height:12px}
+.t1.primus .klbl,.t1.primus #kLight{display:none}
+/* the keys: grey, slightly domed (the photograph); a lamp in the corner of those that have one */
+.t1.primus .pk{position:absolute;box-sizing:border-box;border:1px solid #8f897a;border-radius:7px;background:linear-gradient(180deg,#cfcabd,#b4ae9f);box-shadow:inset 0 2px 2px rgba(255,255,255,.55),0 2px 3px rgba(0,0,0,.3);color:#3a3629;font-size:12px;font-weight:600;line-height:1.1;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center}
+.t1.primus .pk:active{transform:translateY(1px);box-shadow:inset 0 2px 3px rgba(0,0,0,.25)}
+.t1.primus .pk:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.t1.primus .pk:after{content:"";position:absolute;left:50%;top:50%;width:max(100%,var(--hit,44px));height:max(100%,var(--hit,44px));transform:translate(-50%,-50%)}
+.t1.primus .pk.side{left:934px;width:58px;height:58px}
+.t1.primus .pk.under{top:750px;width:76px;height:60px}
+.t1.primus .pk.lbl{top:822px;width:76px;height:58px;background:linear-gradient(180deg,#f4f1e8,#dedacd);border-radius:9px;font-size:13px}
+.t1.primus .pk.lbl i{position:absolute;left:6px;top:5px;width:9px;height:9px;border-radius:50%;background:#8b8674;box-shadow:inset 0 1px 1px rgba(0,0,0,.4)}
+.t1.primus .pk.lbl.lit i{background:#d8f000;box-shadow:0 0 7px 2px rgba(216,240,0,.9)}
+.t1.primus .pk.lbl.blink i{animation:pkblink .7s steps(2,start) infinite}
+@keyframes pkblink{50%{background:#d8f000;box-shadow:0 0 7px 2px rgba(216,240,0,.9)}}
+.t1.primus .pk.lbl.none{cursor:default;opacity:.75}
+.t1.primus .pk.rk{left:1004px;width:64px;height:60px;background:linear-gradient(180deg,#f4f1e8,#dedacd);border-radius:9px}
+.t1.primus .pk svg{width:30px;height:30px;stroke:#3a3629;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.t1.primus .k{background:linear-gradient(180deg,#f4f1e8,#dedacd);border:1px solid #8f897a;color:#3a3629;border-radius:9px;box-shadow:inset 0 2px 2px rgba(255,255,255,.55),0 2px 3px rgba(0,0,0,.3)}
+.t1.primus .k.ap{left:1004px !important;top:70px;width:64px;height:60px}
+.t1.primus .k.ap svg{stroke:#3a3629 !important}
+.t1.primus .k.ap.lit{border-color:#c9a400;box-shadow:0 0 12px rgba(255,212,0,.8),inset 0 0 10px rgba(255,212,0,.4)}
+.t1.primus .k.pw{left:1004px !important;top:812px;width:64px;height:64px;border-radius:12px;border:1px solid #8f897a}
+.t1.primus .k.pw.on{border-color:#5fae3a;box-shadow:0 0 10px rgba(120,220,80,.7)}
+.t1.primus .t1-knob{left:842px;top:770px;background:repeating-conic-gradient(from 0deg,#d9d4c6 0 5deg,#bdb7a7 5deg 10deg);box-shadow:0 4px 10px rgba(0,0,0,.35)}
+.t1.primus .t1-knob .ring{background:radial-gradient(circle at 40% 35%,#f1eee4,#c9c3b3 70%);box-shadow:0 0 0 5px #b4ae9f,inset 0 2px 3px rgba(255,255,255,.6)}
+.t1.primus.off .t1-knob .ring{box-shadow:0 0 0 5px #b4ae9f}
+.t1.primus .plamps{position:absolute;left:48px;top:884px;width:700px;height:12px;display:flex;gap:14px;align-items:center;font-size:10px;color:#5d5747}
+.t1.primus .plamps i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#8b8674;margin-left:4px;vertical-align:-1px}
+.t1.primus .plamps i.on{background:#d8f000;box-shadow:0 0 6px rgba(216,240,0,.9)}
+.t1.primus .plamps .gap{flex:1}
+/* ---- the screen ---- */
+.t1.primus .hdr-pat{left:0;top:0;width:300px;height:50px;background:#1f3f86;color:#fff;padding:0 14px;justify-content:center}
+.t1.primus .hdr-pat b{font-size:27px;font-weight:700;letter-spacing:.3px}
+.t1.primus .scr-msg{left:300px;top:0;width:330px;height:50px;background:#1f3f86;padding:5px 0;gap:3px}
+.t1.primus .scr-msg .af{flex:1;display:flex;align-items:center;padding:0 8px;font-size:13px;font-weight:700;line-height:1.05;text-transform:uppercase;text-align:left;border-radius:0}
+.t1.primus .scr-msg .af.hi{background:#e3261b;color:#fff}.t1.primus .scr-msg .af.med{background:#ffd400;color:#000}.t1.primus .scr-msg .af.low{background:#35b7e8;color:#fff}
+.t1.primus .scr-msg .af.more{flex:0 0 34px;background:#35b7e8;color:#fff;justify-content:center;padding:0}
+.t1.primus .bstat{left:630px;top:0;width:394px;height:50px;background:#1f3f86;color:#fff;font-size:14px;font-weight:700;gap:12px;padding-right:10px}
+.t1.primus .bstat .clock{font-size:14px;font-weight:700}
+.t1.primus .bstat .pdt{text-align:right;line-height:1.25}
+.t1.primus .bstat .pbat{display:inline-block;width:34px;height:13px;border:2px solid #fff;border-radius:2px;position:relative;vertical-align:-1px}
+.t1.primus .bstat .pbat:after{content:"";position:absolute;right:-6px;top:2px;width:3px;height:5px;background:#fff}
+.t1.primus .bstat .pbat em{display:block;height:100%;background:#fff}
+.t1.primus .bstat .ap{color:#ffe14d}
+/* the gas table and the virtual flow tubes (left) */
+.t1.primus .smp{left:0;top:50px;width:288px;height:600px;background:#c9d3dc;border:0;padding:0;color:#111}
+.t1.primus .pgas{position:absolute;left:4px;top:4px;width:282px;height:282px;background:#dfe6ec;border:1px solid #f4f7f9;box-shadow:0 0 0 1px #9fabb6}
+.t1.primus .pgas .gh{display:grid;grid-template-columns:92px 1fr 1fr 22px;font-size:15px;font-weight:700;color:#111;text-align:center;padding:6px 4px 2px}
+.t1.primus .pgas .gr{display:grid;grid-template-columns:92px 1fr 1fr 22px;align-items:center;padding:3px 4px;border:0;font-size:14px;color:#111}
+.t1.primus .pgas .gr .n{display:flex;align-items:center;gap:6px}
+.t1.primus .pgas .gr .n span{display:inline-block;min-width:50px;padding:5px 0;text-align:center;font-size:15px;background:#fff;border:1px solid #9fabb6}
+.t1.primus .pgas .gr.n2o .n span{background:#2aa7e0;color:#fff}
+.t1.primus .pgas .gr.ag-sev .n span{background:#f6d92b}.t1.primus .pgas .gr.ag-iso .n span{background:#b88ad8;color:#fff}.t1.primus .pgas .gr.ag-des .n span{background:#3d7fd0;color:#fff}
+.t1.primus .pgas .gr b{font-size:27px;font-weight:700;color:#111;text-align:center;font-variant-numeric:tabular-nums}
+.t1.primus .pgas .gr small{font-size:11px;color:#333}
+.t1.primus .pgas .gr.al b{background:#ffd400}.t1.primus .pgas .gr.al.hi b{background:#e3261b;color:#fff}
+.t1.primus .pgas .noag{padding:14px 0 6px 30px;font-size:17px;font-weight:700;line-height:1.3;width:80px;text-align:center}
+.t1.primus .pgas .mac{position:absolute;left:8px;right:8px;bottom:8px;display:flex;align-items:baseline;gap:12px;font-size:16px;font-weight:700}
+.t1.primus .pgas .mac small{font-size:11px;font-weight:700}
+.t1.primus .pgas .mac b{font-size:27px;margin-left:16px}
+.t1.primus .pflow{position:absolute;left:4px;top:292px;width:282px;height:304px;background:#dfe6ec;border:1px solid #f4f7f9;box-shadow:0 0 0 1px #9fabb6}
+.t1.primus .pflow canvas{position:absolute;left:0;top:0;width:282px;height:304px}
+/* the curves, the numbers beside them and the strip underneath */
+.t1.primus .gfx{left:292px;top:54px;width:408px;height:346px;background:#dfe6ec;box-shadow:0 0 0 1px #9fabb6}
+.t1.primus .gfx #pcv{display:block !important;position:absolute;left:0;top:0;width:408px;height:346px}
+.t1.primus .mmps{left:700px;top:54px;width:178px;height:346px;background:#dfe6ec;gap:0;display:block;box-shadow:0 0 0 1px #9fabb6}
+.t1.primus .pf{display:flex;align-items:baseline;justify-content:space-between;width:100%;height:31px;background:transparent;color:#111;padding:0 8px 0 10px;text-align:left}
+.t1.primus .pf .n{position:static;font-size:17px;color:#111;font-weight:500}
+.t1.primus .pf .u{position:static;font-size:11px;color:#333;margin-left:2px;flex:1}
+.t1.primus .pf .v{display:inline;font-size:20px;line-height:31px;font-weight:500}
+.t1.primus .pf.big{height:40px}.t1.primus .pf.big .v{font-size:31px;font-weight:700;line-height:40px}
+.t1.primus .pf.gapb{margin-bottom:14px}.t1.primus .pf.unit{height:16px;justify-content:flex-end;font-size:12px;font-weight:700;pointer-events:none}
+.t1.primus .pf.al .v{background:#ffd400;padding:0 4px}.t1.primus .pf.al.hi .v{background:#e3261b;color:#fff}.t1.primus .pf.al.low .v{background:#35b7e8;color:#fff}
+.t1.primus .pf.al:after{display:none}
+.t1.primus .pmid{position:absolute;left:292px;top:404px;width:586px;height:192px;background:#dfe6ec;box-shadow:0 0 0 1px #9fabb6;color:#111}
+.t1.primus .pmid .pic{position:absolute;left:8px;top:10px;display:flex;gap:10px}
+.t1.primus .pmid .pic span{width:50px;height:50px;display:flex;align-items:center;justify-content:center;border:1px solid transparent}
+.t1.primus .pmid .pic span.on{background:#2aa7e0;border-color:#111}
+.t1.primus .pmid .pic svg{width:40px;height:40px;stroke:#111;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.t1.primus .pmid .bar{position:absolute;font-size:13px;font-weight:700}
+.t1.primus .pmid .bar .tr{position:absolute;left:0;right:0;height:16px;background:#f4f7f9;border:1px solid #6f7b86}
+.t1.primus .pmid .bar .tr i{display:block;height:100%;background:#111}
+.t1.primus .pmid .bar .sc{position:absolute;left:0;right:0;display:flex;justify-content:space-between;font-size:12px;font-weight:500}
+.t1.primus .pmid .ptab{position:absolute;right:6px;top:6px;width:196px;border-collapse:collapse;font-size:13px}
+.t1.primus .pmid .ptab th{font-size:12px;font-weight:700;padding:2px 3px;text-align:center;line-height:1.05}
+.t1.primus .pmid .ptab td{padding:5px 3px;text-align:center;background:#f4f7f9;border-top:3px solid #dfe6ec}
+.t1.primus .pmid .ptab td:first-child{font-size:12px;width:44px}
+.t1.primus .pmid .ptab tr.air td{background:#aab3bd}.t1.primus .pmid .ptab tr.n2o td{background:#bfe3f5}.t1.primus .pmid .ptab tr.n2o td:first-child{background:#2aa7e0;color:#fff}
+.t1.primus .pmid .ptab tr.bad td{background:#e3261b;color:#fff}
+/* the labels of the keys: down the right edge (menus) and along the bottom (settings) */
+.t1.primus .mmenu{left:880px;top:50px;width:144px;height:632px;z-index:4;background:#c9d3dc;gap:0;padding:0}
+.t1.primus .mm{flex:0 0 79px;height:79px;border-radius:0 10px 10px 0;background:#a9dcd8;color:#0d2b2a;font-size:17px;font-weight:500;text-align:left;padding:0 6px 0 10px;border-top:3px solid #c9d3dc;border-bottom:3px solid #c9d3dc;line-height:1.15}
+.t1.primus .mm.open{background:#0f7f7a;color:#fff}
+.t1.primus .mm.blank{background:#d6dee5;pointer-events:none}
+.t1.primus .mm{position:relative}.t1.primus .mm:after{content:"";position:absolute;left:0;right:0;top:0;bottom:0;height:auto;transform:none}
+.t1.primus .tbar{left:0;top:650px;width:1024px;height:170px;background:#eef2f5;border-top:0}
+.t1.primus .tb-mode,.t1.primus .tb-tabs{display:none}
+.t1.primus .tb-note{left:300px;right:150px;top:0;bottom:auto;height:36px;line-height:36px;font-size:17px;color:#111;text-align:center;word-spacing:6px}
+.t1.primus .tb-fg{left:0;top:36px;width:292px;height:134px;border:0;padding:0;gap:1px;background:#eef2f5}
+.t1.primus .tb-fg .fgh{left:0;top:-32px;width:292px;text-align:center;font-size:16px;color:#111;font-weight:500;letter-spacing:0;background:#e2e8ee;line-height:28px;box-shadow:0 0 0 1px #9fabb6}
+.t1.primus .tb-ctls{left:310px;top:36px;width:714px;height:134px;gap:1px;overflow:visible}
+.t1.primus .tctl,.t1.primus .tb-fg .tctl{width:94px;height:134px;border-radius:10px 10px 0 0;background:#0f7f7a;box-shadow:inset 0 0 0 1px #0a5f5b;color:#fff}
+.t1.primus .tctl .lb{top:8px;font-size:18px;font-weight:700}
+.t1.primus .tctl .u{top:34px;font-size:13px;font-weight:700;color:#fff}
+.t1.primus .tctl .v{top:62px;font-size:31px;font-weight:700}
+.t1.primus .tctl .rng{bottom:3px;font-size:10px}
+.t1.primus .tctl.avail{background:#8fd4cf;color:#062b2a;box-shadow:inset 0 0 0 1px #6fbdb7}.t1.primus .tctl.avail .u{color:#062b2a}
+.t1.primus .tctl.sel{background:#ffd400;color:#000}.t1.primus .tctl.sel .u{color:#000}
+.t1.primus .tctl.blank{background:#e2e8ee;box-shadow:inset 0 0 0 1px #c3ccd5;pointer-events:none}
+.t1.primus .tmore{flex:0 0 auto;width:140px;height:134px;margin-left:4px;border:0;border-radius:10px 10px 0 0;background:#a9dcd8;color:#0d2b2a;font-size:17px;font-weight:500;line-height:1.2}
+.t1.primus .tmore[aria-pressed="true"]{background:#0f7f7a;color:#fff}
+.t1.primus .tinfo{width:570px;height:134px;padding:10px 14px;font-size:15px;line-height:1.3;color:#111;display:flex;flex-direction:column;gap:4px;background:#e2e8ee}
+.t1.primus .tinfo b{font-size:19px}.t1.primus .tinfo .apl{font-weight:700}
+.t1.primus .ppend{position:absolute;left:300px;top:0;width:574px;height:36px;line-height:36px;background:#ffd400;color:#000;font-size:16px;font-weight:700;text-align:center;z-index:2}
+/* Standby, the windows, the dialog and the notes over the pale screen */
+.t1.primus .sbpage{left:0;top:50px;width:880px;height:600px;background:#c9d3dc;padding:22px 30px;color:#111}
+.t1.primus .sb-h{color:#111;font-weight:500}
+.t1.primus .sb-ready{background:#eef2f5;color:#111}
+.t1.primus .sb-tests,.t1.primus .sb-note{color:#222}
+.t1.primus .sb-btns{flex-wrap:wrap}
+.t1.primus .win{left:8px;top:58px;width:864px;height:584px}
+.t1.primus .win .wbody{overflow:auto}
+.t1.primus .dlg{left:230px;top:240px}
+.t1.primus .scr-toast{left:170px;top:64px}
+.t1.primus .scr-off{background:#0b0d10;color:#cfd8e0}
+.t1.primus .kcur.cur{box-shadow:0 0 0 4px #e3261b !important}
+/* held upright: the screen and its keys on top, the gas and breathing system underneath */
+.t1.primus.portrait{height:1350px}
+.t1.primus.portrait .a-body{height:1332px}
+.t1.primus.portrait .hw{top:906px}
+.t1.primus .gfx canvas:not(#pcv):not(#cvL){display:none !important}
+.t1.primus .gfx #cvL{display:none;width:408px !important;height:190px !important;top:6px !important;filter:invert(1) hue-rotate(180deg)}
+
+/* touch: the keys keep their 44 px area above the lamp legend and the bezel; the alarm field takes a touch as tall */
+.t1.primus .pk{z-index:3}
+.t1.primus #msgbar{position:relative;z-index:4}
+.t1.primus #msgbar:after{content:"";position:absolute;left:0;right:0;top:0;height:max(100%,var(--shit,44px))}
+/* the vaporiser panel: the three vaporisers in a row, so each takes a 44 px touch; the dial and its keys under them */
+.t1.primus .vsel{left:10px;top:36px;flex-direction:row;gap:6px}
+.t1.primus .vsel button{width:84px;height:40px}
+.t1.primus .vsel button:after{left:0;right:0;top:50%;bottom:auto;height:max(100%,var(--hit,44px));transform:translateY(-50%)}
+.t1.primus .vdial{position:absolute;left:16px;top:98px;margin:0;width:76px;height:76px}
+.t1.primus .vdial span{top:6px;height:32px;transform-origin:2px 32px}
+.t1.primus .hw-vap .hw-row{position:absolute;left:104px;right:6px;top:110px;margin:0}
+.t1.primus .win{left:10px;top:88px;width:860px;height:556px}
+.t1.primus .win .htabs button{min-width:var(--shit,44px)}
+/* in the windows the setting tiles are lower, so every limit shows without scrolling */
+.t1.primus .win .tctl{height:80px;border-radius:8px}
+.t1.primus .win .tctl .lb{top:5px;font-size:16px}
+.t1.primus .win .tctl .u{display:none}
+.t1.primus .win .tctl .v{top:30px;font-size:28px}
+.t1.primus .win .wb[data-loud]{min-width:var(--shit,44px) !important;min-height:var(--shit,44px)}
+.t1.primus .win .htabs button:after{top:auto;bottom:-4px}

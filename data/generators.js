@@ -6,6 +6,16 @@ window.getRandomFloat = (min, max, decimals) => parseFloat((Math.random() * (max
 window.getRandomItem = (arr) => arr[Math.floor(Math.random() * arr.length)];
 window.clamp = (val, min, max) => Math.min(Math.max(val, min), max);
 
+// --- LINKS FROM SCENARIOS ---
+// A scenario can come from a file or a colleague's team library, so a link in one is only made
+// clickable when it is an ordinary web address (or a page of this site); otherwise null.
+window.safeLink = (url) => {
+    try {
+        const u = new URL(String(url || '').trim(), window.location.href);
+        return url && (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : null;
+    } catch (e) { return null; }
+};
+
 // --- PROFILE TEMPLATE INTERPOLATION ---
 // Scenario briefs are stored as templates containing {age} / {sex} placeholders. Anything that
 // renders a brief (preview card, builder, live dashboard) must go through here, otherwise the raw
@@ -136,23 +146,30 @@ window.validateBuilderField = (field, rawValue) => {
 
 // --- NAME GENERATOR ---
 window.generateName = (sex) => {
-    const male = ["James", "John", "Robert", "Michael", "William", "David", "Richard", "Joseph", "Thomas", "Charles", "George", "Harry", "Jack", "Oliver", "Noah", "Arthur", "Leo"];
-    const female = ["Mary", "Patricia", "Jennifer", "Linda", "Elizabeth", "Barbara", "Susan", "Jessica", "Sarah", "Karen", "Olivia", "Amelia", "Isla", "Ava", "Mia", "Grace", "Lily"];
-    const sur = ["Smith", "Jones", "Williams", "Taylor", "Brown", "Davies", "Evans", "Wilson", "Thomas", "Johnson", "Roberts", "Robinson", "Thompson", "Wright", "Walker", "White", "Edwards", "Hughes", "Green", "Hall"];
+    const male = ["James", "John", "Robert", "Michael", "William", "David", "Richard", "Joseph", "Thomas", "Charles", "George", "Harry", "Jack", "Oliver", "Noah", "Arthur", "Leo", "Mohammed", "Amir", "Raj", "Kwame", "Wei", "Tomasz", "Imran", "Emeka"];
+    const female = ["Mary", "Patricia", "Jennifer", "Linda", "Elizabeth", "Barbara", "Susan", "Jessica", "Sarah", "Karen", "Olivia", "Amelia", "Isla", "Ava", "Mia", "Grace", "Lily", "Aisha", "Priya", "Fatima", "Ngozi", "Mei", "Zofia", "Amara", "Simran"];
+    const sur = ["Smith", "Jones", "Williams", "Taylor", "Brown", "Davies", "Evans", "Wilson", "Thomas", "Johnson", "Roberts", "Robinson", "Thompson", "Wright", "Walker", "White", "Edwards", "Hughes", "Green", "Hall", "Khan", "Patel", "Ahmed", "Singh", "Ali", "Hussain", "Okafor", "Chen", "Nowak", "Mensah"];
     
     const first = sex === 'Female' ? window.getRandomItem(female) : window.getRandomItem(male);
     return `${first} ${window.getRandomItem(sur)}`;
 };
 
 // --- MEDICAL GENERATORS ---
-window.generateHistory = (age, sex = 'Male') => {
+window.generateHistory = (age, sex = 'Male', seed = null) => {
+    // With a seed (the scenario's id) the same scenario gives the same history on every run, so two
+    // groups meet the same patient.
+    let h = 2166136261; String(seed || '').split('').forEach(ch => { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); });
+    const seeded = () => { h += 0x6D2B79F5; let x = h; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+    const rnd = seed ? seeded : Math.random;
+    const rInt = (a, b) => Math.floor(rnd() * (b - a + 1)) + a;
+    const rItem = (arr) => arr[Math.floor(rnd() * arr.length)];
     if (age < 20) return { pmh: ["Nil significant"], dhx: ["Nil"], allergies: ["Nil"] };
     const commonPMH = ["Hypertension", "Type 2 Diabetes", "Asthma", "Hyperlipidaemia", "GORD", "Depression", "Anxiety", "Previous MI", "AF", "CKD Stage 3"];
     const femalePMH = ["PCOS", "Endometriosis", "Previous C-Section"];
     let pmh = []; let dhx = [];
-    const pmhCount = age > 60 ? window.getRandomInt(1, 4) : age > 40 ? window.getRandomInt(0, 2) : window.getRandomInt(0, 1);
-    for(let i=0; i<pmhCount; i++) { const item = window.getRandomItem(commonPMH); if(!pmh.includes(item)) pmh.push(item); }
-    if (sex === 'Female' && Math.random() > 0.8) pmh.push(window.getRandomItem(femalePMH));
+    const pmhCount = age > 60 ? rInt(1, 4) : age > 40 ? rInt(0, 2) : rInt(0, 1);
+    for(let i=0; i<pmhCount; i++) { const item = rItem(commonPMH); if(!pmh.includes(item)) pmh.push(item); }
+    if (sex === 'Female' && rnd() > 0.8) pmh.push(rItem(femalePMH));
     if (pmh.includes("Hypertension")) dhx.push("Ramipril 5mg OD");
     if (pmh.includes("Type 2 Diabetes")) dhx.push("Metformin 1g BD");
     if (pmh.includes("Asthma")) dhx.push("Salbutamol PRN", "Beclometasone BD");
@@ -168,7 +185,7 @@ window.generateHistory = (age, sex = 'Male') => {
     if (pmh.length === 0) pmh.push("Nil significant");
     if (dhx.length === 0) dhx.push("Nil regular medications");
     const allergyChoices = dhx.some(d => /^Aspirin/.test(d)) ? ["Penicillin", "Latex", "Trimethoprim"] : ["Penicillin", "Latex", "NSAIDs", "Trimethoprim"];
-    return { pmh: pmh, dhx: dhx, allergies: [Math.random() > 0.8 ? window.getRandomItem(allergyChoices) : "NKDA"] };
+    return { pmh: pmh, dhx: dhx, allergies: [rnd() > 0.8 ? rItem(allergyChoices) : "NKDA"] };
 };
 
 // Age-stratified alarm thresholds (heart rate, respiratory rate)
@@ -306,7 +323,7 @@ window.generateVbg = (clinicalState = "normal") => {
 //     pO2 is 5.0 — the reported "authored pO2 12 rendered as 5.0" defect.)
 //   * A facilitator improve/deteriorate trigger is an explicit clinical state change and moves the
 //     baseline itself, so the next repeat gas differs even before time-based physiology accrues.
-window.calculateDynamicVbg = (startVbg, currentVitals, activeInterventions, timeSeconds, trendDirection = null) => {
+window.calculateDynamicVbg = (startVbg, currentVitals, activeInterventions, timeSeconds, trendDirection = null, since = null) => {
     if (!startVbg) return { pH: 7.4, pCO2: 5.0, pO2: 12.0, HCO3: 24, Lac: 1.0, K: 4.0, Glu: 5.5, Ketones: 0.2 };
     let vbg = { ...startVbg };
     // A facilitator-triggered improvement/deterioration is an explicit clinical state change. Apply it
@@ -320,11 +337,19 @@ window.calculateDynamicVbg = (startVbg, currentVitals, activeInterventions, time
         vbg.Lac = Math.min(15, vbg.Lac + 2);
         if (Number.isFinite(vbg.HCO3)) vbg.HCO3 = Math.max(5, vbg.HCO3 - 2);
     }
-    const minutes = timeSeconds / 60;
+    const whole = timeSeconds / 60;
+    // Each effect is timed from when its cause began (liveVbg keeps the times), not from the start
+    // of the scenario: one minute of NIV at minute 15 is one minute of NIV.
+    const mins = (c) => (since && Number.isFinite(since[c])) ? Math.max(0, since[c]) : whole;
+    let minutes = whole;
     const isVentilated = activeInterventions.has('Bagging') || activeInterventions.has('RSI') || activeInterventions.has('i-gel') || activeInterventions.has('NIV');
+    minutes = mins('hypo');
     if (currentVitals.rr < 10 && !isVentilated) { vbg.pCO2 = Math.min(15, vbg.pCO2 + (0.1 * minutes)); vbg.pH = Math.max(6.8, vbg.pH - (0.01 * minutes)); }
+    minutes = mins('vent');
     if (isVentilated && vbg.pCO2 > 6.0) { vbg.pCO2 = Math.max(4.5, vbg.pCO2 - (0.2 * minutes)); vbg.pH = Math.min(7.4, vbg.pH + (0.02 * minutes)); }
+    minutes = mins('shock');
     if (currentVitals.spO2 < 85 || currentVitals.bpSys < 80) { vbg.Lac = Math.min(15, vbg.Lac + (0.1 * minutes)); vbg.pH = Math.max(6.8, vbg.pH - (0.01 * minutes)); vbg.HCO3 = Math.max(10, vbg.HCO3 - (0.5 * minutes)); }
+    minutes = mins('insulin');
     if (activeInterventions.has('InsulinInfusion') || activeInterventions.has('InsulinDextrose')) {
         vbg.Ketones = Math.max(0.1, vbg.Ketones - (0.05 * minutes));
         vbg.Glu = Math.max(4.0, vbg.Glu - (0.1 * minutes));
@@ -342,7 +367,17 @@ window.liveVbg = (scenario, vitals, activeInterventions, timeSeconds) => {
     const start = s.vbg || (s.investigations && s.investigations.vbg) || (window.generateVbg ? window.generateVbg('normal') : null);
     const v = vitals || {};
     const ai = activeInterventions instanceof Set ? activeInterventions : new Set(activeInterventions || []);
-    const gas = window.calculateDynamicVbg(start, v, ai, Number(timeSeconds) || 0);
+    // When each cause was first seen, per scenario run (reset by a new scenario or a clock that
+    // has gone back).
+    const now = Number(timeSeconds) || 0;
+    const G = window.__gasSince = window.__gasSince || { id: null, last: 0, t: {} };
+    if (G.id !== (s.id || null) || now < G.last - 5) { G.id = s.id || null; G.t = {}; }
+    G.last = now;
+    const vent = ai.has('Bagging') || ai.has('RSI') || ai.has('i-gel') || ai.has('NIV');
+    const on = { hypo: v.rr < 10 && !vent, vent, shock: v.spO2 < 85 || v.bpSys < 80, insulin: ai.has('InsulinInfusion') || ai.has('InsulinDextrose') };
+    const since = {};
+    Object.keys(on).forEach(c => { if (on[c]) { if (!Number.isFinite(G.t[c])) G.t[c] = now; since[c] = (now - G.t[c]) / 60; } else { delete G.t[c]; } });
+    const gas = window.calculateDynamicVbg(start, v, ai, now, null, now > 0 ? since : null);
     const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
     if (Number.isFinite(v.ph)) {
         const drift = (start && Number.isFinite(Number(start.pH)) && Number.isFinite(gas.pH)) ? gas.pH - Number(start.pH) : 0;
@@ -578,7 +613,17 @@ window.generatePatientFromTemplate = (base, opts = {}) => {
         else sex = Math.random() > 0.5 ? 'Male' : 'Female';
     }
 
-    const history = generateHistory(patientAge, sex);
+    const history = generateHistory(patientAge, sex, base.id || null);
+    // A built-in scenario's hand-written notes (data/notes/*.js) give its history, so the Full scenario
+    // window, the EPR and the ambulance record all agree. An authored scenario field still wins.
+    const handNotes = (base.id && window.PATIENT_NOTES && window.PATIENT_NOTES[base.id]) || null;
+    const fromNotes = (key) => {
+        if (!handNotes || !Array.isArray(handNotes[key]) || !handNotes[key].length) return null;
+        const PN = window.PatientNotes;
+        const who = { id: base.id, patientName: (typeof base.patientName === 'string' && base.patientName.trim()) ? base.patientName.trim() : '', patientAge, sex };
+        const out = handNotes[key].map(t => (PN && PN.fillText) ? PN.fillText(t, who) : String(t)).map(t => t.trim()).filter(Boolean);
+        return out.length ? out : null;
+    };
     // An authored weight wins over the age estimate, for the same reason.
     const authoredWeight = num(base.weight);
     const weight = (Number.isFinite(authoredWeight) && authoredWeight > 0) ? authoredWeight
@@ -618,7 +663,7 @@ window.generatePatientFromTemplate = (base, opts = {}) => {
     // ACS on an oral anticoagulant: the P2Y12 inhibitor is clopidogrel, not ticagrelor or prasugrel
     // (ESC 2023 ACS; the scenarios' own briefs say so). The random history can give AF + edoxaban,
     // so swap the recommended tile to match this patient.
-    const dhx = base.dhx || history.dhx;
+    const dhx = base.dhx || fromNotes('dhx') || history.dhx;
     let recommendedFields = {};
     const onOac = (dhx || []).some(d => /\b(apixaban|edoxaban|rivaroxaban|dabigatran|warfarin)\b/i.test(String(d)));
     if (onOac && Array.isArray(base.recommendedActions) && base.recommendedActions.some(k => k === 'Ticagrelor' || k === 'Prasugrel')) {
@@ -633,9 +678,11 @@ window.generatePatientFromTemplate = (base, opts = {}) => {
        patientName, patientAge, sex,
        profile: formatProfileTemplate(template, patientAge, sex),
        vitals: finalVitals,
-       pmh: base.pmh || history.pmh,
+       pmh: base.pmh || fromNotes('pmh') || history.pmh,
        dhx,
-       allergies: base.allergies || history.allergies,
+       allergies: base.allergies || fromNotes('all') || history.allergies,
+       // When this patient was made: the notes count their times back from here (data/notes.js).
+       notesAt: Date.now(),
        vbg,
        hf: opts.hf || null,
        weight, wetflag,

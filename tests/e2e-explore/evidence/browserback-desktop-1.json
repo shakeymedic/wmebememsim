@@ -1,0 +1,14 @@
+{
+  "id": "browserback-desktop-1",
+  "steps": [
+    "Browser Back then Forward with a draft"
+  ],
+  "observations": {
+    "leftApp": true,
+    "retained": false
+  },
+  "errors": [],
+  "requests": {},
+  "dialogs": [],
+  "completed": true
+}

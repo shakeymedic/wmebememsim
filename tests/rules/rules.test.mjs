@@ -17,7 +17,7 @@ after(async () => { if (env) await env.cleanup(); });
 beforeEach(async () => { await env.clearDatabase(); });
 
 const anon = () => env.unauthenticatedContext().database();
-const user = (uid) => env.authenticatedContext(uid).database();
+const user = (uid, email = 'a@b.org') => env.authenticatedContext(uid, { email }).database();
 const seed = (path, value) => env.withSecurityRulesDisabled(ctx => ctx.database().ref(path).set(value));
 
 // ---- sessions ----------------------------------------------------------------------------------
@@ -145,6 +145,26 @@ test('a user can edit their own profile but never their role, status or entitlem
   await assertFails(anon().ref('users/u1').once('value'));
 });
 
+test('a user can only record the email address they signed in with', async () => {
+  await assertSucceeds(user('u1', 'a@b.org').ref('users/u1/email').set('a@b.org'));
+  await assertFails(user('u1', 'a@b.org').ref('users/u1/email').set('consultant@b.org'));
+  await assertFails(user('u1', 'a@b.org').ref('users/u1').update({ email: 'consultant@b.org', displayName: 'A' }));
+  // An admin can still correct someone else's record
+  await seed('users/admin1', { role: 'admin', status: 'approved' });
+  await assertSucceeds(user('admin1', 'admin@b.org').ref('users/u1/email').set('new@b.org'));
+});
+
+test('an access request holds only the courses the app offers, and dates are short', async () => {
+  const req = user('u1').ref('users/u1/requestedAccess');
+  for (const key of ['rcuk', 'etc', 'cabc', 'premium']) await assertSucceeds(req.update({ [key]: true, at: Date.now() }));
+  await assertFails(req.update({ junk: true }));
+  await assertFails(req.update({ rcuk: 'x'.repeat(100000) }));
+  await assertFails(req.update({ at: 'x'.repeat(100000) }));
+  await assertFails(user('u1').ref('users/u1/createdAt').set('x'.repeat(100000)));
+  await assertFails(user('u1').ref('users/u1/lastSeenAt').set('x'.repeat(100000)));
+  await assertSucceeds(user('u1').ref('users/u1/createdAt').set('2026-12-23T10:00:00.000Z'));
+});
+
 test('an admin can approve and grant; nobody else can list users', async () => {
   await seed('users/admin1', { role: 'admin', status: 'approved' });
   await seed('users/u1', { email: 'a@b.org' });
@@ -264,4 +284,55 @@ test('the App Check count: add one to a known counter, nothing else', async () =
   await assertFails(anon().ref('stats/other').set(1));
   await assertFails(anon().ref(`${day}/controller_ok`).once('value'));                // not readable from a page
   await assertFails(anon().ref('stats').once('value'));
+});
+
+// ---- December 2026: usage counts, learner feedback, team library --------------------------------
+test('usage counts: add one to a known counter, nothing else, nothing readable', async () => {
+  const day = 'stats/usage/2026-12-23';
+  const { ServerValue } = firebase.database;
+  await assertSucceeds(anon().ref(`${day}/run_started`).set(ServerValue.increment(1)));
+  await assertSucceeds(anon().ref(`${day}/run_started`).set(ServerValue.increment(1)));
+  await assertSucceeds(anon().ref(`${day}/cat_obstetrics_gynae`).set(1));
+  await assertFails(anon().ref(`${day}/run_started`).set(40));
+  await assertFails(anon().ref(`${day}/run_started`).remove());
+  await assertFails(anon().ref(`${day}/somebody_example_org`).set(1));
+  await assertFails(anon().ref(`${day}/cat_anything`).set(1));
+  await assertFails(anon().ref('stats/usage/yesterday/run_started').set(1));
+  await assertFails(anon().ref(day).once('value'));
+});
+
+test('learner feedback: a rating and two short comments, added once, never changed', async () => {
+  const fb = `sessions/${CODE}/feedback`;
+  await assertSucceeds(anon().ref(`${fb}/a1`).set({ r: 4, good: 'Clear roles', better: 'More time', at: Date.now() }));
+  await assertSucceeds(anon().ref(`${fb}/a2`).set({ r: 1, at: firebase.database.ServerValue.TIMESTAMP }));
+  await assertSucceeds(anon().ref(fb).once('value'));                                          // read with the code
+  await assertFails(anon().ref(`${fb}/a1`).set({ r: 5, at: Date.now() }));                     // no overwriting
+  // A delete is allowed, as for anything in a session: anyone with the code can already clear the
+  // whole session (write access cascades from sessions/$code), and the nightly clean-up deletes it.
+  await assertSucceeds(anon().ref(`${fb}/a2`).remove());
+  for (const bad of [{ r: 0, at: 1 }, { r: 6, at: 1 }, { r: 2.5, at: 1 }, { r: '4', at: 1 }, { r: 4 },
+    { r: 4, at: 1, good: 'x'.repeat(501) }, { r: 4, at: 1, name: 'Dr Smith' }, { r: 4, at: Date.now() + 3600000 }]) {
+    await assertFails(anon().ref(`${fb}/b${Math.random().toString(36).slice(2, 7)}`).set(bad));
+  }
+  await assertFails(anon().ref('sessions/ABCD/feedback/a1').set({ r: 4, at: 1 }));            // old-format code
+});
+
+test('team library: signed in with the code to read or share; only the sharer changes or removes', async () => {
+  const TEAM = 'ABCDEFGHJK';
+  const lib = `teamLibrary/${TEAM}`;
+  const scen = (by, title = 'Our chest pain') => ({ id: 'CUST_1', title, by, sharedAt: 1 });
+  await assertFails(anon().ref(`${lib}/CUST_1`).set(scen('nobody')));
+  await assertFails(anon().ref(lib).once('value'));
+  await assertSucceeds(user('u1').ref(`${lib}/CUST_1`).set(scen('u1')));
+  await assertSucceeds(user('u2').ref(lib).once('value'));
+  await assertFails(user('u2').ref(`${lib}/CUST_1`).set(scen('u2', 'Changed')));             // not theirs
+  await assertFails(user('u2').ref(`${lib}/CUST_1`).remove());
+  await assertFails(user('u2').ref(`${lib}/CUST_2`).set({ id: 'CUST_2', title: 'Pretend', by: 'u1' })); // cannot pose as u1
+  await assertFails(user('u1').ref(`${lib}/CUST_3`).set({ id: 'CUST_X', title: 'Mismatch', by: 'u1' }));
+  await assertFails(user('u1').ref(`${lib}/CUST_4`).set({ id: 'CUST_4', title: 'x'.repeat(201), by: 'u1' }));
+  await assertSucceeds(user('u1').ref(`${lib}/CUST_1`).set(scen('u1', 'Updated')));
+  await assertSucceeds(user('u1').ref(`${lib}/CUST_1`).remove());
+  await assertFails(user('u1').ref(lib).set({}));                                               // not the whole library
+  await assertFails(user('u1').ref('teamLibrary').once('value'));                              // codes cannot be listed
+  await assertFails(user('u1').ref('teamLibrary/short/CUST_1').set(scen('u1')));
 });

@@ -1,0 +1,11 @@
+{
+  "id": "random-desktop-1",
+  "steps": [
+    "Filtered random scenario generated, started and paused"
+  ],
+  "observations": {},
+  "errors": [],
+  "requests": {},
+  "dialogs": [],
+  "completed": true
+}

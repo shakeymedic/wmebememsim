@@ -31,7 +31,8 @@ const OUT = path.join(ROOT, 'dist');
 const Babel = require(path.join(ROOT, 'node_modules', '@babel', 'standalone'));
 
 const EXCLUDE = new Set(['node_modules', 'dist', '.git', 'scripts', 'package.json', 'package-lock.json',
-    'netlify.toml', 'tailwind.config.js', '.gitignore', 'README.md', 'tests', '.github', 'database.rules.json', 'android']);
+    'netlify.toml', 'tailwind.config.js', '.gitignore', 'README.md', 'tests', '.github', 'database.rules.json', 'android',
+    'docs', 'test-results']);   // reports and test output: never published, never stored on users' devices
 
 const log = (...a) => console.log('[build]', ...a);
 const fail = (msg) => { console.error('[build] FAILED: ' + msg); process.exit(1); };
@@ -40,8 +41,20 @@ const fail = (msg) => { console.error('[build] FAILED: ' + msg); process.exit(1)
 try { execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'make-c6.mjs'), '--check'], { stdio: 'inherit' }); }
 catch (e) { fail('vent/c6.html does not match vent/index.html: run node scripts/make-c6.mjs'); }
 // ... and the Dräger Atlan A350 page from the C6 page
+try { execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'make-oxylog.mjs'), '--check'], { stdio: 'inherit' }); }
+catch (e) { fail('vent/oxylog.html does not match vent/c6.html and scripts/oxylog/: run node scripts/make-oxylog.mjs'); }
 try { execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'make-a350.mjs'), '--check'], { stdio: 'inherit' }); }
 catch (e) { fail('vent/a350.html does not match vent/c6.html and scripts/a350/: run node scripts/make-a350.mjs'); }
+// ... and the second anaesthetic machine from the first
+try { execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'make-flow.mjs'), '--check'], { stdio: 'inherit' }); }
+catch (e) { fail('vent/flow.html does not match vent/a350.html and scripts/flow/: run node scripts/make-flow.mjs'); }
+// ... and the third anaesthetic machine from the second
+try { execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'make-aisys.mjs'), '--check'], { stdio: 'inherit' }); }
+catch (e) { fail('vent/aisys.html does not match vent/flow.html and scripts/aisys/: run node scripts/make-aisys.mjs'); }
+try { execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'make-primus.mjs'), '--check'], { stdio: 'inherit' }); }
+catch (e) { fail('vent/primus.html does not match vent/a350.html and scripts/primus/: run node scripts/make-primus.mjs'); }
+try { execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'make-prima.mjs'), '--check'], { stdio: 'inherit' }); }
+catch (e) { fail('vent/prima.html does not match vent/a350.html and scripts/prima/: run node scripts/make-prima.mjs'); }
 
 // ---- 1. copy the site ------------------------------------------------------------------------
 fs.rmSync(OUT, { recursive: true, force: true });
@@ -129,7 +142,7 @@ fs.writeFileSync(indexPath, html);
 
 // The two device pages (the defib tablet and the ventilator) load the Firebase SDK from ../vendor/.
 // The HAMILTON-C6 and Atlan A350 pages (vent/c6.html, vent/a350.html) are the ventilator's other pages and load the same files.
-for (const rel of ['defib/index.html', 'vent/index.html', 'vent/c6.html', 'vent/a350.html']) {
+for (const rel of ['defib/index.html', 'vent/index.html', 'vent/c6.html', 'vent/a350.html', 'vent/flow.html', 'vent/aisys.html', 'vent/primus.html', 'vent/prima.html', 'vent/oxylog.html']) {
     const devPath = path.join(OUT, rel);
     fs.writeFileSync(devPath, localise(fs.readFileSync(devPath, 'utf8'), '../'));
 }
@@ -174,7 +187,7 @@ for (const rel of [V.fbApp, V.fbDb, V.fbAuth]) {
 // es2017 would add global helper functions (see minifyFile). Tablets older than iOS 11.3 / Chrome 60
 // cannot run it; the defib and the app are unchanged.
 const inlineRe = /<script>([\s\S]*?)<\/script>/g;
-const INLINE_TARGET = { 'index.html': 'es2017', 'defib/index.html': 'es2017', 'vent/index.html': 'es2018', 'vent/c6.html': 'es2018', 'vent/a350.html': 'es2018' };
+const INLINE_TARGET = { 'index.html': 'es2017', 'defib/index.html': 'es2017', 'vent/index.html': 'es2018', 'vent/c6.html': 'es2018', 'vent/a350.html': 'es2018', 'vent/flow.html': 'es2018', 'vent/aisys.html': 'es2018', 'vent/primus.html': 'es2018', 'vent/prima.html': 'es2018', 'vent/oxylog.html': 'es2018' };
 for (const rel of Object.keys(INLINE_TARGET)) {
     const f = path.join(OUT, rel);
     const html = fs.readFileSync(f, 'utf8').replace(inlineRe, (all, code) => {
@@ -216,12 +229,13 @@ const stamp = (swRel, files) => {
     if (src === before) fail(`${swRel}: VERSION / PRECACHE markers not found`);
     fs.writeFileSync(f, src);
 };
-// The app: every file except source maps, the defib tablet's own folder and the workers.
+// The app: every file except source maps and the workers. The two device pages are included, so the room
+// monitor can bring in a defib or ventilator that has never been opened on it, with no internet.
 // The guide PDFs are left out: they are large and only wanted on demand (the guide pages are kept).
 // So are the investigation images (several MB together), the extra patient-picture skin tones and bariatric bodies (images/patient/tones/, about 2 MB) and the patient voice clips (voices/): the room monitor fetches the loaded
 // scenario's images when the scenario starts, and the worker stores each one as it is fetched.
-const appFiles = listFiles(OUT).filter(r => !r.endsWith('.map') && !r.endsWith('.pdf') && !r.startsWith('defib/') && !r.startsWith('vent/') && !r.startsWith('images/investigations/') && !r.startsWith('images/patient/tones/') && !r.startsWith('voices/') && !['sw.js', '_redirects'].includes(r));
-stamp('sw.js', ['./', ...appFiles]);
+const appFiles = listFiles(OUT).filter(r => !r.endsWith('.map') && !r.endsWith('.pdf') && !r.startsWith('images/investigations/') && !r.startsWith('images/patient/tones/') && !r.startsWith('voices/') && !['sw.js', 'defib/sw.js', 'vent/sw.js', '_redirects'].includes(r));
+stamp('sw.js', ['./', 'defib/', 'vent/', ...appFiles]);
 // Each device tablet (defib, ventilator): its folder plus every file its page loads from the rest of the site.
 const deviceFiles = (dev) => {
     const html = fs.readFileSync(path.join(OUT, dev, 'index.html'), 'utf8');
@@ -231,11 +245,11 @@ const deviceFiles = (dev) => {
 const defibFiles = deviceFiles('defib'), ventFiles = deviceFiles('vent');
 stamp('defib/sw.js', ['./', ...defibFiles]);
 stamp('vent/sw.js', ['./', ...ventFiles]);
-log(`service workers stamped ${VERSION} (app ${appFiles.length + 1} files, defib ${defibFiles.length + 1}, ventilator ${ventFiles.length + 1})`);
+log(`service workers stamped ${VERSION} (app ${appFiles.length + 3} files, defib ${defibFiles.length + 1}, ventilator ${ventFiles.length + 1})`);
 
 // ---- 6. refuse to ship a half-converted site -------------------------------------------------
 const problems = [];
-for (const rel of ['index.html', 'defib/index.html', 'defib/sw.js', 'vent/index.html', 'vent/c6.html', 'vent/a350.html', 'vent/sw.js']) {
+for (const rel of ['index.html', 'defib/index.html', 'defib/sw.js', 'vent/index.html', 'vent/c6.html', 'vent/a350.html', 'vent/flow.html', 'vent/aisys.html', 'vent/primus.html', 'vent/prima.html', 'vent/oxylog.html', 'vent/sw.js']) {
     const t = fs.readFileSync(path.join(OUT, rel), 'utf8');
     if (/type="text\/babel"/.test(t)) problems.push(`${rel} still contains text/babel`);
     for (const host of ['unpkg.com', 'cdn.tailwindcss.com', 'gstatic.com/firebasejs']) if (t.includes(host)) problems.push(`${rel} still references ${host}`);

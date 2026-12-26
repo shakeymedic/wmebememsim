@@ -48,7 +48,10 @@
             if (!(prev && prev.active)) return { ventPhys: prev || null, changed: false, driving: false };
             // Stopped: take the HR/BP nudges off again (not in an arrest, which set new obs).
             const inArrest = cs ? RG.inArrest(cs.rhythm || 'Sinus Rhythm') : false;
-            if (!inArrest) VE.NUDGED.forEach(k => {
+            // In an arrest only the temperature nudge comes off (HR and BP were rewritten by the
+            // arrest); a value the facilitator typed is never moved.
+            VE.NUDGED.forEach(k => {
+                if ((inArrest && k !== 'temp') || hold[k]) return;
                 const a = (prev.applied && prev.applied[k]) || 0;
                 if (a && Number.isFinite(base[k])) base[k] = clampVital(k, base[k] - a);
             });
@@ -59,9 +62,16 @@
         VE.DRIVEN.forEach(k => { if (!hold[k]) base[k] = clampVital(k, res.targets[k] - (offs[k] || 0)); });
         const applied = { ...(res.ventPhys.applied || {}) };
         VE.NUDGED.forEach(k => {
-            if (hold[k] || !Number.isFinite(base[k])) return;
-            base[k] = clampVital(k, base[k] + (res.offsets[k] - (applied[k] || 0)));
-            applied[k] = res.offsets[k];
+            // A typed value becomes the new baseline: nothing of the nudge is left to take off later.
+            if (hold[k]) { applied[k] = 0; return; }
+            if (!Number.isFinite(base[k])) return;
+            // Record what was really applied (a clamp can swallow part of it), so the baseline comes
+            // back exactly. A beating heart is never shown as HR 0.
+            const before = base[k];
+            let next = clampVital(k, before + (res.offsets[k] - (applied[k] || 0)));
+            if (k === 'hr' && before > 0) next = Math.max(next, Math.min(before, 25));
+            base[k] = next;
+            applied[k] = (applied[k] || 0) + (next - before);
         });
         return { ventPhys: { ...res.ventPhys, applied }, changed: true, driving: true };
     };
@@ -134,7 +144,7 @@
             case 'RESTORE_SESSION': {
                 const restoredVitals = { ...initialVitalsState.vitals, ...(action.payload.vitals || {}) };
                 return { ...state, vitals: restoredVitals, baseVitals: { ...restoredVitals, ...(action.payload.baseVitals || {}) }, prevVitals: { ...restoredVitals, ...(action.payload.prevVitals || {}) }, trends: action.payload.trends || state.trends, hypoxiaTimer: action.payload.hypoxiaTimer || 0, hypoxiaDeficit: Number(action.payload.hypoxiaDeficit) || 0, manualHold: action.payload.manualHold || {},
-                    ventPhys: (action.payload.ventPhys && typeof action.payload.ventPhys === 'object') ? action.payload.ventPhys : null };
+                    ventPhys: (action.payload.ventPhys && typeof action.payload.ventPhys === 'object' && Number.isFinite(Number(action.payload.ventPhys.spo2)) && Number.isFinite(Number(action.payload.ventPhys.paco2))) ? action.payload.ventPhys : null };
             }
             // The monitor does not run physiology; the authoritative composed vitals arrive over the
             // wire, so base == displayed there.
@@ -338,7 +348,7 @@
                 const ownedBySomething = { ...trendOwned, ...driveOwned };
                 if (isRunning && detMode === 'auto' && det && det.active !== false && detType && Number.isFinite(detRate) && detRate > 0 && !inArrest) {
                     const factor = deteriorationTreatmentFactor(detType, cs);
-                    if (factor !== 0 && applyDeteriorationTick(base, detType, detRate, factor, ownedBySomething)) vitalsChanged = true;
+                    if (factor !== 0 && applyDeteriorationTick(base, detType, detRate, factor, ownedBySomething, window.__pkInternals.ageBandOf(cs && cs.scenario), cs ? cs.time : undefined)) vitalsChanged = true;
                 }
 
                 // ----- STEP 3b: RATE-DRIVEN VITALS (Wave 4a, PART 2D).
@@ -407,7 +417,7 @@
                     // underlying disease towards 98 as well counted oxygen twice and took every
                     // hypoxic patient (pneumonia, PJP, AUTO deterioration running) to 100% within a
                     // minute. No recovery at all in a pulseless rhythm: there is no circulation.
-                    const oxygenSource = activeInt.has('Oxygen') || activeInt.has('Preoxygenation') || activeInt.has('ApnoeicOxygenation') || isBagging;
+                    const oxygenSource = activeInt.has('Oxygen') || activeInt.has('HFNO') || activeInt.has('Venturi') || activeInt.has('NasalO2') || activeInt.has('Preoxygenation') || activeInt.has('ApnoeicOxygenation') || isBagging;
                     if (!inArrest && oxygenSource && hypoxiaDeficit > 0 && base.spO2 < 98) {
                         const step = Math.min(0.35, hypoxiaDeficit, 98 - base.spO2);
                         base.spO2 += step;
@@ -452,7 +462,8 @@
                     if (isBagging) targetEtco2 += 1.0;
                     if (cprActive && isBagging) targetEtco2 += 0.5; // synergy
                     const delta = targetEtco2 - base.etco2;
-                    if (Math.abs(delta) > 0.02) {
+                    // A typed ETCO2 (the facilitator signalling ROSC) is left alone.
+                    if (!hold0.etco2 && Math.abs(delta) > 0.02) {
                         base.etco2 = base.etco2 + delta * 0.15;
                         vitalsChanged = true;
                     }
@@ -509,7 +520,20 @@
                 const tLog = sessionSeconds(cs);
                 // `deviation` carries the structured "performed WITHOUT" record so the debrief can
                 // render a Sequence deviations card rather than re-parsing log text.
-                return { ...state, log: [...state.log, { time: timestamp, simTime: clockText(tLog), msg: action.payload.msg, type: action.payload.type, flagged: action.payload.flagged || false, deviation: action.payload.deviation || null, timeSeconds: tLog }] };
+                return { ...state, log: [...state.log, { time: timestamp, simTime: clockText(tLog), msg: action.payload.msg, type: action.payload.type, flagged: action.payload.flagged || false, deviation: action.payload.deviation || null, timeSeconds: tLog,
+                    ...(action.payload.dose ? { dose: action.payload.dose } : {}) }] };
+            // A dose taken back stays in the log, marked, and is no longer counted (data/cprmetrics.js).
+            case 'DECREMENT_INTERVENTION': {
+                if (!(cs && cs.interventionCounts && cs.interventionCounts[action.payload] > 0)) return state;
+                for (let i = state.log.length - 1; i >= 0; i--) {
+                    const l = state.log[i];
+                    if (l.dose !== action.payload || l.withdrawn) continue;
+                    const marked = state.log.slice();
+                    marked[i] = { ...l, msg: `${l.msg} (taken back)`, withdrawn: true };
+                    return { ...state, log: marked };
+                }
+                return state;
+            }
             case 'TOGGLE_FLAG':
                 const newLog = [...state.log];
                 if(newLog[action.payload]) { newLog[action.payload] = { ...newLog[action.payload], flagged: !newLog[action.payload].flagged }; }
@@ -519,20 +543,34 @@
             // Finish, and every rhythm change, add a sample at that second too, so the graph's last
             // point and its rhythm bar show what the patient was actually in (a ROSC seconds before
             // Finish used to be missing from the graph entirely).
+            // Compressions starting or stopping, and every shock, add a sample at that second too, so
+            // the debrief can measure hands-off time, CPR fraction and pauses (data/cprmetrics.js) to
+            // the second rather than to the nearest 5 s sample. `cpr` is 1 while compressions run.
+            case 'TOGGLE_CPR':
+            case 'SET_DEFIB_STATE':
             case 'STOP_SIM':
             case 'UPDATE_RHYTHM':
             case 'TICK_TIME':
             case 'TICK_RECORD': {
                 const t = sessionSeconds(cs);
                 if (!cs) return state;
+                let shock = 0;
+                if (action.type === 'SET_DEFIB_STATE') {
+                    const p = action.payload || {};
+                    const prevAt = (cs.defib && cs.defib.lastShockAt) || null;
+                    if (!p.lastShockAt || p.lastShockAt === prevAt) return state;   // not a shock (charge, mode, settings)
+                    shock = 1;
+                }
                 // A rhythm change is sampled under the NEW rhythm (the vitals follow a tick later).
                 const rhythm = action.type === 'UPDATE_RHYTHM' ? RG.canonical(action.payload) : cs.rhythm;
+                const cpr = action.type === 'TOGGLE_CPR' ? (action.payload ? 1 : 0) : (cs.cprInProgress ? 1 : 0);
                 const last = state.history.length ? state.history[state.history.length - 1] : null;
                 if (action.type === 'TICK_TIME' || action.type === 'TICK_RECORD') { if (t % 5 !== 0) return state; }
-                else if (last && last.time === t && last.rhythm === rhythm) return state;
+                else if (!shock && last && last.time === t && last.rhythm === rhythm && (last.cpr || 0) === cpr) return state;
                 const v = cs.vitals || {};
                 const sample = { time: t, hr: v.hr, bp: v.bpSys, bpDia: v.bpDia, spo2: v.spO2, rr: v.rr, etco2: v.etco2,
-                    co2: cs.etco2Enabled ? 1 : 0, temp: v.temp, bm: v.bm, ph: v.ph, gcs: v.gcs, rhythm };
+                    co2: cs.etco2Enabled ? 1 : 0, temp: v.temp, bm: v.bm, ph: v.ph, gcs: v.gcs, rhythm, cpr };
+                if (shock) sample.shock = 1;
                 return { ...state, history: [...state.history, sample] };
             }
             default: return state;
@@ -542,8 +580,20 @@
     const scenarioReducer = (state, action) => {
         switch (action.type) {
             case 'CLEAR_SESSION': return { ...initialScenarioState };
-            case 'LOAD_SCENARIO': return { ...initialScenarioState, scenario: action.payload };
-            case 'RESTORE_SESSION': return { scenario: window.rehydrateScenario(action.payload.scenario), investigationsRevealed: action.payload.investigationsRevealed || {}, loadingInvestigations: action.payload.loadingInvestigations || {} };
+            case 'LOAD_SCENARIO': {
+                // The patient notes count their times back from notesAt (data/notes.js); a scenario made
+                // some other way (Builder, a resumed copy) gets it now so every screen shows the same times.
+                const sc = action.payload;
+                const stamped = (sc && typeof sc === 'object' && !Number.isFinite(Number(sc.notesAt))) ? { ...sc, notesAt: Date.now() } : sc;
+                return { ...initialScenarioState, scenario: stamped };
+            }
+            case 'RESTORE_SESSION': {
+                // A session saved before the patient notes existed has no notesAt: stamp one so the
+                // notes (numbers and times) stay the same from minute to minute.
+                const rs = window.rehydrateScenario(action.payload.scenario);
+                const rsStamped = (rs && typeof rs === 'object' && !Number.isFinite(Number(rs.notesAt))) ? { ...rs, notesAt: Date.now() } : rs;
+                return { scenario: rsStamped, investigationsRevealed: action.payload.investigationsRevealed || {}, loadingInvestigations: action.payload.loadingInvestigations || {} };
+            }
             case 'SYNC_FROM_MASTER': 
                 const syncedScenario = { 
                     ...state.scenario, 
@@ -555,7 +605,7 @@
                 // A result the controller no longer has (the database drops nulls) must not linger
                 // here from an earlier sync: e.g. an X-ray the facilitator chose and then undid.
                 if (action.payload.investigations && typeof action.payload.investigations === 'object') {
-                    ['vbg', 'ecg', 'chestXray', 'urine', 'ct', 'pocus'].forEach(k => {
+                    ['vbg', 'ecg', 'chestXray', 'urine', 'ct', 'pocus', 'notesLink'].forEach(k => {
                         if (action.payload.investigations[k] === undefined) syncedScenario[k] = null;
                     });
                 }
@@ -566,6 +616,9 @@
             default: return state;
         }
     };
+
+    // Which list of the arrest record a drug's doses go in.
+    const arrestDoseKey = (key) => key === 'AdrenalineIV' ? 'adrenaline' : (key === 'Amiodarone' ? 'amiodarone' : null);
 
     const coreReducer = (state, action) => {
         const cs = action.currentState;
@@ -586,7 +639,8 @@
                 // The mode is logged at scenario start and on every change so a facilitator who never
                 // touches the toggle is never surprised by moving numbers.
                 const det0 = action.payload.deterioration || null;
-                const detMode0 = (det0 && det0.active && normaliseDeteriorationType(det0.type) && Number(det0.rate) > 0) ? 'auto' : 'manual';
+                // A fully scripted pack tells the facilitator to set each stage by hand: it starts in manual.
+                const detMode0 = (det0 && det0.active && action.payload.scripted !== true && normaliseDeteriorationType(det0.type) && Number(det0.rate) > 0) ? 'auto' : 'manual';
                 // WAVE 4b / A2 + A6: QUICK SIM. The synthetic blank patient carries no `deterioration`
                 // block, so detMode0 resolves to 'manual' with no special case — requirement A6 — while
                 // the AUTO/MANUAL toggle stays available because it is state-driven, not scenario-driven.
@@ -598,6 +652,9 @@
                 return { ...initialCoreState, runId: action.runId || newRunId(), rhythm: initialRhythm, icp: startICP, isOffline: state.isOffline, syncStatus: state.syncStatus, sidePicture: !!state.sidePicture,
                     // The joined screens are still joined: keep them, or the badge says "no screens linked" until the next heartbeat.
                     remotePresence: state.remotePresence,
+                    // The anaesthetic monitor stays set up from one scenario to the next (a suite that runs
+                    // anaesthetic sessions all day), but a new patient starts on room air.
+                    anaes: state.anaes && window.ANAES ? { ...window.ANAES.clean(state.anaes), g: { ...window.ANAES.ROOM_AIR }, meas: false } : null,
                     showWetflag: action.payload.showWetflag === true, deteriorationMode: detMode0,
                     defibSettings: cleanDefibSettings(initialCoreState.defibSettings, action.payload.defibSettings),
                     pacingThreshold: Number(action.payload.pacingThreshold) > 0 ? Number(action.payload.pacingThreshold) : initialCoreState.pacingThreshold,
@@ -610,7 +667,11 @@
                         vent: { profile: window.VENT_PROFILES.profiles[action.payload.ventSim.profile] ? action.payload.ventSim.profile : 'normal',
                             breathing: action.payload.ventSim.breathing === true || action.payload.ventSim.breathing === false ? action.payload.ventSim.breathing : null,
                             lung: ventSimLung(action.payload.ventSim.lung), probs: window.VENT_PROFILES.probList(action.payload.ventSim.startProblems || []), assess: action.payload.ventSim.mode === 'assessment',
-                            model: window.VENT_PROFILES.modelOf(action.payload.ventSim.device) },
+                            model: window.VENT_PROFILES.modelOf(action.payload.ventSim.device),
+                            // A case that starts under way with no tube in (lung.run = 2: just extubated, a failed
+                            // intubation) is on the face mask even though the patient is unconscious; without this an
+                            // unconscious patient is assumed to have a tube. A tube placed later takes over (engine.js).
+                            ...(action.payload.ventSim.airway === 'none' && Number((action.payload.ventSim.lung || {}).run) === 2 ? { airway: 'mask' } : {}) },
                         ventPanelOpen: true
                     } : {}),
                     // Always a FRESH Set: initialCoreState holds one shared instance, so spreading it
@@ -643,14 +704,19 @@
                     defibSettings: cleanDefibSettings(initialCoreState.defibSettings, p.defibSettings),
                     arrest: (p.arrest && typeof p.arrest === 'object')
                         ? { since: Number.isFinite(p.arrest.since) ? p.arrest.since : null, shocks: Number(p.arrest.shocks) || 0,
+                            ...(Number.isFinite(p.arrest.lastShock) ? { lastShock: p.arrest.lastShock } : {}),
                             adrenaline: Array.isArray(p.arrest.adrenaline) ? p.arrest.adrenaline : [], amiodarone: Array.isArray(p.arrest.amiodarone) ? p.arrest.amiodarone : [] }
                         : initialCoreState.arrest,
                     defibStep: (p.defibStep && Number.isFinite(p.defibStep.index)) ? { index: p.defibStep.index, since: Number(p.defibStep.since) || 0, done: !!p.defibStep.done } : null,
                     lastConversion: p.lastConversion || null,
+                    // The facilitator's "next shock converts to", still waiting for that shock.
+                    queuedRhythm: RG.isKnown(p.queuedRhythm) ? RG.canonical(p.queuedRhythm) : null,
                     vent: (p.vent && typeof p.vent === 'object' && window.VENT_PROFILES && window.VENT_PROFILES.profiles[p.vent.profile])
                         ? { profile: p.vent.profile, breathing: p.vent.breathing === true || p.vent.breathing === false ? p.vent.breathing : null,
                             lung: (p.vent.lung && typeof p.vent.lung === 'object') ? { ...p.vent.lung } : {},
-                            probs: window.VENT_PROFILES.probList(p.vent.probs), assess: p.vent.assess === true, model: window.VENT_PROFILES.modelOf(p.vent.model) } : null,
+                            probs: window.VENT_PROFILES.probList(p.vent.probs), assess: p.vent.assess === true, model: window.VENT_PROFILES.modelOf(p.vent.model),
+                            // the facilitator's (or the scenario's) airway and Simple mode survive a reload too
+                            simple: p.vent.simple === true, airway: ['mask', 'sga', 'tube'].indexOf(p.vent.airway) !== -1 ? p.vent.airway : null } : null,
                     activeInterventions: new Set(p.activeInterventions || []),
                     completedObjectives: new Set(p.completedObjectives || []),
                     // Point-of-care results and compressions in progress, when the snapshot carries them.
@@ -659,6 +725,7 @@
                     cprInProgress: p.cprInProgress === undefined ? state.cprInProgress : !!p.cprInProgress,
                     // The room monitor's devices, capnography shape and sound (older snapshots lack them).
                     ventPanelOpen: p.ventPanelOpen === undefined ? state.ventPanelOpen : !!p.ventPanelOpen,
+                    anaes: (p.anaes && typeof p.anaes === 'object' && window.ANAES) ? window.ANAES.clean(p.anaes) : null,
                     defibPanelOpen: p.defibPanelOpen === undefined ? state.defibPanelOpen : !!p.defibPanelOpen,
                     etco2Pathology: typeof p.etco2Pathology === 'string' ? p.etco2Pathology : state.etco2Pathology,
                     audioOutput: typeof p.audioOutput === 'string' ? p.audioOutput : state.audioOutput,
@@ -793,7 +860,7 @@
                 const nextDefib = { ...state.defib, ...(action.payload || {}) };
                 const a = state.arrest || initialCoreState.arrest;
                 const shocked = (Number(nextDefib.shockCount) || 0) > (Number(state.defib && state.defib.shockCount) || 0);
-                return { ...state, defib: nextDefib, arrest: shocked && a.since !== null ? { ...a, shocks: a.shocks + 1 } : a };
+                return { ...state, defib: nextDefib, arrest: shocked && a.since !== null ? { ...a, shocks: a.shocks + 1, lastShock: Number(state.time) || 0 } : a };
             }
             case 'SET_DEFIB_STEP': return { ...state, defibStep: action.payload ? { ...(state.defibStep || {}), ...action.payload } : null };
             // Trace artefacts and variations shown on the learner's monitor and defib: only these
@@ -836,7 +903,10 @@
                 const fallback = VP ? VP.profileForScenario(scen) : 'normal';
                 const profile = (p.profile !== undefined ? p.profile : (cur.profile || fallback));
                 const breathing = (p.breathing !== undefined ? p.breathing : cur.breathing);
-                let lung = p.lung === null ? {} : { ...(cur.lung || {}) };
+                // The two values that ride with the lung but are not sliders (the case already under way, the weight)
+                // stay when the lungs are reset or a new profile is chosen.
+                const keepStart = () => { const o = {}; ['run', 'wt'].forEach(k => { if (cur.lung && cur.lung[k] !== undefined) o[k] = cur.lung[k]; }); return o; };
+                let lung = p.lung === null ? keepStart() : { ...(cur.lung || {}) };
                 if (p.lung && VP) Object.keys(p.lung).forEach(k => {
                     const d = VP.LUNG_ADJ[k]; if (!d) return;
                     const v = p.lung[k];
@@ -845,7 +915,7 @@
                     if (Number.isFinite(n)) lung[k] = Math.min(d.max, Math.max(d.min, n));
                 });
                 // A new profile starts from its own lung.
-                if (p.profile !== undefined && p.profile !== cur.profile && p.lung === undefined) lung = {};
+                if (p.profile !== undefined && p.profile !== cur.profile && p.lung === undefined) lung = keepStart();
                 const probs = p.probs !== undefined ? (VP ? VP.probList(p.probs) : []) : (cur.probs || []);
                 const assess = p.assess !== undefined ? p.assess === true : !!cur.assess;
                 // Which machine the candidate has: the Transport ventilator, the ICU ventilator or the
@@ -864,6 +934,43 @@
                 } };
             }
             case 'SET_VENT_MIRROR': return { ...state, ventMirror: action.payload || {} };
+            // THE ANAESTHETIC MONITOR (data/anaes.js). SET_ANAES merges the facilitator's change into
+            // the configuration (null switches it off and forgets it); ANAES_TICK moves the gas on.
+            case 'SET_ANAES': {
+                const AN = window.ANAES;
+                if (!AN) return state;
+                const p = action.payload;
+                if (p === null) return { ...state, anaes: null };
+                const cur = state.anaes || AN.defaults();
+                const ov = p.ov === null ? {} : { ...(cur.ov || {}), ...(p.ov || {}) };
+                Object.keys(ov).forEach(k => { if (ov[k] === null || ov[k] === '' || !Number.isFinite(Number(ov[k]))) delete ov[k]; });
+                const next = AN.clean({ ...cur, ...p, vent: { ...(cur.vent || {}), ...(p.vent || {}) }, lim: { ...(cur.lim || {}), ...(p.lim || {}) }, ov,
+                    g: p.g || cur.g, m: cur.m });
+                // A different agent in the vaporiser: what the patient has breathed of the old one is not modelled.
+                if (next.agent !== cur.agent) { next.g.fiag = 0; next.g.etag = 0; }
+                return { ...state, anaes: next };
+            }
+            case 'ANAES_TICK': {
+                const AN = window.ANAES;
+                const a = state.anaes;
+                if (!AN || !a || !a.on) return state;
+                const p = action.payload || {};
+                let g, m, meas, agent = a.agent;
+                if (a.src === 'machine') {
+                    const mirror = AN.machineOf(state.ventMirror, p.now);
+                    if (mirror) { const r = AN.fromMachine(mirror); g = AN.round(r.g); m = r.m; meas = r.measuring; if (r.agent && AN.AGENTS[r.agent]) agent = r.agent; }
+                    else { g = a.g; m = null; meas = false; }
+                } else {
+                    const rr = Number(p.rr) || 0;
+                    m = AN.mechOf(a, rr, p.weight);
+                    const b = AN.breath(m);
+                    meas = !!(a.conn && rr > 0);
+                    g = AN.round(AN.step(a, Number(p.dt) || 0, b ? b.mv : 0, meas));
+                }
+                const age = Number.isFinite(Number(p.age)) ? Math.round(Number(p.age) * 10) / 10 : 40;
+                const same = JSON.stringify([g, m, meas, age, agent]) === JSON.stringify([a.g, a.m, !!a.meas, a.age, a.agent]);
+                return same ? state : { ...state, anaes: { ...a, agent, g, m, meas, age } };
+            }
             case 'ADD_VENT_SAMPLE': return action.payload ? { ...state, ventSamples: [...(state.ventSamples || []), action.payload].slice(-480) } : state;
             case 'SET_VENT_LINK': return { ...state, ventLink: action.payload !== false };
             case 'SET_DEFIB_SETTINGS': return { ...state, defibSettings: cleanDefibSettings(state.defibSettings, action.payload) };
@@ -906,6 +1013,9 @@
                 isMuted: !!action.payload.isMuted,
                 activeLoops: action.payload.activeLoops || {},
                 isParalysed: !!action.payload.isParalysed,
+                // The anaesthetic monitor: the configuration, the gas now and the lungs, or off.
+                anaes: (action.payload.anaes && typeof action.payload.anaes === 'object' && window.ANAES)
+                    ? window.ANAES.clean(action.payload.anaes) : null,
                 potassium: Number.isFinite(action.payload.potassium) ? action.payload.potassium : state.potassium,
                 activeDrugs: Array.isArray(action.payload.activeDrugs) ? action.payload.activeDrugs : [],
                 deteriorationMode: action.payload.deteriorationMode === 'auto' ? 'auto' : 'manual',
@@ -928,7 +1038,7 @@
                     return { ...state, activeDrugs: revived };
                 }
                 const a = state.arrest || initialCoreState.arrest;
-                const arrestKey = action.payload.key === 'AdrenalineIV' ? 'adrenaline' : (action.payload.key === 'Amiodarone' ? 'amiodarone' : null);
+                const arrestKey = arrestDoseKey(action.payload.key);
                 const arrestAfter = arrestKey && a.since !== null ? { ...a, [arrestKey]: [...a[arrestKey], Number(state.time) || 0] } : a;
                 return { ...state, activeDrugs: [...(state.activeDrugs || []), action.payload], arrest: arrestAfter };
             }
@@ -962,7 +1072,7 @@
             case 'REVERSE_PARALYSIS_DRUGS': {
                 let changed = false;
                 const next = (state.activeDrugs || []).map(d => {
-                    if (d.paralytic && !d.reversed) { changed = true; return { ...d, reversed: true, paralysisEnd: Math.max(1, state.time - d.startTime) }; }
+                    if (d.paralytic && !d.reversed && d.key !== 'Sux') { changed = true; return { ...d, reversed: true, paralysisEnd: Math.max(1, state.time - d.startTime) }; }
                     return d;
                 });
                 if (!changed) return state;
@@ -1072,7 +1182,32 @@
                 return { ...state, activeInterventions: next, activeDurations: dDurations, activeDrugs: dStopped,
                          etco2Enabled: wantsEtco2Off ? false : state.etco2Enabled };
             }
-            case 'DECREMENT_INTERVENTION': const decKey = action.payload; const decCounts = { ...state.interventionCounts }; if (decCounts[decKey] > 0) decCounts[decKey]--; return { ...state, interventionCounts: decCounts };
+            case 'UNDO_ACTIVE_DRUG': {
+                // Undo of a mis-tapped dose: take away the newest entry for that key given since the tap.
+                const u = action.payload || {};
+                let list = (state.activeDrugs || []).slice();
+                let changed = false;
+                // The dose itself and any rebound, fluid-overload or overdose entry it queued.
+                [u.key, u.key + 'Rebound', u.key + 'Overload', u.key + 'Overdose'].forEach(k => {
+                    for (let i = list.length - 1; i >= 0; i--) {
+                        if (list[i] && list[i].key === k && !(Number(list[i].startTime) < Number(u.since))) { list.splice(i, 1); changed = true; break; }
+                    }
+                });
+                return changed ? { ...state, activeDrugs: list } : state;
+            }
+            // One dose taken back: from the count, and from the current arrest's record of doses, which the
+            // arrest bar shows. Undo says when the dose was given (since); the tile's minus does not, so
+            // there the record is only cut back when it would show more doses than the count.
+            case 'DECREMENT_INTERVENTION': {
+                const decKey = action.payload; const decCounts = { ...state.interventionCounts };
+                if (!(decCounts[decKey] > 0)) return { ...state, interventionCounts: decCounts };
+                decCounts[decKey]--;
+                const a = state.arrest || initialCoreState.arrest;
+                const recKey = arrestDoseKey(decKey);
+                const given = (recKey && a[recKey]) || [];
+                const back = given.length && (Number.isFinite(action.since) ? given[given.length - 1] >= action.since : given.length > decCounts[decKey]);
+                return { ...state, interventionCounts: decCounts, arrest: back ? { ...a, [recKey]: given.slice(0, -1) } : a };
+            }
             case 'SET_PARALYSIS': {
                 // Accepts either a bare boolean (legacy) or { active, agent, onset, duration }.
                 const p = action.payload;

@@ -1,0 +1,16 @@
+{
+  "id": "recentnote-desktop-2",
+  "steps": [
+    "Open an asthma library scenario and its event log",
+    "Add two notes; reload immediately after the second"
+  ],
+  "observations": {
+    "elapsedToReloadMs": 187,
+    "firstRetained": true,
+    "secondRetained": false
+  },
+  "errors": [],
+  "requests": {},
+  "dialogs": [],
+  "completed": true
+}

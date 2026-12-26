@@ -66,7 +66,7 @@ const TASKS = [
   ['man', 'Ventilate by hand (Man/Spon)'],
   ['preox', 'Pre-oxygenate, or raise the oxygen fast'],
   ['setting', 'Change a setting'],
-  ['vap', 'Give sevoflurane'],
+  ['vap', 'Give a volatile agent'],
   ['silence', 'Silence an alarm'],
   ['mode:APVcmv', 'Change mode to VC-CMV/AutoFlow'], ['mode:SCMV', 'Change mode to VC-CMV'], ['mode:SIMV', 'Change mode to VC-SIMV'],
   ['mode:PCV+', 'Change mode to PC-CMV'], ['mode:PSIMV+', 'Change mode to PC-SIMV'], ['mode:SPONT', 'Change mode to CPAP/PSV'],
@@ -114,9 +114,9 @@ function taskSteps(task) {
       S.push(['Press the rotary knob to confirm. If you do not within 15 seconds, the change is dropped.', false, '#knob']);
       return S;
     case 'vap':
-      S.push(['Turn the vaporiser up with its + (the pink panel).', V.vap > 0, '#vapUp']);
+      S.push(['Check which vaporiser is fitted (Sev, Iso or Des on the vaporiser panel), then turn it up with its +.', V.vap > 0, '#vapUp']);
       S.push(['Make sure fresh gas is flowing: the agent only reaches the patient with the fresh gas.', (V.set.fgf || 0) > 0, '[data-key="fgf"]']);
-      S.push(['Watch Sev in and et, and xMAC, in the gas field.', G.etag > 0.3, '#smp']);
+      S.push(['Watch ' + AGENTS[agentKey()].short + ' in and et, and xMAC, in the gas field.', G.etag > 0.15 * MAC40[agentKey()], '#smp']);
       return S;
     case 'silence':
       S.push(['Read the alarm in the message bar and deal with its cause.', false, '#msgbar']);
@@ -163,7 +163,7 @@ function guideNow() {
     if (!(fg.total > 0)) out.push('<span class="g-warn">No fresh gas is flowing.</span> Set FG flow.');
     else if (G.fio2 < V.set.o2 - 10 && V.o2sw !== 'add') out.push(`The inspired O2 (${r0(G.fio2)}%) is still below the fresh-gas O2 (${V.set.o2}%): at ${fmt(fg.total, 1)} L/min the breathing system fills slowly. Turn FG flow up (8 to 10 L/min) or press O2+ to raise it quickly.`);
     if (V.set.carrier === 1 && (V.set.fgf || 0) < 1) out.push('N2O at a low flow: the oxygen in the circle can fall well below the fresh-gas O2. Watch FiO2.');
-    if (V.vap > 0 || G.etag > 0.05) out.push(`Sevoflurane: ${fmt(V.vap, 1)}% on the dial, end-tidal ${fmt(G.etag, 1)}% (xMAC ${fmt(xMAC(), 1)}, age ${patientAge()}). At low flows it takes several minutes to change.`);
+    if (V.vap > 0 || G.etag > 0.05) out.push(`${AGENTS[agentKey()].name}: ${fmt(V.vap, 1)}% on the dial, inspired ${fmt(G.fiag, 1)}%, end-tidal ${fmt(G.etag, 1)}% (xMAC ${fmt(xMAC(), 1)}, age ${patientAge()}). End-tidal climbs quickly at first, then slowly as the body takes the agent up; at low flows it takes several minutes to change.`);
     if (D) out.push(`<span class="g-warn">New mode selected: ${esc(mName(D.mode, D.set))}.</span> Check its settings (light green), then press the rotary knob to start it. Touch the dark-green tab to cancel.`);
     if (E) out.push(`<span class="g-warn">Changing ${esc(E.scope === 'lim' ? limLabel(E.key) : CTRL[E.key].label)}:</span> turn the knob, then press it to confirm (${Math.max(0, Math.ceil(EDIT_TIMEOUT_S - (B.now - E.t0)))} s left).`);
     if (M.vte !== null && M.vte !== undefined && V.mode !== 'MAN') {

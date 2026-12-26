@@ -11,10 +11,11 @@
                 <div class="hdr-pat" id="hdrPat"></div>
                 <button class="scr-msg" id="msgbar" data-tip="Alarm messages, highest priority first: !!! red is high, !! yellow is medium, ! cyan is low. Touch to see all the alarms and what to check." data-open="alarms" data-tab="current" aria-live="polite" aria-label="Alarm messages. Touch to open the alarms"></button>
                 <div class="bstat" id="bstat" data-tip="Power source (mains or battery), silenced alarms and the time."></div>
-                <button class="gfx" id="gfx" data-tip="Curves: airway pressure (yellow, with the Paw high limit as a red line), flow (blue: up is breathing in, down is breathing out) and CO2 (grey: the capnogram)." tabindex="-1" aria-label="Curves: airway pressure, flow and CO2">
+                <button class="gfx" id="gfx" data-open="views" data-tip="Curves: airway pressure (yellow, with the Paw high limit as a red line), flow (blue: up is breathing in, down is breathing out) and CO2 (grey: the capnogram). Touch to open Views and switch to the loops (pressure-volume and flow-volume)." tabindex="-1" aria-label="Curves: airway pressure, flow and CO2. Touch for Views and the loops">
                   <canvas id="cv1" style="top:0;height:176px"></canvas>
                   <canvas id="cv2" style="top:177px;height:176px"></canvas>
                   <canvas id="cv3" style="top:354px;height:176px"></canvas>
+                  <canvas id="cvL" style="top:0;height:353px;display:none"></canvas>
                 </button>
                 <div class="mmps" id="mmps" aria-label="Parameter fields"></div>
                 <div class="smp" id="smp" aria-label="Gas measurement"></div>
@@ -51,8 +52,9 @@
             <!-- the gas supply, the vaporiser, O2+ and the emergency O2, the APL valve, the bag and the Y-piece -->
             <div class="hw" aria-label="Machine hardware">
               <div class="hw-sup" id="supply" data-tip="Gas supply: the pipeline pressures of O2, Air and N2O, and the total fresh-gas flow leaving the machine." aria-label="Gas supply pressures"></div>
-              <div class="hw-vap" data-tip="Vaporiser (sevoflurane): the dial sets the percentage of agent added to the fresh gas. How fast it reaches the patient depends on the fresh-gas flow; watch the end-tidal value and xMAC on the screen.">
-                <div class="hw-h">Vaporiser<small>Sevoflurane</small></div>
+              <div class="hw-vap" id="hwVap" data-tip="Vaporiser: the dial sets the percentage of agent added to the fresh gas. How fast it reaches the patient depends on the fresh-gas flow; watch the end-tidal value and xMAC on the screen. Sev, Iso and Des fit a different vaporiser (sevoflurane, isoflurane or desflurane): turn the dial to 0 first.">
+                <div class="hw-h">Vaporiser<small id="vapName">Sevoflurane</small></div>
+                <div class="vsel" id="vapSel" role="group" aria-label="Which vaporiser is fitted"><button data-agent="sev" aria-label="Fit the sevoflurane vaporiser">Sev</button><button data-agent="iso" aria-label="Fit the isoflurane vaporiser">Iso</button><button data-agent="des" aria-label="Fit the desflurane vaporiser">Des</button></div>
                 <div class="vdial" aria-hidden="true"><span id="vapNeedle"></span></div>
                 <div class="hw-row"><button class="hb" id="vapDn" aria-label="Vaporiser down">−</button><b id="vapVal" aria-live="polite">0</b><span class="hu">%</span><button class="hb" id="vapUp" aria-label="Vaporiser up">+</button></div>
               </div>

@@ -143,6 +143,25 @@
           "deteriorationMode": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l1": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l2": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l3": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l4": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l5": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l6": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$tooDeep": { ".validate": false } } } } } } } },
           "potassium": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l1": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l2": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l3": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l4": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l5": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l6": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$tooDeep": { ".validate": false } } } } } } } },
           "pocReadings": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l1": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l2": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l3": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l4": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l5": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$l6": { ".validate": "!newData.isString() || newData.val().length <= 20000", "$tooDeep": { ".validate": false } } } } } } } },
+          // The anaesthetic monitor (data/anaes.js): false when off, else its settings, the gas now (g),
+          // the facilitator's typed values (ov), alarm limits (lim) and the lungs the loops are drawn from (m).
+          "anaes": {
+            ".validate": "!newData.isString() || newData.val().length <= 8",
+            "on": { ".validate": "newData.isBoolean()" },
+            "src": { ".validate": "newData.isString() && newData.val().length <= 8" },
+            "agent": { ".validate": "newData.isString() && newData.val().length <= 4" },
+            "vap": { ".validate": "newData.isNumber()" }, "fgf": { ".validate": "newData.isNumber()" }, "fgo2": { ".validate": "newData.isNumber()" }, "age": { ".validate": "newData.isNumber()" },
+            "carrier": { ".validate": "newData.isString() && newData.val().length <= 4" },
+            "conn": { ".validate": "newData.isBoolean()" },
+            "meas": { ".validate": "newData.isBoolean()" },
+            "lung": { ".validate": "newData.isString() && newData.val().length <= 16" },
+            "vent": { "mode": { ".validate": "newData.isString() && newData.val().length <= 6" }, "vt": { ".validate": "newData.isNumber()" }, "peep": { ".validate": "newData.isNumber()" }, "ie": { ".validate": "newData.isNumber()" }, "pinsp": { ".validate": "newData.isNumber()" }, "$other": { ".validate": false } },
+            "g": { "$gas": { ".validate": "newData.isNumber()" } },
+            "ov": { "$gas": { ".validate": "newData.isNumber()" } },
+            "lim": { "$limit": { ".validate": "newData.isNumber()" } },
+            "m": { "mode": { ".validate": "newData.isString() && newData.val().length <= 6" }, "on": { ".validate": "newData.isBoolean()" }, "$measure": { ".validate": "newData.isNumber()" } },
+            "$other": { ".validate": false }
+          },
           "updatedAt": { ".validate": "newData.isNumber()" },
           "$other": { ".validate": false }
         },
@@ -253,6 +272,20 @@
           "ts": { ".validate": "newData.isNumber()" },
           "$other": { ".validate": false }
         },
+        // Learner feedback (Dec 2026): the optional QR code on the debrief opens a form on a learner's
+        // phone (data/screens/runaids.js FeedbackForm). Each answer is added once and cannot be changed:
+        // a rating 1-5 and two short optional comments. Deleted with the session (and, like everything
+        // in a session, anyone with the code could delete it: write access cascades from $code).
+        "feedback": {
+          "$id": {
+            ".validate": "!data.exists() && newData.hasChildren(['r', 'at'])",
+            "r": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5 && newData.val() % 1 === 0" },
+            "good": { ".validate": "newData.isString() && newData.val().length <= 500" },
+            "better": { ".validate": "newData.isString() && newData.val().length <= 500" },
+            "at": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+            "$other": { ".validate": false }
+          }
+        },
         "$other": { ".validate": false }
       }
     },
@@ -288,16 +321,24 @@
         },
 
         // ---- Self-service profile fields: the user themselves, or an admin. ----
-        "email":       { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isString() && newData.val().length < 320" },
+        // The admin panel shows this address when deciding who gets course access, so a user can only
+        // record the one they signed in with, never a colleague's.
+        "email":       { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isString() && newData.val().length < 320 && (auth.uid !== $uid || newData.val() === auth.token.email)" },
         "displayName": { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isString() && newData.val().length < 120" },
-        "createdAt":   { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isNumber() || newData.isString()" },
-        "lastSeenAt":  { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isNumber() || newData.isString()" },
+        "createdAt":   { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isNumber() || (newData.isString() && newData.val().length <= 40)" },
+        "lastSeenAt":  { ".write": "auth != null && auth.uid === $uid", ".validate": "newData.isNumber() || (newData.isString() && newData.val().length <= 40)" },
 
         // Asking for access is not being granted access. This node is writable by the user and
-        // carries no privilege whatsoever; the admin panel reads it to build the request queue.
+        // carries no privilege whatsoever; the admin panel reads it to build the request queue. Only
+        // the courses the app offers (data/auth.js): add a new course's key here as well.
         "requestedAccess": {
           ".write": "auth != null && auth.uid === $uid",
-          "$flag": { ".validate": "newData.isBoolean() || newData.isString() || newData.isNumber()" }
+          "rcuk": { ".validate": "newData.isBoolean()" },
+          "etc": { ".validate": "newData.isBoolean()" },
+          "cabc": { ".validate": "newData.isBoolean()" },
+          "premium": { ".validate": "newData.isBoolean()" },
+          "at": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
         },
 
         "$other": { ".validate": false }
@@ -378,6 +419,22 @@
     //    Admin SDK bypasses rules and is the only thing that may ever touch this node, or
     //    users/$uid/entitlements. DO NOT RELAX THIS.
     // ------------------------------------------------------------------------------------------
+    // ------------------------------------------------------------------------------------------
+    // 4b. SHARED TEAM LIBRARY (Dec 2026, data/screens/teamlib.js). A faculty team's own scenarios,
+    //     shared through a ten-character team code. Read needs an account and the code (a page
+    //     cannot list the codes). Anyone signed in with the code may add a scenario; only the
+    //     account that shared it may replace or remove it.
+    // ------------------------------------------------------------------------------------------
+    "teamLibrary": {
+      "$team": {
+        ".read": "auth != null && $team.matches(/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}$/)",
+        "$scenarioId": {
+          ".write": "auth != null && $team.matches(/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}$/) && (!data.exists() || data.child('by').val() === auth.uid)",
+          ".validate": "$scenarioId.length <= 100 && newData.hasChildren(['id', 'title', 'by']) && newData.child('id').val() === $scenarioId && newData.child('title').isString() && newData.child('title').val().length <= 200 && newData.child('by').val() === auth.uid"
+        }
+      }
+    },
+
     "paymentEvents": {
       ".read": false,
       ".write": false
@@ -389,6 +446,17 @@
     // a page (look in the Firebase console). Numbers only. Remove once App Check is enforced.
     // ------------------------------------------------------------------------------------------
     "stats": {
+      // Anonymous daily usage counts (Dec 2026, data/screens/runaids.js countUsage): how many runs,
+      // debriefs, printed run sheets and so on, and runs by category. A number per named counter per
+      // day; no identifier. Anyone may add one; nobody can read them from a page.
+      "usage": {
+        "$day": {
+          "$counter": {
+            ".write": "newData.exists() && $day.matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) && $counter.matches(/^(run_started|debrief_opened|runsheet_printed|plan_printed|issue_logged|prompt_done|team_rated|feedback_asked|feedback_given|team_shared|age_child|age_adult|cat_medical|cat_trauma|cat_toxicology|cat_cardiac_arrest|cat_obstetrics_gynae|cat_ward|cat_psychiatric|cat_other)$/)",
+            ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || newData.val() === data.val() + 1)"
+          }
+        }
+      },
       "appCheck": {
         "$day": {
           "$counter": {

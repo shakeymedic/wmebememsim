@@ -62,7 +62,8 @@ Firebase (course scenarios are not available offline, Jake 8 Nov 2026).
   browser and lasts 12 hours; **Use the internet link again** turns it off.
 - Switching moves every listener across, so a running scenario carries on; the controller's badge
   reads *This device · …* while it is on.
-- The app itself must have been opened once with the internet so the service worker has stored it.
+- The app itself must have been opened once with the internet so the service worker has stored it. That
+  includes the defib and ventilator pages, so a patient screen can show them offline on first use.
 - Tests: `tests/specs/device-link.spec.js` (gives the pages a Firebase that never connects).
 
 ### iPad checks (Safari's engine)
@@ -811,8 +812,9 @@ Each course is released separately, because different people are entitled to eac
 | CABC | `cabc` | `courseScenarios/cabc/` | `courseImages/cabc/` |
 
 A new course is one line in `COURSE_ACCESS` and `ENTITLEMENT_KEYS` (data/auth.js); the
-`courseScenarios/$course` and `courseImages/$course` rules already cover any key, so no rules publish is
-needed.
+`courseScenarios/$course` and `courseImages/$course` rules already cover any key. For its Request access
+button to work, also add the key under `requestedAccess` in `database.rules.json` and publish the rules
+(since Dec 2026 a request can only name a listed course; `tests/specs/rules.spec.js` checks the list).
 
 A user needs **both** `status: "approved"` **and** the course's entitlement (`entitlements.rcuk: true`,
 `entitlements.etc: true`, `entitlements.cabc: true`, or any mix). Do this from the Admin panel in the app. A user can request each
@@ -820,7 +822,7 @@ course from the locked section or their account panel, which writes a timestampe
 record (`requestedAccess.rcuk`, `requestedAccess.etc`) for you to see in the panel; it cannot grant
 anything. The database rules for `courseScenarios/<course>` and `courseImages/<course>` check the
 entitlement with the same name, so adding another course is a new entry in `COURSE_ACCESS`
-(`data/auth.js`) and `ENTITLEMENT_KEYS`, with no new rule.
+(`data/auth.js`) and `ENTITLEMENT_KEYS`, plus its key under `requestedAccess` in the rules.
 
 ---
 
@@ -869,6 +871,9 @@ the seam and throws if called, so nobody can accidentally wire a client-side gra
   first, so an online device always runs the latest deploy, falling back to stored copies offline. The
   build stamps each worker with the deploy's version and the files to store at install, so there is
   nothing to bump by hand. Each worker only deletes its own old caches.
+- **Resuming after a reload.** `window.SimSnapshot` (`data/engine-sync.js`) saves the run every 5 s and as
+  the page is left: in `localStorage` (the last run on this device, for when the tab was closed) and in
+  the tab's own `sessionStorage`, so two controller tabs are each offered their own run.
 - **Session layout.** The controller publishes the patient to `sessions/<CODE>/live`; monitors and the
   defib listen there only. Device traffic stays beside it: `presence/`, `deviceEvents/`, `deviceState/`
   and `command`.

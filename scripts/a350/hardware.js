@@ -27,14 +27,25 @@ $('#btnSound').addEventListener('click', e => { V.sound = !V.sound; e.currentTar
 
 /* ---------- the machine's hardware (the simulator's arrangement and scales; the supply pressures shown are
    typical UK pipeline values, not measured) ---------- */
-/* the vaporiser: a sevoflurane dial, 0 to 8% in 0.2% steps (simulator's scale) */
+/* the vaporiser: one dial, for the agent that is fitted (sevoflurane 0 to 8%, isoflurane 0 to 5%, desflurane 0 to
+   18%; the steps are the simulator's: 0.2% up to 2%, then 0.5%, and 1% above 8%) */
 function setVap(v) {
-  const was = V.vap; V.vap = clamp(Math.round(v * 5) / 5, 0, 8);
-  if (V.vap !== was) logEvent('Vaporiser: sevoflurane ' + fmt(V.vap, 1) + '%', 'info');
+  const was = V.vap; V.vap = clamp(Math.round(v * 10) / 10, 0, AGENTS[agentKey()].max);
+  if (V.vap !== was) logEvent('Vaporiser: ' + AGENTS[agentKey()].name.toLowerCase() + ' ' + fmt(V.vap, 1) + '%', 'info');
   renderHW();
 }
-$('#vapUp').addEventListener('click', () => setVap(V.vap + (V.vap >= 2 ? 0.5 : 0.2)));
-$('#vapDn').addEventListener('click', () => setVap(V.vap - (V.vap > 2 ? 0.5 : 0.2)));
+const vapStep = (v, dir) => { const x = dir > 0 ? v : v - 0.001; return x >= 8 ? 1 : x >= 2 ? 0.5 : 0.2; };
+$('#vapUp').addEventListener('click', () => setVap(V.vap + vapStep(V.vap, 1)));
+$('#vapDn').addEventListener('click', () => setVap(V.vap - vapStep(V.vap, -1)));
+/* fitting another vaporiser: only with the dial at 0, as on a real back bar (one vaporiser is on at a time) */
+function setAgent(a) {
+  if (!AGENTS[a] || a === agentKey()) return;
+  if (V.vap > 0) { toast('Turn the vaporiser dial to 0 before fitting another vaporiser.'); return; }
+  V.agent = a;
+  logEvent('Vaporiser fitted: ' + AGENTS[a].name.toLowerCase(), 'info');
+  renderAll();
+}
+$('#vapSel').addEventListener('click', e => { const b = e.target.closest('[data-agent]'); if (b) setAgent(b.dataset.agent); });
 /* O2+: oxygen straight into the breathing system while it is held (it bypasses the vaporiser) */
 const kFlush = $('#kFlush');
 function flush(on) {
@@ -138,8 +149,12 @@ function setYPiece(sealed) {
 $('#ypiece').addEventListener('click', () => setYPiece(!G.ySealed));
 function renderHW() {
   const fgOn = V.power && !V.standby;
+  const agk = agentKey();
   $('#vapVal').textContent = fmt(V.vap, 1);
-  $('#vapNeedle').style.transform = 'rotate(' + (V.vap / 8 * 270 - 135) + 'deg)';
+  $('#vapNeedle').style.transform = 'rotate(' + (V.vap / AGENTS[agk].max * 270 - 135) + 'deg)';
+  $('#vapName').textContent = AGENTS[agk].name + ' 0 to ' + AGENTS[agk].max + '%';
+  $('#hwVap').dataset.agent = agk;
+  $$('#vapSel button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.agent === agk); });
   kFlush.classList.toggle('lit', G.flush);
   const sw = $('#o2sw'); sw.textContent = V.o2sw === 'add' ? 'Add. O2' : 'Aux. O2'; sw.classList.toggle('add', V.o2sw === 'add');
   $('#auxVal').textContent = V.auxO2;
@@ -158,3 +173,113 @@ function renderHW() {
   y.classList.toggle('sealed', G.ySealed);
   y.innerHTML = `<svg viewBox="0 0 60 46" aria-hidden="true"><path d="M8 4l22 22 22-22M30 26v18"/></svg>${G.ySealed ? 'Y-piece on the circuit plug<br><small>(touch to connect the patient)</small>' : 'Y-piece on the patient<br><small>(touch to seal it on the plug)</small>'}`;
 }
+/* ---------- the facilitator's remote control of the machine's own hardware (the controller's "Control this
+   machine" panel): the vaporiser and its agent, the APL valve, O2+, the O2 switch, hands-free bagging, the Y-piece,
+   ALARM RESET and the curves or loops view. The shared remote control (power, start, mode, settings, limits) is in
+   the page's remoteCommand; these arrive there as any other type. Each is logged as the facilitator's. ---------- */
+let flushT = null;
+function machineCommand(type, key, val) {
+  const n = Number.isFinite(val) ? val : null, dir = n > 0 ? 1 : -1;
+  switch (type) {
+    case 'vap': if (n !== null) setVap(n); break;
+    case 'vapstep': setVap(V.vap + dir * vapStep(V.vap, dir)); break;
+    case 'agent':   /* the facilitator's hand turns the dial to 0, then fits the other vaporiser */
+      if (AGENTS[key] && key !== agentKey()) { if (V.vap > 0) setVap(0); setAgent(key); }
+      break;
+    case 'apl': if (n !== null) setAPL(n); break;
+    case 'aplstep': setAPL(dir > 0 ? (V.apl <= 0 ? 5 : V.apl + 5) : V.apl - 5); break;
+    case 'flush':   /* O2+ held for a few seconds (1 to 15), or let go with 0 */
+      clearTimeout(flushT);
+      if (n > 0 && V.power) { flush(true); flushT = setTimeout(() => { REMOTE = true; try { flush(false); } finally { REMOTE = false; } publishMirror(); }, clamp(n, 1, 15) * 1000); }
+      else flush(false);
+      break;
+    case 'o2sw': if ((key === 'add' || key === 'aux') && key !== V.o2sw) { V.o2sw = key; logEvent('O2 switch: ' + (key === 'add' ? 'Add. O2' : 'Aux. O2'), 'info'); renderHW(); } break;
+    case 'aux': if (n !== null && clamp(Math.round(n), 0, 10) !== V.auxO2) { setAux(Math.round(n)); logEvent('O2 flowmeter: ' + V.auxO2 + ' L/min', 'info'); } break;
+    case 'bag': setAutoBag(n > 0); break;
+    case 'bagrate': if (n !== null) setBagRate(Math.round(n)); break;
+    case 'ypiece': setYPiece(n > 0); break;
+    case 'alarmreset': if (V.power) { macAck(); inactive.clear(); helpFor = null; logEvent('ALARM RESET', 'info'); renderAll(); } break;
+    case 'view':
+      if ((key === 'wave' || key === 'loops') && key !== V.gfx) { V.gfx = key; logEvent('View: ' + (key === 'loops' ? 'loops' : 'curves'), 'info'); renderAll(); }
+      break;
+    default: return false;
+  }
+  return true;
+}
+
+/* ---------- A CASE ALREADY UNDER WAY (the Anaesthetic Quick Sim) ----------
+   The facilitator's scenario can ask for a patient who is already anaesthetised (live.vent.lung.run = 1): the
+   machine is then switched on, checked, ventilating and delivering sevoflurane when the candidate first sees it,
+   with the gases settled as they would be some minutes into a case. Done once (V.pre is kept with the settings),
+   and only on a machine that is still switched off. lung.wt is the patient's weight in kg, when one was given.
+   run = 2 is the same for a patient with no tube in: see preManual below.
+   The start values are the simulator's own: 7 ml/kg (of the weight given, 350 to 600 ml), 12 breaths a minute,
+   PEEP 5, 50% oxygen in air, 2 l/min of fresh gas and about 1 MAC of sevoflurane for the patient's age. */
+let PRE_QUIET = false;
+const logEventLoud = logEvent;
+logEvent = function (t, p) { if (!PRE_QUIET) logEventLoud(t, p); };
+/* ...and nothing is sent to the session or sounded while the case is being prepared (about 300 writes otherwise) */
+const publishMirrorLoud = publishMirror, soundTickLoud = soundTick;
+publishMirror = function () { if (!PRE_QUIET) publishMirrorLoud(); };
+soundTick = function (dt) { if (!PRE_QUIET) soundTickLoud(dt); };
+/* The scenario's own problems (an empty vaporiser, a closed airway) wait until the case has been prepared, so the
+   candidate sees them begin: the agent falling, the alarms arriving and being logged. */
+function preWithoutProblems(run) {
+  const cfg = LIVE.config, had = !!(cfg && cfg.probs);
+  if (had) applyConfig({...cfg, probs:''});
+  try { run(); } finally { if (had) applyConfig(cfg); }
+}
+/* this machine's own mode and settings for the case (the second machine has its own: scripts/flow/overlay.js) */
+function preSettings(wt) {
+  V.mode = 'SCMV';
+  /* 7 ml/kg: of the weight the facilitator gave, else of the ideal body weight for the patient's sex and height */
+  V.set.vt = clamp(Math.round((wt || calcIBW()) * 7 / 10) * 10, 20, 600);
+  if (wt && wt < 30) V.set.rate = wt < 10 ? 30 : 20;
+}
+function preAnaesthetise(config) {
+  const L = (config && config.lung) || {};
+  /* not on a machine that is already running a case; a power press made before the session arrived does not stop it */
+  if ((L.run !== 1 && L.run !== 2) || V.pre || (V.power && !V.standby)) return;
+  V.pre = true;
+  if (L.run === 2) { preManual(); return; }
+  const wt = Number(L.wt) > 0 ? Number(L.wt) : null;
+  PRE_QUIET = true;
+  try {
+    V.power = true; V.selftest = 0; V.standby = true; V.tests = {sys:'ok', leak:'ok'};
+    if (V.agent !== undefined) V.agent = 'sev';
+    V.set.peep = 5; V.set.rate = 12; V.set.o2 = 50; V.set.carrier = 0;
+    preSettings(wt);
+    const mac = macAge(2.1, patientAge());
+    /* wash in at a high flow, then settle at the maintenance flow */
+    V.set.fgf = 6; V.vap = Math.min(AGENTS.sev.max, +(mac * 1.25).toFixed(1));
+    if (V.set.agent !== undefined) V.set.agent = V.vap;
+    preWithoutProblems(() => {
+      startVentilation();
+      for (let t = 0; t < 480; t += 0.05) advance(0.05);
+      V.set.fgf = 2; V.vap = Math.min(AGENTS.sev.max, +(mac * 1.1).toFixed(1));
+      if (V.set.agent !== undefined) V.set.agent = V.vap;
+      for (let t = 0; t < 60; t += 0.05) advance(0.05);
+      mvLimitsFromSettings();
+    });
+    V.audioPause = 0;
+  } finally { PRE_QUIET = false; }
+  logEvent('Case already under way: ventilating (' + modeLabel() + ') with sevoflurane', 'info');
+  renderAll();
+}
+/* run = 2: a patient with no tube in (just extubated, awake under a spinal, or a failed intubation). The machine is
+   on and checked, in manual ventilation with the face mask, 100% oxygen at a high flow and no vapour. */
+function preManual() {
+  PRE_QUIET = true;
+  try {
+    V.power = true; V.selftest = 0; V.standby = true; V.tests = {sys:'ok', leak:'ok'};
+    V.set.o2 = 100; V.set.carrier = 0; V.set.fgf = 8; V.vap = 0; V.apl = 0;   /* the valve fully open: no pressure held */
+    if (V.set.agent !== undefined) V.set.agent = 0;
+    const prev = V.mode; V.mode = 'MAN'; D = null; if (prev !== 'MAN') modeEntered(prev);
+    preWithoutProblems(() => { startVentilation(); for (let t = 0; t < 60; t += 0.05) advance(0.05); });
+    V.audioPause = 0;
+  } finally { PRE_QUIET = false; }
+  logEvent('Case already under way: manual ventilation by face mask with 100% oxygen', 'info');
+  renderAll();
+}
+/* called after each snapshot from the session, once the machine has been set up or restored (make-a350.mjs) */
+function preCheck() { try { preAnaesthetise(LIVE.config); } catch (e) { PRE_QUIET = false; console.error('The case could not be started already under way', e); } }
