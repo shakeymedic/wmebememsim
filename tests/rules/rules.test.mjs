@@ -17,7 +17,7 @@ after(async () => { if (env) await env.cleanup(); });
 beforeEach(async () => { await env.clearDatabase(); });
 
 const anon = () => env.unauthenticatedContext().database();
-const user = (uid) => env.authenticatedContext(uid).database();
+const user = (uid, email = 'a@b.org') => env.authenticatedContext(uid, { email }).database();
 const seed = (path, value) => env.withSecurityRulesDisabled(ctx => ctx.database().ref(path).set(value));
 
 // ---- sessions ----------------------------------------------------------------------------------
@@ -143,6 +143,26 @@ test('a user can edit their own profile but never their role, status or entitlem
   await assertFails(user('u1').ref('users/u1/entitlements/rcuk').set(true));
   await assertFails(user('u2').ref('users/u1/email').set('x@y.org'));
   await assertFails(anon().ref('users/u1').once('value'));
+});
+
+test('a user can only record the email address they signed in with', async () => {
+  await assertSucceeds(user('u1', 'a@b.org').ref('users/u1/email').set('a@b.org'));
+  await assertFails(user('u1', 'a@b.org').ref('users/u1/email').set('consultant@b.org'));
+  await assertFails(user('u1', 'a@b.org').ref('users/u1').update({ email: 'consultant@b.org', displayName: 'A' }));
+  // An admin can still correct someone else's record
+  await seed('users/admin1', { role: 'admin', status: 'approved' });
+  await assertSucceeds(user('admin1', 'admin@b.org').ref('users/u1/email').set('new@b.org'));
+});
+
+test('an access request holds only the courses the app offers, and dates are short', async () => {
+  const req = user('u1').ref('users/u1/requestedAccess');
+  for (const key of ['rcuk', 'etc', 'cabc', 'premium']) await assertSucceeds(req.update({ [key]: true, at: Date.now() }));
+  await assertFails(req.update({ junk: true }));
+  await assertFails(req.update({ rcuk: 'x'.repeat(100000) }));
+  await assertFails(req.update({ at: 'x'.repeat(100000) }));
+  await assertFails(user('u1').ref('users/u1/createdAt').set('x'.repeat(100000)));
+  await assertFails(user('u1').ref('users/u1/lastSeenAt').set('x'.repeat(100000)));
+  await assertSucceeds(user('u1').ref('users/u1/createdAt').set('2026-12-23T10:00:00.000Z'));
 });
 
 test('an admin can approve and grant; nobody else can list users', async () => {

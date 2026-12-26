@@ -381,6 +381,9 @@
             const engine = useSimulation(generatedScenario, false, sessionID);
             // Console / test handle on the live controller engine (read it, don't build on it).
             useEffect(() => { window.__simEngine = engine; });
+            // A run can be resumed after a reload once its live controller has been opened. A scenario
+            // only being read on its briefing must not replace the run already waiting there.
+            useEffect(() => { if (view === 'livesim') engine.markOpened(engine.state.runId); }, [view, engine.state.runId]);
             // The patient screens in this session: numbered here, and told what to show (Screens).
             const screenLink = useScreenLinkController(sessionID, !['welcome', 'join'].includes(view));
             // No scenario chosen yet on this controller: every patient screen on its code shows

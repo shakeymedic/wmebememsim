@@ -449,7 +449,7 @@
                     {!ok ? <p className="text-amber-300 text-center">This feedback link is not complete. Scan the QR code again.</p>
                     : phase === 'sent' ? <p className="text-emerald-300 text-center text-lg" data-testid="feedback-sent">Thank you. Your feedback has been sent.</p>
                     : <>
-                        <p className="text-sm text-slate-300 text-center">Anonymous: no names. Your facilitator sees the answers for this session only.</p>
+                        <p className="text-sm text-slate-300 text-center">Anonymous: no names. Your facilitator sees the answers, and so can anyone else who has this session's code.</p>
                         <div>
                             <div className="font-semibold mb-2">How useful was this simulation?</div>
                             <div className="flex gap-2 justify-center" role="radiogroup" aria-label="How useful was this simulation?">

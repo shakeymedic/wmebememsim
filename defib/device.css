@@ -1,5 +1,6 @@
 /* The defibrillator tablet (defib/index.html): a tablet defibrillator. */
-@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+/* Served from this site (licence: fonts/OFL.txt), so opening a defib sends nothing to Google Fonts. */
+@font-face { font-family: 'Share Tech Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/share-tech-mono.woff2') format('woff2'); }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body { font-family: Arial, sans-serif; background: #2a2a2a; padding: 16px; min-height: 100vh; color: #ecf0f1; }
 /* No double-tap zoom on the device (a quick double press is common); pinch-zoom still works. */

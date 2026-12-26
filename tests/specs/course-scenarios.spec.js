@@ -308,7 +308,17 @@ test('course images: the mark sheet shows them with their credit and sends one t
   // The mark scheme itself never reaches the session
   const sess = await page.evaluate(([c]) => JSON.stringify(window.__fakeRtdb.get(`sessions/${c}/live`) || {}), [code]);
   expect(sess).not.toContain('markScheme');
+
+  // The copy on the session goes when results are cleared, and when the controller itself goes
+  const copy = () => monitor.evaluate(([c]) => window.__fakeRtdb.get(`sessions/${c}/courseImage`), [code]);
+  await expect.poll(async () => !!(await copy())).toBe(true);
+  await live.getByTestId('mark-media-clear').click();
+  await expect.poll(copy).toBeNull();
+  await live.getByTestId('mark-media-item').filter({ hasText: 'X-ray (1/2)' }).getByRole('button', { name: 'Show on monitor' }).click();
+  await expect.poll(async () => !!(await copy())).toBe(true);
   expect(errors).toEqual([]);
+  await page.goto('about:blank');
+  await expect.poll(copy).toBeNull();
 });
 
 test('admin: an upload routes ETC to its own place, moves an old ETC copy and stores the images', async ({ page }) => {

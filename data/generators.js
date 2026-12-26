@@ -6,6 +6,16 @@ window.getRandomFloat = (min, max, decimals) => parseFloat((Math.random() * (max
 window.getRandomItem = (arr) => arr[Math.floor(Math.random() * arr.length)];
 window.clamp = (val, min, max) => Math.min(Math.max(val, min), max);
 
+// --- LINKS FROM SCENARIOS ---
+// A scenario can come from a file or a colleague's team library, so a link in one is only made
+// clickable when it is an ordinary web address (or a page of this site); otherwise null.
+window.safeLink = (url) => {
+    try {
+        const u = new URL(String(url || '').trim(), window.location.href);
+        return url && (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : null;
+    } catch (e) { return null; }
+};
+
 // --- PROFILE TEMPLATE INTERPOLATION ---
 // Scenario briefs are stored as templates containing {age} / {sex} placeholders. Anything that
 // renders a brief (preview card, builder, live dashboard) must go through here, otherwise the raw

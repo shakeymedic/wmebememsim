@@ -173,19 +173,39 @@
         useEffect(() => { if (uid) { setMyAuthOpen(false); setRestrictedAuthOpen(false); } }, [uid]);
 
         const saveFailed = (e) => alert('Could not save to your account: ' + ((e && e.message) || 'the database refused it') + '.');
+        const legacyConflicts = canSave ? US.compareWithAccount(legacyScenarios, customScenarios).conflicts : [];
         const addingLegacy = useRef(false);   // a second click while the first is saving does nothing
         const addLegacyToAccount = () => {
             if (!canSave || !legacyScenarios.length || addingLegacy.current) return;
-            const inAccount = new Set(customScenarios.map(c => c.id));
-            if (customScenarios.length + legacyScenarios.filter(l => !inAccount.has(l.id)).length > US.MAX) {
+            // Only what the account now holds leaves this device. A scenario with the same id but
+            // different content stays here, to be added as a copy or removed on purpose.
+            const { add, conflicts } = US.compareWithAccount(legacyScenarios, customScenarios);
+            if (customScenarios.length + add.length > US.MAX) {
                 alert(`Your account holds up to ${US.MAX} scenarios. Delete some first, then add these.`);
                 return;
             }
             addingLegacy.current = true;
-            US.saveMany(uid, legacyScenarios, customScenarios).then(n => {
-                US.clearLegacy();
-                setLegacyScenarios([]);
-                setMyNotice(n ? `Added ${n} scenario(s) from this device to your account.` : 'Those scenarios were already in your account.');
+            US.saveMany(uid, add, customScenarios).then(n => {
+                US.writeLegacy(conflicts);
+                setLegacyScenarios(conflicts);
+                setMyNotice((n ? `Added ${n} scenario(s) from this device to your account.` : conflicts.length ? 'Nothing was added.' : 'Those scenarios were already in your account.')
+                    + (conflicts.length ? ` ${conflicts.length} kept on this device: your account has a different version of the same scenario.` : ''));
+            }).catch(saveFailed).finally(() => { addingLegacy.current = false; });
+        };
+        // The versions that differ from the account's, added beside them under their own ids.
+        const addLegacyAsCopies = () => {
+            if (!canSave || !legacyConflicts.length || addingLegacy.current) return;
+            const { add } = US.compareWithAccount(legacyConflicts.map(US.asCopy), customScenarios);
+            if (customScenarios.length + add.length > US.MAX) {
+                alert(`Your account holds up to ${US.MAX} scenarios. Delete some first, then add these.`);
+                return;
+            }
+            addingLegacy.current = true;
+            const rest = legacyScenarios.filter(l => !legacyConflicts.includes(l));
+            US.saveMany(uid, add, customScenarios).then(n => {
+                US.writeLegacy(rest);
+                setLegacyScenarios(rest);
+                setMyNotice(n ? `Added ${n} scenario(s) from this device to your account as copies.` : 'Those copies were already in your account.');
             }).catch(saveFailed).finally(() => { addingLegacy.current = false; });
         };
         const discardLegacy = () => {
@@ -194,51 +214,94 @@
             setLegacyScenarios([]);
         };
 
-        // The scenario last loaded into the Builder. Saving it again keeps any field the Builder does
-        // not show (an imported scenario's evolution or investigations, for example).
+        // Everything typed in the Builder, as one object: compared to see what the author changed,
+        // and kept over a same-window Google sign-in.
+        const form = { id: buildId, title: buildTitle, name: buildName, age: buildAge, sex: buildSex, cat: buildCat, desc: buildDesc, descDirty,
+            pmh: buildPMH, dhx: buildDhx, allergies: buildAllergies, difficulty: buildDifficulty, cxrUrl: buildCxrUrl, ctUrl: buildCtUrl,
+            invResults: buildInvResults, learningObj: buildLearningObj, customActions: buildCustomActions, vitals: buildVitals, hf, showWetflag };
+        const applyForm = (f) => {
+            setBuildId(f.id); setBuildTitle(f.title); setBuildName(f.name); setBuildAge(f.age); setBuildSex(f.sex); setBuildCat(f.cat);
+            setBuildDesc(f.desc); setDescDirty(f.descDirty); setBuildPMH(f.pmh); setBuildDhx(f.dhx); setBuildAllergies(f.allergies);
+            setBuildDifficulty(f.difficulty); setBuildCxrUrl(f.cxrUrl); setBuildCtUrl(f.ctUrl); setBuildInvResults(f.invResults); setBuildInvEditing(null);
+            setBuildLearningObj(f.learningObj); setBuildCustomActions(f.customActions); setBuildVitals(f.vitals); setHf(f.hf);
+        };
+        // The Builder as it is now, for a save that is confirmed later.
+        const builderNow = useRef(null);
+        builderNow.current = { form, mode };
+        const saveSeq = useRef(0);
+        // The account's scenario being edited ({ scenario, form as loaded }), or null for a new one.
+        // Saving changes only the fields the author changed (see patchScenario).
         const buildOrigRef = useRef(null);
         // A blank Builder. After a save the next scenario built is a new one, not the saved one again.
         const newBuilder = () => {
             buildOrigRef.current = null;
-            setBuildId(null); setBuildTitle(""); setBuildName(""); setBuildAge(40); setBuildSex("Male"); setBuildCat("Medical");
-            setDescDirty(false); setBuildPMH("Hypertension"); setBuildDhx("Nil"); setBuildAllergies("NKDA"); setBuildDifficulty("Intermediate");
-            setBuildCxrUrl(""); setBuildCtUrl(""); setBuildInvResults({}); setBuildInvEditing(null); setBuildLearningObj(""); setBuildCustomActions("");
-            setBuildVitals({ hr: 80, bpSys: 120, rr: 16, spO2: 98, temp: 37, gcs: 15, rhythm: "Sinus Rhythm" });
-            setHf('hf0');
+            applyForm({ id: null, title: "", name: "", age: 40, sex: "Male", cat: "Medical", desc: autoDesc(40, "Male", ""), descDirty: false,
+                pmh: "Hypertension", dhx: "Nil", allergies: "NKDA", difficulty: "Intermediate", cxrUrl: "", ctUrl: "", invResults: {}, learningObj: "", customActions: "",
+                vitals: { hr: 80, bpSys: 120, rr: 16, spO2: 98, temp: 37, gcs: 15, rhythm: "Sinus Rhythm" }, hf: 'hf0' });
         };
-        const loadIntoBuilder = (s) => {
-            buildOrigRef.current = s;
-            setBuildId(s.id || `CUST_${Date.now()}`);
-            setHf((s.hf && s.hf.id) || 'hf0');
-            setBuildTitle(s.title);
-            setBuildName(s.patientName || "");
-            setBuildAge(s.patientAge ?? 40);   // a newborn is 0, not 40
-            setBuildSex(s.sex || "Male");
-            setBuildCat(s.category);
-            setBuildDesc(formatProfileTemplate(s.patientProfileTemplate || s.profile, s.patientAge ?? window.getPreviewAge(s), s.sex || 'Male'));
-            setDescDirty(true);
-            setBuildPMH(Array.isArray(s.pmh) ? s.pmh.join(", ") : (s.pmh || ""));
-            setBuildDhx(Array.isArray(s.dhx) ? s.dhx.join(", ") : (s.dhx || "Nil"));
-            setBuildAllergies(Array.isArray(s.allergies) ? s.allergies.join(", ") : (s.allergies || "NKDA"));
-            setBuildDifficulty(s.difficulty || "Intermediate");
-            setBuildCxrUrl(s.customImages?.xray || "");
-            setBuildCtUrl(s.customImages?.ct || "");
-            setBuildInvResults((s.invResults && typeof s.invResults === 'object') ? s.invResults : {});
-            setBuildLearningObj(Array.isArray(s.learningObjectives) ? s.learningObjectives.join(', ') : (s.instructorBrief?.learningObjectives?.join(', ') || ''));
-            setBuildCustomActions(Array.isArray(s.customActions) ? s.customActions.join(', ') : '');
-            // ?? not ||: an arrest's HR 0 / BP 0 must survive into the Builder (|| turned a VF
-            // arrest into VF with HR 80 and BP 120).
-            setBuildVitals({
-                hr: s.vitalsMod?.hr ?? s.vitals?.hr ?? 80,
-                bpSys: s.vitalsMod?.bpSys ?? s.vitals?.bpSys ?? 120,
-                rr: s.vitalsMod?.rr ?? s.vitals?.rr ?? 16,
-                spO2: s.vitalsMod?.spO2 ?? s.vitals?.spO2 ?? 98,
-                temp: s.vitalsMod?.temp ?? s.vitals?.temp ?? 37,
-                gcs: s.vitalsMod?.gcs ?? s.vitals?.gcs ?? 15,
-                rhythm: s.ecg?.type || "Sinus Rhythm"
-            });
+        // mine: one of the account's own scenarios, which saving updates whatever its id looks like.
+        // Anything else (a library or course scenario) is a starting point for a new one.
+        const loadIntoBuilder = (s, mine = false) => {
+            const f = {
+                id: mine ? s.id : `CUST_${Date.now()}`,
+                title: s.title,
+                name: s.patientName || "",
+                age: s.patientAge ?? 40,   // a newborn is 0, not 40
+                sex: s.sex || "Male",
+                cat: s.category,
+                desc: formatProfileTemplate(s.patientProfileTemplate || s.profile, s.patientAge ?? window.getPreviewAge(s), s.sex || 'Male'),
+                descDirty: true,
+                pmh: Array.isArray(s.pmh) ? s.pmh.join(", ") : (s.pmh || ""),
+                dhx: Array.isArray(s.dhx) ? s.dhx.join(", ") : (s.dhx || "Nil"),
+                allergies: Array.isArray(s.allergies) ? s.allergies.join(", ") : (s.allergies || "NKDA"),
+                difficulty: s.difficulty || "Intermediate",
+                cxrUrl: s.customImages?.xray || "",
+                ctUrl: s.customImages?.ct || "",
+                invResults: (s.invResults && typeof s.invResults === 'object') ? s.invResults : {},
+                learningObj: Array.isArray(s.learningObjectives) ? s.learningObjectives.join(', ') : (s.instructorBrief?.learningObjectives?.join(', ') || ''),
+                customActions: Array.isArray(s.customActions) ? s.customActions.join(', ') : '',
+                // ?? not ||: an arrest's HR 0 / BP 0 must survive into the Builder (|| turned a VF
+                // arrest into VF with HR 80 and BP 120).
+                vitals: {
+                    hr: s.vitalsMod?.hr ?? s.vitals?.hr ?? 80,
+                    bpSys: s.vitalsMod?.bpSys ?? s.vitals?.bpSys ?? 120,
+                    rr: s.vitalsMod?.rr ?? s.vitals?.rr ?? 16,
+                    spO2: s.vitalsMod?.spO2 ?? s.vitals?.spO2 ?? 98,
+                    temp: s.vitalsMod?.temp ?? s.vitals?.temp ?? 37,
+                    gcs: s.vitalsMod?.gcs ?? s.vitals?.gcs ?? 15,
+                    rhythm: s.ecg?.type || "Sinus Rhythm"
+                },
+                hf: (s.hf && s.hf.id) || 'hf0',
+                showWetflag
+            };
+            buildOrigRef.current = mine ? { scenario: s, form: f } : null;
+            applyForm(f);
             setMode('builder');
         };
+
+        // Signing in with Google in this window leaves the page (data/auth.js says when). What is in
+        // the Builder is kept in this tab until the page comes back, then put back and the copy deleted.
+        const DRAFT_KEY = 'emsim.builderDraft';
+        useEffect(() => {
+            try {
+                const d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null');
+                sessionStorage.removeItem(DRAFT_KEY);
+                if (d && d.form && d.form.vitals) {
+                    buildOrigRef.current = d.orig || null;
+                    applyForm(d.form);
+                    setShowWetflag(d.form.showWetflag === true);
+                    setMode('builder');
+                }
+            } catch (e) {}
+            const leaving = () => {
+                if (builderNow.current.mode !== 'builder') return;
+                try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ form: builderNow.current.form, orig: buildOrigRef.current })); } catch (e) {}
+            };
+            const stayed = () => { try { sessionStorage.removeItem(DRAFT_KEY); } catch (e) {} };
+            window.addEventListener('emsim-signin-leaving', leaving);
+            window.addEventListener('emsim-signin-stayed', stayed);
+            return () => { window.removeEventListener('emsim-signin-leaving', leaving); window.removeEventListener('emsim-signin-stayed', stayed); };
+        }, []);
 
         const exportCustomScenarios = () => {
             const list = uid ? customScenarios : legacyScenarios;
@@ -274,6 +337,77 @@
         const DIFF_COLOURS = { Beginner: 'bg-emerald-900/50 text-emerald-400 border-emerald-800', Intermediate: 'bg-amber-900/50 text-amber-400 border-amber-800', Advanced: 'bg-red-900/50 text-red-400 border-red-800' };
         const DiffBadge = ({ d }) => d ? <span className={`text-[9px] px-1 rounded border ${DIFF_COLOURS[d] || DIFF_COLOURS.Intermediate}`}>{d.toUpperCase()}</span> : null;
 
+        // The whole scenario a Builder form describes.
+        const scenarioFromForm = (f, finalName) => {
+            const finalAge = Number(f.age);
+            const weight = finalAge < 18 ? estimateWeight(finalAge) : null;
+            const wetflag = weight ? calculateWetflag(finalAge, weight) : null;
+
+            const bpSys = Number(f.vitals.bpSys);
+            const safeVitals = {
+                hr: Number(f.vitals.hr),
+                bpSys: bpSys,
+                rr: Number(f.vitals.rr),
+                spO2: Number(f.vitals.spO2),
+                temp: Number(f.vitals.temp),
+                gcs: Number(f.vitals.gcs),
+                bpDia: Math.floor(bpSys * 0.65)
+            };
+
+            return {
+                title: f.title,
+                category: f.cat,
+                ageRange: finalAge < 18 ? "Paediatric" : "Adult",
+                acuity: 'Majors',
+                patientAge: finalAge,
+                patientName: finalName,
+                sex: f.sex,
+                patientProfileTemplate: f.desc,
+                profile: f.desc,
+                presentingComplaint: f.title,
+                vitalsMod: safeVitals,
+                vitals: safeVitals,
+                pmh: f.pmh.split(',').map(s=>s.trim()),
+                dhx: f.dhx.split(',').map(s=>s.trim()),
+                allergies: f.allergies.split(',').map(s=>s.trim()),
+                difficulty: f.difficulty,
+                customImages: { xray: f.cxrUrl || null, ct: f.ctUrl || null },
+                invResults: f.invResults,
+                learningObjectives: f.learningObj.split(',').map(s=>s.trim()).filter(Boolean).length ? f.learningObj.split(',').map(s=>s.trim()).filter(Boolean) : [],
+                customActions: f.customActions.split(',').map(s=>s.trim()).filter(Boolean),
+                instructorBrief: { progression: "Custom Scenario", interventions: [], learningObjectives: f.learningObj.split(',').map(s=>s.trim()).filter(Boolean).length ? f.learningObj.split(',').map(s=>s.trim()).filter(Boolean) : [] },
+                vbgClinicalState: "normal",
+                ecg: { type: f.vitals.rhythm || "Sinus Rhythm", findings: f.vitals.rhythm || "Normal" },
+                chestXray: { findings: "Unremarkable" },
+                weight: weight,
+                wetflag: wetflag,
+                showWetflag: f.showWetflag,
+                hf: HUMAN_FACTOR_CHALLENGES.find(h => h.id === f.hf) || HUMAN_FACTOR_CHALLENGES[0]
+            };
+
+        };
+
+        // Editing one of the account's scenarios: the stored record with only what the author changed.
+        // The Builder shows part of a scenario, so everything it does not show (a stated weight, the
+        // diastolic, the instructor's progression, X-ray findings, evolution...) stays as it was.
+        const MERGED_FIELDS = ['vitals', 'vitalsMod', 'customImages', 'instructorBrief'];
+        const patchScenario = (orig, before, after) => {
+            const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+            const out = { ...orig };
+            Object.keys(after).forEach(k => {
+                if (same(before[k], after[k])) return;
+                // The complaint follows the title only where it was the title.
+                if (k === 'presentingComplaint' && orig[k] !== orig.title) return;
+                // Obs are written where the scenario keeps them, not half-copied into the other place.
+                if ((k === 'vitals' && !orig.vitals && orig.vitalsMod) || (k === 'vitalsMod' && !orig.vitalsMod && orig.vitals)) return;
+                if (MERGED_FIELDS.includes(k) && orig[k] && typeof orig[k] === 'object') {
+                    out[k] = { ...orig[k] };
+                    Object.keys(after[k]).forEach(j => { if (!same(before[k][j], after[k][j])) out[k][j] = after[k][j]; });
+                } else out[k] = after[k];
+            });
+            return out;
+        };
+
         // run: start it straight away. Signed out it only runs; signed in it is saved first.
         const saveCustomScenario = (run = true) => {
             if(!buildTitle) return alert("Please add a title");
@@ -282,85 +416,53 @@
             const problems = Object.values(builderErrors).filter(Boolean);
             if (problems.length) return alert("Please correct the following before running:\n\n" + problems.join("\n"));
 
-            const finalAge = Number(buildAge);
             const finalName = buildName.trim() || generateName(buildSex);
-            const weight = finalAge < 18 ? estimateWeight(finalAge) : null;
-            const wetflag = weight ? calculateWetflag(finalAge, weight) : null;
-
-            const bpSys = Number(buildVitals.bpSys);
-            const safeVitals = {
-                hr: Number(buildVitals.hr),
-                bpSys: bpSys,
-                rr: Number(buildVitals.rr),
-                spO2: Number(buildVitals.spO2),
-                temp: Number(buildVitals.temp),
-                gcs: Number(buildVitals.gcs),
-                bpDia: Math.floor(bpSys * 0.65)
-            };
-
-            const newScen = {
-                id: buildId && buildId.startsWith('CUST_') ? buildId : `CUST_${Date.now()}`,
-                title: buildTitle,
-                category: buildCat,
-                ageRange: finalAge < 18 ? "Paediatric" : "Adult",
-                acuity: 'Majors',
-                patientAge: finalAge,
-                patientName: finalName,
-                sex: buildSex,
-                patientProfileTemplate: buildDesc,
-                profile: buildDesc,
-                presentingComplaint: buildTitle,
-                vitalsMod: safeVitals,
-                vitals: safeVitals,
-                pmh: buildPMH.split(',').map(s=>s.trim()),
-                dhx: buildDhx.split(',').map(s=>s.trim()),
-                allergies: buildAllergies.split(',').map(s=>s.trim()),
-                difficulty: buildDifficulty,
-                customImages: { xray: buildCxrUrl || null, ct: buildCtUrl || null },
-                invResults: buildInvResults,
-                learningObjectives: buildLearningObj.split(',').map(s=>s.trim()).filter(Boolean).length ? buildLearningObj.split(',').map(s=>s.trim()).filter(Boolean) : [],
-                customActions: buildCustomActions.split(',').map(s=>s.trim()).filter(Boolean),
-                instructorBrief: { progression: "Custom Scenario", interventions: [], learningObjectives: buildLearningObj.split(',').map(s=>s.trim()).filter(Boolean).length ? buildLearningObj.split(',').map(s=>s.trim()).filter(Boolean) : [] },
-                vbgClinicalState: "normal",
-                ecg: { type: buildVitals.rhythm || "Sinus Rhythm", findings: buildVitals.rhythm || "Normal" },
-                chestXray: { findings: "Unremarkable" },
-                weight: weight,
-                wetflag: wetflag,
-                showWetflag: showWetflag,
-                hf: HUMAN_FACTOR_CHALLENGES.find(h => h.id === hf) || HUMAN_FACTOR_CHALLENGES[0]
-            };
-
-            // Editing a saved scenario: keep what the Builder does not show.
             const orig = buildOrigRef.current;
-            if (orig && orig.id === newScen.id) Object.keys(orig).forEach(k => { if (!(k in newScen)) newScen[k] = orig[k]; });
+            const built = scenarioFromForm(form, finalName);
+            const newScen = orig
+                ? patchScenario(orig.scenario, scenarioFromForm(orig.form, orig.form.name === buildName ? finalName : orig.form.name), built)
+                : { id: buildId || `CUST_${Date.now()}`, ...built };
 
-            if (!canSave) { if (run) handleGenerate(newScen); return; }
+            if (!canSave) { if (run) handleGenerate(newScen, true); return; }
             if (!customScenarios.some(c => c.id === newScen.id) && customScenarios.length >= US.MAX) {
                 alert(`Your account holds up to ${US.MAX} scenarios. Delete one to save another.` + (run ? ' This one will run without being saved.' : ''));
-                if (run) handleGenerate(newScen);
+                if (run) handleGenerate(newScen, true);
                 return;
             }
             setBuildId(newScen.id);
             if (run) {
                 // The write is queued by Firebase, so the run need not wait for it.
                 US.save(uid, newScen).catch(saveFailed);
-                handleGenerate(newScen);
+                handleGenerate(newScen, true);
                 return;
             }
             setSaving(true);
+            // The save is confirmed later, and typing may go on meanwhile: the Builder is cleared only
+            // if it still holds exactly what was saved.
+            const seq = ++saveSeq.current;
+            const savedForm = JSON.stringify({ ...form, id: newScen.id });
             // Firebase only confirms a save once the server has it. Offline, it waits for the
             // connection, so say so rather than leaving "Saving…" up with the buttons disabled.
             let done = false;
             const slow = setTimeout(() => {
-                if (done) return;
+                if (done || seq !== saveSeq.current) return;
                 setSaving(false);
                 setMyNotice(`Not connected: "${newScen.title}" will save to your account when the connection comes back. Keep this page open until then.`);
             }, 10000);
-            US.save(uid, newScen).then(() => { setMyNotice(`Saved "${newScen.title}" to your account.`); newBuilder(); setMode('custom'); })
-                .catch(saveFailed).finally(() => { done = true; clearTimeout(slow); setSaving(false); });
+            US.save(uid, newScen).then(() => {
+                const now = builderNow.current;
+                if (JSON.stringify(now.form) !== savedForm) {
+                    setMyNotice(`Saved "${newScen.title}" to your account. What you have changed since is still here and is not saved yet.`);
+                    return;
+                }
+                setMyNotice(`Saved "${newScen.title}" to your account.`);
+                newBuilder();
+                if (now.mode === 'builder') setMode('custom');
+            }).catch(saveFailed).finally(() => { done = true; clearTimeout(slow); if (seq === saveSeq.current) setSaving(false); });
         };
 
-        const handleGenerate = (base) => {
+        // mine: one of the user's own scenarios (My scenarios or the Builder), whatever its id.
+        const handleGenerate = (base, mine = false) => {
              if (!scenariosAvailable) { alert("Scenarios failed to load. Please refresh the page."); return; }
              try {
                  let selectedBase = base;
@@ -391,6 +493,15 @@
                      // where they can still be changed or undone).
                      const I = window.INVESTIGATIONS;
                      onGenerate(I && I.applyResultSpecs ? I.applyResultSpecs(ready, selectedBase.invResults) : ready, {});
+                     return;
+                 }
+
+                 if (mine) {
+                     // Imported under its own id: enriched and given its chosen results like any other
+                     // custom scenario, and filled in from its template like a library one.
+                     const own = window.generatePatientFromTemplate(window.enrichScenario ? window.enrichScenario(selectedBase) : selectedBase, { hf: selectedBase.hf || selectedHf, showWetflag });
+                     const I = window.INVESTIGATIONS;
+                     onGenerate(I && I.applyResultSpecs ? I.applyResultSpecs(own, selectedBase.invResults) : own, {});
                      return;
                  }
 
@@ -839,8 +950,8 @@
                                  <div key={s.id} className="flex flex-wrap gap-2 justify-between items-center bg-slate-700/50 p-3 rounded border border-slate-600">
                                      <div className="flex-1 min-w-[12rem]"><div className="font-bold text-white flex flex-wrap items-center gap-2">{s.title} <DiffBadge d={s.difficulty}/></div><div className="text-xs text-slate-400">{getScenarioPreviewText(s)}</div></div>
                                      <div className="flex gap-2 flex-none ml-auto">
-                                        <Button onClick={() => loadIntoBuilder(s)} variant="secondary" className="h-8 text-xs">Edit</Button>
-                                        <Button onClick={() => handleGenerate(s)} variant="success" className="h-8 text-xs">Load</Button>
+                                        <Button onClick={() => loadIntoBuilder(s, true)} variant="secondary" className="h-8 text-xs">Edit</Button>
+                                        <Button onClick={() => handleGenerate(s, true)} variant="success" className="h-8 text-xs">Load</Button>
                                         <Button onClick={() => {
                                             if (!window.confirm(`Delete "${s.title}" from your account? This cannot be undone.`)) return;
                                             US.remove(uid, s.id).catch(e => alert('Could not delete it: ' + ((e && e.message) || 'the database refused it') + '.'));
@@ -861,9 +972,13 @@
                                              ? 'These were saved in this browser before scenarios were kept in accounts. Add them to your account to keep them and use them on other devices.'
                                              : 'These were saved in this browser before scenarios were kept in accounts. Sign in to add them to your account; until then you can still run them here.'}
                                      </p>
+                                     {legacyConflicts.length > 0 && (
+                                         <p className="text-xs text-amber-200" data-testid="device-conflicts">Your account has a different version of: {legacyConflicts.map(s => `"${s.title}"`).join(', ')}. Add this device's version as a copy to keep both.</p>
+                                     )}
                                      {canSave ? (
                                          <div className="flex flex-wrap gap-2">
-                                             <Button onClick={addLegacyToAccount} variant="primary" className="h-8 text-xs">Add to my account</Button>
+                                             {legacyScenarios.length > legacyConflicts.length && <Button onClick={addLegacyToAccount} variant="primary" className="h-8 text-xs">Add to my account</Button>}
+                                             {legacyConflicts.length > 0 && <Button onClick={addLegacyAsCopies} variant="primary" className="h-8 text-xs">Add as copies</Button>}
                                              <Button onClick={discardLegacy} variant="outline" className="h-8 text-xs">Remove from this device</Button>
                                          </div>
                                      ) : (
@@ -981,7 +1096,7 @@
                                 </div>
                             )}
                             {builderInvalid && <p className="text-xs text-red-400 text-center">Fix the highlighted fields above to run this scenario.</p>}
-                            {myNotice && /^Not connected/.test(myNotice) && <div role="status" className="text-xs bg-amber-950/50 border border-amber-700 rounded p-2 text-amber-200" data-testid="builder-offline-note">{myNotice}</div>}
+                            {myNotice && /^Not connected|not saved yet\.$/.test(myNotice) && <div role="status" className="text-xs bg-amber-950/50 border border-amber-700 rounded p-2 text-amber-200" data-testid="builder-offline-note">{myNotice}</div>}
                         </div>
                     )}
                     {wetflagOption}
@@ -1119,7 +1234,7 @@
                         <div className="space-y-4">
                             <div className="p-3 bg-amber-900/20 rounded border border-amber-600/30"><h4 className="text-sm font-bold text-amber-400 uppercase mb-1">Clinical Progression</h4><p className="text-sm text-slate-300 leading-snug">{brief.progression}</p></div>
                             <div className="p-3 bg-emerald-900/20 rounded border border-emerald-600/30"><h4 className="text-sm font-bold text-emerald-400 uppercase mb-1">Key Interventions</h4><ul className="list-disc pl-4 text-sm text-slate-300 space-y-1">{brief.interventions && brief.interventions.map((l, i) => <li key={i}>{l}</li>)}</ul></div>
-                            <div className="p-3 bg-slate-900/50 rounded border border-slate-600"><h4 className="text-sm font-bold text-slate-400 uppercase mb-1">Guidelines & Resources</h4><div className="flex flex-col gap-1">{scenario.learningLinks && scenario.learningLinks.map((link, i) => (<a key={i} href={link.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-xs text-sky-400 hover:underline"><Lucide icon="external-link" className="w-3 h-3"/> {link.label}</a>))}</div></div>
+                            <div className="p-3 bg-slate-900/50 rounded border border-slate-600"><h4 className="text-sm font-bold text-slate-400 uppercase mb-1">Guidelines & Resources</h4><div className="flex flex-col gap-1">{Array.isArray(scenario.learningLinks) && scenario.learningLinks.filter(Boolean).map((link, i) => (window.safeLink(link.url) ? <a key={i} href={window.safeLink(link.url)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-xs text-sky-400 hover:underline"><Lucide icon="external-link" className="w-3 h-3"/> {link.label}</a> : <span key={i} className="text-xs text-slate-300">{link.label}</span>))}</div></div>
                             <div className="p-3 bg-indigo-900/20 rounded border border-indigo-600/30"><h4 className="text-sm font-bold text-indigo-400 uppercase mb-1">Learning Objectives</h4><ul className="list-disc pl-4 text-sm text-slate-300 space-y-1">{(brief.debriefPoints || brief.learningObjectives || []).map((l, i) => <li key={i}>{l}</li>)}</ul></div>
                             {/* What the monitor's investigation buttons give, changeable before the run
                                 (and on the controller during it). The scenario is already loaded. */}

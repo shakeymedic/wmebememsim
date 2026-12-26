@@ -101,6 +101,7 @@
     const REDIRECT_FLAG = 'wmebem_google_redirect';
     const redirectPending = () => { try { return sessionStorage.getItem(REDIRECT_FLAG) === '1'; } catch (e) { return false; } };
     const setRedirectPending = (on) => { try { on ? sessionStorage.setItem(REDIRECT_FLAG, '1') : sessionStorage.removeItem(REDIRECT_FLAG); } catch (e) {} };
+    const tellPage = (name) => { try { window.dispatchEvent(new CustomEvent(name)); } catch (e) {} };
     // Read once as the page loads: only a page that has just come back from Google asks for the
     // result (asking on the page that is about to leave would clear the flag too early).
     let _backFromGoogle = redirectPending();
@@ -411,7 +412,8 @@
         //
         // In a browser tab Google opens in a pop-up, so the page (and anything typed in the
         // Builder) stays as it is. In the installed app, or when asked (`sameWindow`, offered after
-        // a pop-up was blocked), the page goes to Google and comes back signed in.
+        // a pop-up was blocked), the page goes to Google and comes back signed in; the Builder puts
+        // back what was typed in it.
         const googleAttempt = React.useRef(0);
         const signInWithGoogle = useCallback(async (opts) => {
             const sameWindow = !!(opts && opts.sameWindow === true) || isInstalledApp();
@@ -432,6 +434,7 @@
                 if (provider.setCustomParameters) provider.setCustomParameters({ prompt: 'select_account' });
                 if (sameWindow) {
                     setRedirectPending(true);
+                    tellPage('emsim-signin-leaving');   // the Builder keeps what is typed in it (data/screens/setup.js)
                     await auth.signInWithRedirect(provider);   // the page leaves for Google here
                     return true;
                 }
@@ -439,7 +442,7 @@
                 if (attempt === googleAttempt.current) setState(s => ({ ...s, busy: false, googlePending: false, error: null }));
                 return true;
             } catch (e0) {
-                if (sameWindow) setRedirectPending(false);
+                if (sameWindow) { setRedirectPending(false); tellPage('emsim-signin-stayed'); }
                 const e = (e0 && e0.code === 'auth/operation-not-allowed') ? { code: 'google/not-enabled' } : e0;
                 if (attempt !== googleAttempt.current) return false;   // cancelled meanwhile
                 const code = e && e.code;
@@ -458,7 +461,19 @@
 
         // Signing out also drops the on-device resume snapshot, which carries the whole scenario
         // (restricted course content and mark schemes included) for whoever uses this PC next.
-        const signOut = useCallback(() => run(async (auth) => { await auth.signOut(); setAuthFlag('0'); try { localStorage.removeItem('wmebem_sim_state'); } catch (e) {} }), [run]);
+        // So do the debrief notes and team ratings of the runs on this device (free text about learners)
+        // and any course images read so far.
+        const signOut = useCallback(() => run(async (auth) => {
+            const uid = auth.currentUser && auth.currentUser.uid;
+            await auth.signOut();
+            setAuthFlag('0');
+            if (window.TeamLib) window.TeamLib.parkCode(uid);
+            Object.keys(_courseImageCache).forEach(k => { delete _courseImageCache[k]; });
+            try {
+                Object.keys(localStorage).filter(k => k === 'wmebem_sim_state' || k.indexOf('wmebem_debrief_notes_') === 0 || k.indexOf('emsim.team.') === 0)
+                    .forEach(k => localStorage.removeItem(k));
+            } catch (e) {}
+        }), [run]);
 
         // Asking is not granting. This writes to users/{uid}/requestedAccess, which carries no
         // privilege at all — the admin panel reads it to build the approval queue.
@@ -510,6 +525,17 @@
     // adding this device's scenarios twice) skips the ones already there instead of copying them.
     const hashId = (str) => { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h * 33) ^ str.charCodeAt(i)) >>> 0; return h.toString(36); };
     const withSafeId = (s) => safeKey(s.id) ? s : { ...s, id: `CUST_${hashId(String(s.id))}` };
+    // A scenario's content as text, for "is this the same one?": keys in order, without when it was
+    // saved, and without the nulls and empty lists the database drops.
+    const contentKey = (s) => {
+        const tidy = (v) => {
+            if (v === null || v === undefined || typeof v !== 'object') return v;
+            const out = Object.keys(v).sort().map(k => [k, tidy(v[k])]).filter(e => e[1] !== null && e[1] !== undefined && !(Array.isArray(e[1]) && !e[1].length));
+            return out;
+        };
+        const c = forStorage(s); delete c.savedAt;
+        return JSON.stringify(tidy(c));
+    };
     // set() and update() THROW (rather than reject) on a key Firebase forbids anywhere inside the
     // scenario; make that a rejection so the caller's message is shown.
     const write = (fn) => { try { return Promise.resolve(fn()); } catch (e) { return Promise.reject(e); } };
@@ -561,6 +587,23 @@
             if (!n) return Promise.resolve(0);
             return write(() => window.db.ref(`userScenarios/${uid}`).update(updates)).then(() => n);
         },
+        // This device's scenarios against the account's: `add` are not there yet, `conflicts` have the
+        // same id as a different one that is there (or earlier in the list). The rest are identical.
+        compareWithAccount(list, existing) {
+            const have = {};
+            (existing || []).forEach(s => { have[s.id] = contentKey(s); });
+            const add = [], conflicts = [];
+            (list || []).filter(isScenario).forEach(raw => {
+                const s = withSafeId(raw), key = contentKey(s);
+                if (have[s.id] === undefined) { have[s.id] = key; add.push(raw); }
+                else if (have[s.id] !== key) conflicts.push(raw);
+            });
+            return { add, conflicts };
+        },
+        // The same scenario under an id made from its content, so copying it twice adds it once.
+        asCopy(s) {
+            return { ...s, id: `CUST_${hashId(contentKey(s))}`, title: `${String(s.title).slice(0, 180)} (from this device)` };
+        },
         remove(uid, id) {
             if (!uid || !window.db || !safeKey(id)) return Promise.reject(new Error('Sign in to delete scenarios.'));
             return window.db.ref(`userScenarios/${uid}/${id}`).remove();
@@ -573,6 +616,10 @@
                 const parsed = JSON.parse(raw);
                 return (Array.isArray(parsed) ? parsed : [parsed]).filter(isScenario);
             } catch (e) { return []; }
+        },
+        writeLegacy(list) {
+            if (!list.length) { UserScenarios.clearLegacy(); return; }
+            try { localStorage.setItem(LEGACY_KEY, JSON.stringify(list)); } catch (e) {}
         },
         clearLegacy() { try { localStorage.removeItem(LEGACY_KEY); } catch (e) {} },
         // The signed-in account's list as last loaded, so a resumed run can find its scenario.
@@ -758,7 +805,7 @@
                                         </button>
                                     )}
                                     {installed && !auth.googlePending && context && /save/i.test(context) && (
-                                        <p className="text-[11px] text-amber-300 text-center">In the app, Google sign-in leaves this page briefly, so anything not yet saved is lost. Signing in with email keeps it.</p>
+                                        <p className="text-[11px] text-amber-300 text-center">In the app, Google sign-in leaves this page briefly. What you have typed in the Builder comes back with you.</p>
                                     )}
                                     <div className="flex items-center gap-2 text-[10px] uppercase tracking-wider text-slate-400" aria-hidden="true">
                                         <span className="flex-1 border-t border-slate-700"></span>or use email<span className="flex-1 border-t border-slate-700"></span>

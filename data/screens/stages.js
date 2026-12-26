@@ -177,6 +177,15 @@
             // A bolus counts up in interventionCounts; a continuous treatment (CPAP, bag-mask, an
             // infusion) only joins activeInterventions. Either is "given" at this second.
             Object.keys(counts).forEach(k => { if ((Number(counts[k]) || 0) > (Number(prev[k]) || 0)) { events.push({ k, at: now }); changed = true; } });
+            // A dose taken back (Undo, or the tile's minus) was never given: its event goes too, before any
+            // trigger is checked, so it cannot move the patient on later. A stage already reached stays.
+            Object.keys(prev).forEach(k => {
+                for (let n = (Number(prev[k]) || 0) - (Number(counts[k]) || 0); n > 0; n--) {
+                    const last = events.map(e => e.k).lastIndexOf(k);
+                    if (last === -1) break;
+                    events.splice(last, 1); changed = true;
+                }
+            });
             const act = activeList(state.activeInterventions), prevAct = cur.prevActive || [];
             act.forEach(k => { if (prevAct.indexOf(k) === -1) { events.push({ k, at: now }); changed = true; } });
             if (countsKey !== JSON.stringify(prev) || act.join(',') !== prevAct.join(',')) changed = true;
