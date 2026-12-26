@@ -16,11 +16,16 @@
 # Only the simulator itself (the defib and ventilator sit in frames on the monitor) and
 # emevidence.org (whose tool viewer can show the simulator in a frame) may embed it. Any other
 # site trying to frame it is blocked, so a signed-in facilitator cannot be tricked into clicking
-# on a hidden copy of the controller. Same rule as QIP Assist. This is the only CSP directive:
-# scripts and connections are not restricted (inline scripts, Firebase, App Check, Google sign-in).
+# on a hidden copy of the controller. Same rule as QIP Assist. The other CSP directives (Dec 2026)
+# block plug-ins, a changed <base> address and forms sent to another site. Scripts and connections
+# are not restricted (inline scripts, Firebase, App Check, Google sign-in).
+# HSTS: browsers use HTTPS only for this site for a year (this address only, not its subdomains).
+# Permissions-Policy: the simulator uses none of these, so no script on the page can ask for them.
 [[headers]]
   for = "/*"
   [headers.values]
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
-    Content-Security-Policy = "frame-ancestors 'self' https://emevidence.org https://www.emevidence.org"
+    Content-Security-Policy = "frame-ancestors 'self' https://emevidence.org https://www.emevidence.org; object-src 'none'; base-uri 'self'; form-action 'self'"
+    Strict-Transport-Security = "max-age=31536000"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"

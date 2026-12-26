@@ -165,13 +165,33 @@
         if (!img || !sim || !sim.revealInvestigation) return false;
         const key = mediaKey(item);
         if (sessionID && window.db) {
-            try { await window.db.ref(`sessions/${sessionID}/courseImage`).set({ key, src: img.src, credit: str(img.credit).slice(0, 400), modality: str(img.modality).slice(0, 16), ts: Date.now() }); }
+            const image = { key, src: img.src, credit: str(img.credit).slice(0, 400), modality: str(img.modality).slice(0, 16), ts: Date.now() };
+            removeIfGone(sessionID);
+            try { await imageRef(sessionID).set(image); }
             catch (e) { return false; }
+            shown = { sessionID, image };
+            watchConnection();
         }
         sim.revealInvestigation(str(item.type) || 'Picture', item.caption ? str(item.caption) : null, { image: key, hideReport: !(withReport && item.caption) });
         return true;
     };
+    // If this controller vanishes (tab closed, power lost) the server removes the image. That request is
+    // one-shot, so after a dropped connection the image still on show is sent, and the request made, again.
+    let shown = null;   // { sessionID, image }
+    let watching = false;
+    const imageRef = (sessionID) => window.db.ref(`sessions/${sessionID}/courseImage`);
+    const removeIfGone = (sessionID) => { try { imageRef(sessionID).onDisconnect().remove().catch(() => {}); } catch (e) {} };
+    const watchConnection = () => {
+        if (watching) return;
+        watching = true;
+        window.db.ref('.info/connected').on('value', (snap) => {
+            if (snap.val() !== true || !shown) return;
+            removeIfGone(shown.sessionID);
+            Promise.resolve(imageRef(shown.sessionID).set(shown.image)).catch(() => {});
+        }, () => {});
+    };
     const clearMonitorImage = (sessionID) => {
+        shown = null;
         if (sessionID && window.db) { try { window.db.ref(`sessions/${sessionID}/courseImage`).remove(); } catch (e) {} }
     };
 

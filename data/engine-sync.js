@@ -14,7 +14,7 @@
     const useSessionSync = (ctx) => {
         const {
             addLogEntry, analyseRhythm, deliverShock, dispatch, initCharge, isAudioLive, isMonitorMode,
-            lastPayloadRef, postToChannel, sessionID, setDefibEnergy, setDefibMode, simChannel, start, state,
+            lastPayloadRef, openedRunRef, postToChannel, resumeExtras, sessionID, setDefibEnergy, setDefibMode, simChannel, start, state,
             stateRef, toggleCPR
         } = ctx;
 
@@ -741,6 +741,9 @@
                 try {
                     const cur = stateRef.current;
                     if (!cur.scenario || cur.log.length === 0 || cur.isFinished) return;
+                    // Only a run whose controller has been opened: a scenario being read on its briefing must
+                    // not replace the run waiting to be resumed.
+                    if (openedRunRef.current !== cur.runId) return;
                     const slim = {
                         // The whole scenario, not just an identifier: every screen dereferences fields
                         // like patientProfileTemplate, and a stub makes them throw on resume.
@@ -767,7 +770,9 @@
                         ventSamples: (cur.ventSamples || []).slice(-800), ventPhys: cur.ventPhys || null,
                         // Shock count / cumulative energy must survive a resume.
                         defib: cur.defib, lastConversion: cur.lastConversion, defibSettings: cur.defibSettings,
-                        arrest: cur.arrest, defibStep: cur.defibStep,
+                        arrest: cur.arrest, defibStep: cur.defibStep, queuedRhythm: cur.queuedRhythm || null,
+                        // What is waiting for START, what each treatment changed, and gases on the analyser.
+                        ...resumeExtras(),
                         vent: cur.vent || null,
                         anaes: cur.anaes || null,
                         // What the room monitor shows and sounds like: without these, a resumed session

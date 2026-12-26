@@ -140,8 +140,19 @@
         // told apart from a deliberate pause by pausedAt, which only PAUSE_SIM sets.
         const notStarted = (s) => !!s && !s.isRunning && !s.isFinished && (s.pausedAt === null || s.pausedAt === undefined);
         const pendingEffectsRef = useRef([]);   // [{ key, label (null: nothing to announce), fn(now) }]
-        const deferUntilStart = (key, label, fn) => { pendingEffectsRef.current.push({ key, label, fn }); };
+        // shock ({ energy, sync, source }): a shock rather than an intervention, so a resume can queue it again.
+        const deferUntilStart = (key, label, fn, shock = null) => { pendingEffectsRef.current.push({ key, label, fn, shock }); };
         const dropPendingEffects = (key) => { pendingEffectsRef.current = pendingEffectsRef.current.filter(p => p.key !== key); };
+        // Undo of one dose: only the latest one waiting, not an earlier dose of the same drug.
+        const dropLastPending = (key) => {
+            const at = pendingEffectsRef.current.map(p => p.key).lastIndexOf(key);
+            if (at !== -1) pendingEffectsRef.current = pendingEffectsRef.current.filter((p, i) => i !== at);
+        };
+        // The runs whose live controller has been opened (index.html): only these are kept for resuming.
+        const openedRunRef = useRef(null);
+        // True only while a resume queues again what was waiting for START (restoreExtras): the giving
+        // was logged and counted before the reload, so nothing is dispatched a second time.
+        const replayingRef = useRef(false);
 
         // ---- SIM-CLOCK TIMERS ------------------------------------------------------------------------
         // Delayed consequences (sugammadex reversal, VF recurring after ROSC, a drug's rhythm effect)
@@ -155,9 +166,20 @@
         const instantDeltasRef = useRef({});
         const REVERSIBLE_INSTANT = ['Bagging', 'Pacing', 'CPR', 'Lucas', 'OPA', 'NPA'];
         const simTimersRef = useRef(new Set());
-        const clearSimTimer = (id) => { if (id === null || id === undefined) return; clearInterval(id); simTimersRef.current.delete(id); };
-        const clearSimTimers = () => { simTimersRef.current.forEach(id => clearInterval(id)); simTimersRef.current.clear(); };
-        const simTimeout = (fn, seconds) => {
+        // Each dose given has its own number, and its delayed effects carry it, so Undo cancels what
+        // that dose would still have done and leaves the other doses alone.
+        const doseSeqRef = useRef(0);
+        const dosesRef = useRef([]);                // [{ id, key, time }] this run, newest last
+        const timerDoseRef = useRef(new Map());     // timer id -> dose id
+        const clearSimTimer = (id) => { if (id === null || id === undefined) return; clearInterval(id); simTimersRef.current.delete(id); timerDoseRef.current.delete(id); };
+        const clearSimTimers = () => { simTimersRef.current.forEach(id => clearInterval(id)); simTimersRef.current.clear(); timerDoseRef.current.clear(); };
+        const cancelDose = (key, since) => {
+            const at = dosesRef.current.map(d => d.key === key && d.time >= since).lastIndexOf(true);
+            if (at === -1) return;
+            const { id } = dosesRef.current.splice(at, 1)[0];
+            Array.from(timerDoseRef.current).forEach(([timer, dose]) => { if (dose === id) clearSimTimer(timer); });
+        };
+        const simTimeout = (fn, seconds, dose = null) => {
             const runId = stateRef.current ? stateRef.current.runId : null;
             let left = Math.max(0, Math.round(Number(seconds) || 0));
             const id = setInterval(() => {
@@ -170,15 +192,17 @@
                 fn();
             }, 1000);
             simTimersRef.current.add(id);
+            if (dose !== null) timerDoseRef.current.set(id, dose);
             return id;
         };
         useEffect(() => () => clearSimTimers(), []);
 
         const dispatch = (action) => {
+            if (replayingRef.current) return;
             // A new run's id is decided here, once, so the shadow copy and React agree on it.
             if ((action.type === 'LOAD_SCENARIO' || action.type === 'RESTORE_SESSION') && !action.runId) action = { ...action, runId: newRunId() };
             // Nothing scheduled by the previous run may fire into the new one.
-            if (action.type === 'LOAD_SCENARIO' || action.type === 'RESTORE_SESSION' || action.type === 'CLEAR_SESSION') { clearSimTimers(); pendingEffectsRef.current = []; }
+            if (action.type === 'LOAD_SCENARIO' || action.type === 'RESTORE_SESSION' || action.type === 'CLEAR_SESSION') { clearSimTimers(); pendingEffectsRef.current = []; dosesRef.current = []; }
             let enhancedAction = { ...action, currentState: stateRef.current };
 
             // A pulseless patient has no BP or saturation to trend: Better/Worse (or a stabilising
@@ -324,6 +348,48 @@
             dispatchScenario(enhancedAction);
             dispatchCore(enhancedAction);
             if (reversal && Object.keys(reversal).length) dispatchVitals({ type: 'UPDATE_VITALS', payload: reversal, currentState: stateRef.current });
+            if (action.type === 'RESTORE_SESSION') restoreExtras(action.payload || {});
+        };
+        // WHAT A RESUME NEEDS BESIDES THE STATE (data/engine-sync.js saves it with the snapshot): what is
+        // waiting for START, the change each treatment made (to take off again with it), and the blood
+        // gases on the analyser.
+        const resumeExtras = () => ({
+            pendingEffects: pendingEffectsRef.current.map(p => ({ key: p.key, shock: p.shock || null })),
+            instantDeltas: instantDeltasRef.current,
+            waitingGases: Object.keys(gasTimersRef.current).map(type => {
+                const g = gasTimersRef.current[type];
+                return { type, due: g.due, result: g.result, opts: g.opts || {} };
+            })
+        });
+        const restoreExtras = (saved) => {
+            const real = stateRef.current;
+            const deltas = saved.instantDeltas && typeof saved.instantDeltas === 'object' ? saved.instantDeltas : {};
+            REVERSIBLE_INSTANT.forEach(k => {
+                const d = deltas[k];
+                if (d && d.deltas && d.runId === real.runId && real.activeInterventions.has(k)) instantDeltasRef.current[k] = { ...d, held: d.held || {} };
+            });
+            // Given before START: worked out again from the state just before each was given, with every
+            // dispatch off (replayingRef), so only the waiting effect is queued.
+            const waiting = (Array.isArray(saved.pendingEffects) ? saved.pendingEffects : [])
+                .filter(p => p && (p.shock || (INTERVENTIONS[p.key] && !/^Check/.test(p.key))));
+            const active = new Set(real.activeInterventions), counts = { ...real.interventionCounts };
+            const isOn = (k) => INTERVENTIONS[k].type === 'continuous';
+            waiting.filter(p => !p.shock).forEach(({ key }) => { if (isOn(key)) active.delete(key); else counts[key] = Math.max(0, (counts[key] || 0) - 1); });
+            replayingRef.current = true;
+            try {
+                waiting.forEach(({ key, shock }) => {
+                    stateRef.current = { ...real, activeInterventions: new Set(active), interventionCounts: { ...counts } };
+                    if (shock) { deliverShock(shock.energy, shock.source, { sync: !!shock.sync }); return; }
+                    applyIntervention(key);
+                    if (isOn(key)) active.add(key); else counts[key] = (counts[key] || 0) + 1;
+                });
+            } finally { stateRef.current = real; replayingRef.current = false; }
+            // A gas still on the analyser arrives when it was due, or now if that has passed.
+            Object.keys(gasTimersRef.current).forEach(k => clearTimeout(gasTimersRef.current[k].timer));
+            gasTimersRef.current = {};
+            (Array.isArray(saved.waitingGases) ? saved.waitingGases : [])
+                .filter(g => g && GAS_TYPES.indexOf(g.type) !== -1 && Number.isFinite(g.due))
+                .forEach(g => holdGas(g.type, g.result || null, g.opts || {}, g.due));
         };
         // THE SIMULATION ENGINE: LIVE SESSION SYNC (data/engine-sync.js).
         const {
@@ -332,7 +398,7 @@
             addLogEntry: (...a) => addLogEntry(...a), analyseRhythm: (...a) => analyseRhythm(...a),
             deliverShock: (...a) => deliverShock(...a), dispatch, initCharge: (...a) => initCharge(...a),
             isAudioLive: (...a) => isAudioLive(...a), isMonitorMode,
-            lastPayloadRef, postToChannel, sessionID, setDefibEnergy: (...a) => setDefibEnergy(...a),
+            lastPayloadRef, openedRunRef, postToChannel, resumeExtras, sessionID, setDefibEnergy: (...a) => setDefibEnergy(...a),
             setDefibMode: (...a) => setDefibMode(...a), simChannel, start: (...a) => start(...a), state, stateRef,
             toggleCPR: (...a) => toggleCPR(...a)
         });
@@ -819,6 +885,8 @@
             let newActive = new Set(cur.activeInterventions);
             let newCounts = { ...cur.interventionCounts };
             const count = (newCounts[key] || 0) + 1;
+            const dose = ++doseSeqRef.current;
+            if (action.type !== 'continuous') dosesRef.current.push({ id: dose, key, time: Number(cur.time) || 0 });
             if (action.duration && !cur.activeDurations[key]) dispatch({ type: 'START_INTERVENTION_TIMER', payload: { key, duration: action.duration } });
 
             // --- PK ENVELOPE (A1) ------------------------------------------------------------------
@@ -911,7 +979,7 @@
             }
             // Put on by the team after set-up kit came off: it is theirs now (scenario.setupKit, setUpIntervention).
             if (action.type === 'continuous' && Array.isArray(scenario.setupKit) && scenario.setupKit.indexOf(key) !== -1) dispatch({ type: 'UPDATE_SCENARIO', payload: { ...scenario, setupKit: scenario.setupKit.filter(k => k !== key) } });
-            if (action.type === 'continuous') { newActive.add(key); addLogEntry(logMsg, 'action'); } else { newCounts[key] = count; addLogEntry(logMsg, 'action'); }
+            if (action.type === 'continuous') { newActive.add(key); addLogEntry(logMsg, 'action'); } else { newCounts[key] = count; dispatch({ type: 'ADD_LOG', payload: { msg: logMsg, type: 'action', dose: key } }); }
             // WAVE 9 / ROOT FIX: a DELTA, not the whole set/counts object. Two interventions applied
             // in the same tick (two clicks in one batch, a batch helper, or the Firebase command
             // listener firing twice) used to lose everything but the last one, because both payloads
@@ -946,7 +1014,7 @@
                             if (!now || now.isFinished || RG.inArrest(now.rhythm)) return;
                             dispatch({ type: 'TRIGGER_IMPROVE', slow: true });
                             addLogEntry(`Patient condition IMPROVING (${action.label} acting)`, 'success');
-                        }, onset);
+                        }, onset, dose);
                         return;
                     }
                     if (quick) dispatch({ type: 'TRIGGER_IMPROVE', slow: true });
@@ -1022,8 +1090,8 @@
                     const now = stateRef.current;
                     if (!now || now.isFinished) return;
                     addLogEntry(`${action.label}: first twitches returning — respiratory effort is present but INADEQUATE. Continue to support ventilation.`, 'info');
-                }, onsetS);
-                simTimeout(finishReversal, fullS);
+                }, onsetS, dose);
+                simTimeout(finishReversal, fullS, dose);
             }
 
             // --- B3: effect.cpr. Wave 3 owns the full CPR/cprInProgress/defib work; this is the safe,
@@ -1117,7 +1185,7 @@
                     if (!now || now.isFinished) return;
                     if (RG.inArrest(now.rhythm)) return;
                     applyDrugConversion(now, 'Adenosine', `Adenosine ${doseText}`, { chance });
-                }, Math.max(1, Number(ab.convertAt) || 12));
+                }, Math.max(1, Number(ab.convertAt) || 12), dose);
             }
 
             // Everything below changes the patient, so before START it waits for START (fx).
@@ -1146,7 +1214,7 @@
                             const now = stateRef.current;
                             if (!now || now.isFinished || RG.canonical(now.rhythm) !== givenIn) return;
                             applyDrugConversion(now, key, action.label || key);
-                        }, onsetS);
+                        }, onsetS, dose);
                     } else applyDrugConversion(now, key, action.label || key);
                 } else if (typeof action.effect.changeRhythm === 'string' && RG.isKnown(action.effect.changeRhythm)) {
                     // A scenario/intervention may name a specific target rhythm outright.
@@ -1680,6 +1748,10 @@
             return true;
         };
         // Returns 'released' (it was waiting and is now shown), 'waiting' or 'sent' (no delay).
+        const holdGas = (type, result, opts, due) => {
+            gasTimersRef.current[type] = { timer: setTimeout(() => releaseGas(type), Math.max(0, due - Date.now())), result, opts, due, runId: stateRef.current.runId };
+            dispatch({ type: 'SET_PENDING_GAS', payload: { type, due } });
+        };
         const requestGas = (type, customText = null, opts = {}) => {
             if (gasTimersRef.current[type]) {
                 releaseGas(type);
@@ -1690,8 +1762,7 @@
             const delay = gasDelaySeconds();
             if (!(delay > 0) || isMonitorMode) { revealInvestigation(type, result, opts); return 'sent'; }
             const due = Date.now() + delay * 1000;
-            gasTimersRef.current[type] = { timer: setTimeout(() => releaseGas(type), delay * 1000), result, opts };
-            dispatch({ type: 'SET_PENDING_GAS', payload: { type, due } });
+            holdGas(type, result, opts, due);
             const mins = delay % 60 === 0 ? `${delay / 60} min` : `${delay} s`;
             addLogEntry(`${GAS_NAMES[type] || type} sample sent; the result reaches the monitor in ${mins} (press it again to show it now)`, 'system');
             return 'waiting';
@@ -1702,9 +1773,10 @@
             gasTimersRef.current = {};
             dispatch({ type: 'SET_PENDING_GAS', payload: { all: true } });
         };
-        // A new scenario (or a re-run) drops any gas still waiting from the last one.
-        useEffect(() => { if (Object.keys(gasTimersRef.current).length) cancelGases(); }, [state.runId]);
-        // A reload loses the timers, so nothing can be left showing as waiting.
+        // A new scenario (or a re-run) drops any gas still waiting from the last one. (A resumed run's
+        // own gases are kept: restoreExtras.)
+        useEffect(() => { if (Object.keys(gasTimersRef.current).some(k => gasTimersRef.current[k].runId !== state.runId)) cancelGases(); }, [state.runId]);
+        // A reload loses the timers, so nothing can be left showing as waiting until Resume restores it.
         useEffect(() => { dispatch({ type: 'SET_PENDING_GAS', payload: { all: true } }); return () => { Object.keys(gasTimersRef.current).forEach(k => clearTimeout(gasTimersRef.current[k].timer)); }; }, []);
         // 2-minute ALS cycle. Wired to a real button on the assessor's defib panel in Wave 3
         // (it previously existed but nothing could reach it).
@@ -2176,11 +2248,14 @@
             addLogEntry(`Set-up: ${action.label} already in place when the team arrives.`, 'system');
         };
         // Undo of a mis-tapped dose (controller Undo button, 8 seconds): the count, the drug's effect
-        // on the patient and any effect still queued before START are all taken back.
+        // on the patient, any effect still queued before START and anything the dose would have done
+        // later (a rhythm conversion, a reversal, an improvement) are all taken back.
         const undoIntervention = (key, since) => {
-            dispatch({ type: 'DECREMENT_INTERVENTION', payload: key });
-            dispatch({ type: 'UNDO_ACTIVE_DRUG', payload: { key, since: Number(since) || 0 } });
-            dropPendingEffects(key);
+            const from = Number(since) || 0;
+            dispatch({ type: 'DECREMENT_INTERVENTION', payload: key, since: from });
+            dispatch({ type: 'UNDO_ACTIVE_DRUG', payload: { key, since: from } });
+            dropLastPending(key);
+            cancelDose(key, from);
         };
         const attachSensors = (keys) => {
             const cur = stateRef.current;
@@ -2253,7 +2328,7 @@
         const attachStandardMonitoring = () => attachSensors(['Obs']);
         const attachInvasiveMonitoring = () => attachSensors(INVASIVE_SENSOR_KEYS);
 
-        return { state, dispatch, start, pause, stop, reset, clearLivePatient, notStarted: () => notStarted(stateRef.current), applyIntervention, undoIntervention, setUpIntervention, addLogEntry, manualUpdateVital, manualUpdateVitals, triggerArrest, triggerROSC, revealInvestigation, clearInvestigation, requestGas, releaseGas, isGasWaiting, cancelGases, gasDelaySeconds, setGasDelaySeconds, nextCycle, enableAudio, speak, playSound, toggleAudioLoop, startTrend, triggerNIBP, stopNIBP, toggleNIBPMode, triggerAction, initCharge, deliverShock, playAlertTone,
+        return { state, dispatch, markOpened: (runId) => { openedRunRef.current = runId || null; }, start, pause, stop, reset, clearLivePatient, notStarted: () => notStarted(stateRef.current), applyIntervention, undoIntervention, setUpIntervention, addLogEntry, manualUpdateVital, manualUpdateVitals, triggerArrest, triggerROSC, revealInvestigation, clearInvestigation, requestGas, releaseGas, isGasWaiting, cancelGases, gasDelaySeconds, setGasDelaySeconds, nextCycle, enableAudio, speak, playSound, toggleAudioLoop, startTrend, triggerNIBP, stopNIBP, toggleNIBPMode, triggerAction, initCharge, deliverShock, playAlertTone,
         // Wave 3 surface
         changeRhythm, applyCardioversion: (o) => applyCardioversion(stateRef.current, o || {}),
         setDefibMode, setDefibEnergy, toggleDefibSync, analyseRhythm, setQueuedRhythm, toggleCPR,

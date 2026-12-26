@@ -398,7 +398,7 @@
                 else applyShockOutcome(now, { energy: j, sync: false, source });
             };
             if (notStarted && notStarted(cur)) {
-                deferUntilStart(sync ? 'Cardioversion' : 'Defib', `${sync ? 'synchronised shock' : 'shock'} ${j}J`, outcome);
+                deferUntilStart(sync ? 'Cardioversion' : 'Defib', `${sync ? 'synchronised shock' : 'shock'} ${j}J`, outcome, { energy: j, sync, source });
                 addLogEntry(`Shock ${j}J recorded before START: the patient is not live yet, so its effect is applied when START is pressed.`, 'info');
                 return;
             }
