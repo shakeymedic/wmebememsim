@@ -64,6 +64,13 @@ test('scenario data: stabilisers the scenario text names, none it says fail', as
   expect(st.AM008).toEqual(['Lorazepam']);
   expect(st.AM005).toEqual(['SodiumBicarb']);
   expect(st.PA018).toEqual(['Hydrocortisone']);
+  // 26 Dec: the definitive treatment the scenario's own instructor brief names, checked against its guideline
+  const want = { AM001: ['PPCI'], AM002: ['Antibiotics', 'Fluids'], EL002: ['Antibiotics', 'Fluids'],
+    AM004: ['Calcium', 'CalciumChloride', 'InsulinDextrose'], PA006: ['Fluids'], AM021: ['Thrombolysis'],
+    PT002: ['RSI'], AM038: ['RSI'], AM068: ['Surgery'], AT032: ['Surgery'], AM075: ['Dexamethasone'], PA016: ['Fluids'], TX007: ['SodiumBicarb'], AM044: ['Aspirin'] };
+  for (const [id, list] of Object.entries(want)) expect(st[id], id).toEqual(list);
+  const det = await E(page, () => Object.fromEntries(window.ALL_SCENARIOS.map(s => [s.id, !!(s.deterioration && s.deterioration.active)])));
+  expect(det.PA020).toBe(false);   // Jake 26 Dec: no automatic decline for measles
   // every stabiliser is a real intervention
   const bad = await E(page, () => window.ALL_SCENARIOS.flatMap(s => (s.stabilisers || []).filter(k => !window.INTERVENTIONS[k]).map(k => s.id + ':' + k)));
   expect(bad).toEqual([]);
