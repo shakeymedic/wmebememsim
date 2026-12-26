@@ -1,0 +1,12 @@
+{
+  "id": "vent-phone-2",
+  "steps": [
+    "Ventilator tablet power and self-test",
+    "Running tablet mirrored on controller"
+  ],
+  "observations": {},
+  "errors": [],
+  "requests": {},
+  "dialogs": [],
+  "completed": true
+}

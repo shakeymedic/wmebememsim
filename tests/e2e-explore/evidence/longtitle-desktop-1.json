@@ -1,0 +1,15 @@
+{
+  "id": "longtitle-desktop-1",
+  "steps": [
+    "Save a long title, export, reopen"
+  ],
+  "observations": {
+    "entered": 205,
+    "exported": 200,
+    "reopened": 200
+  },
+  "errors": [],
+  "requests": {},
+  "dialogs": [],
+  "completed": true
+}

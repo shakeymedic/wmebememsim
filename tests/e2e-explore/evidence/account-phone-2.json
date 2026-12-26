@@ -1,0 +1,18 @@
+{
+  "id": "account-phone-2",
+  "steps": [
+    "Blank, malformed, wrong and correct stub sign-in",
+    "Create, edit, export, re-import and sign out",
+    "Signed out"
+  ],
+  "observations": {
+    "duplicateSkipped": true
+  },
+  "errors": [],
+  "requests": {},
+  "dialogs": [
+    "Imported 0 new scenario(s) into your account.",
+    "Import failed: no valid scenarios found (each needs an id and a title)."
+  ],
+  "completed": true
+}

@@ -62,7 +62,8 @@ Firebase (course scenarios are not available offline, Jake 8 Nov 2026).
   browser and lasts 12 hours; **Use the internet link again** turns it off.
 - Switching moves every listener across, so a running scenario carries on; the controller's badge
   reads *This device · …* while it is on.
-- The app itself must have been opened once with the internet so the service worker has stored it.
+- The app itself must have been opened once with the internet so the service worker has stored it. That
+  includes the defib and ventilator pages, so a patient screen can show them offline on first use.
 - Tests: `tests/specs/device-link.spec.js` (gives the pages a Firebase that never connects).
 
 ### iPad checks (Safari's engine)
@@ -870,6 +871,9 @@ the seam and throws if called, so nobody can accidentally wire a client-side gra
   first, so an online device always runs the latest deploy, falling back to stored copies offline. The
   build stamps each worker with the deploy's version and the files to store at install, so there is
   nothing to bump by hand. Each worker only deletes its own old caches.
+- **Resuming after a reload.** `window.SimSnapshot` (`data/engine-sync.js`) saves the run every 5 s and as
+  the page is left: in `localStorage` (the last run on this device, for when the tab was closed) and in
+  the tab's own `sessionStorage`, so two controller tabs are each offered their own run.
 - **Session layout.** The controller publishes the patient to `sessions/<CODE>/live`; monitors and the
   defib listen there only. Device traffic stays beside it: `presence/`, `deviceEvents/`, `deviceState/`
   and `command`.

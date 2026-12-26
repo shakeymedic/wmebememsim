@@ -469,8 +469,9 @@
             setAuthFlag('0');
             if (window.TeamLib) window.TeamLib.parkCode(uid);
             Object.keys(_courseImageCache).forEach(k => { delete _courseImageCache[k]; });
+            window.SimSnapshot.signedOut();
             try {
-                Object.keys(localStorage).filter(k => k === 'wmebem_sim_state' || k.indexOf('wmebem_debrief_notes_') === 0 || k.indexOf('emsim.team.') === 0)
+                Object.keys(localStorage).filter(k => k.indexOf('wmebem_debrief_notes_') === 0 || k.indexOf('emsim.team.') === 0)
                     .forEach(k => localStorage.removeItem(k));
             } catch (e) {}
         }), [run]);
@@ -514,12 +515,13 @@
     // =============================================================================================
     const LEGACY_KEY = 'wmebem_custom_scenarios';
     const MAX_USER_SCENARIOS = 200;
+    const TITLE_MAX = 200;   // characters: database.rules.json refuses a longer title
     // Firebase keys cannot contain . # $ [ ] / and the rules cap the length.
     const safeKey = (id) => typeof id === 'string' && id.length > 0 && id.length <= 100 && !/[.#$\[\]\/\u0000-\u001f\u007f]/.test(id);
     const isScenario = (s) => !!s && typeof s === 'object' && !Array.isArray(s)
         && typeof s.id === 'string' && s.id.length > 0 && typeof s.title === 'string' && s.title.length > 0;
     // Through JSON: drops undefined and functions, which Firebase refuses to store.
-    const forStorage = (s) => { const c = JSON.parse(JSON.stringify(s)); c.title = String(c.title).slice(0, 200); return c; };
+    const forStorage = (s) => { const c = JSON.parse(JSON.stringify(s)); c.title = String(c.title).slice(0, TITLE_MAX); return c; };
     // A scenario whose id cannot be a database key gets a CUST_ id made from the old one rather than
     // being refused. The same old id always gives the same new id, so importing a file twice (or
     // adding this device's scenarios twice) skips the ones already there instead of copying them.
@@ -546,7 +548,7 @@
     };
 
     const UserScenarios = {
-        LEGACY_KEY, MAX: MAX_USER_SCENARIOS, isScenario, safeKey,
+        LEGACY_KEY, MAX: MAX_USER_SCENARIOS, TITLE_MAX, isScenario, safeKey,
         // Live list for one account. onList gets an array; onError gets 'denied' or 'unavailable'.
         subscribe(uid, onList, onError) {
             if (!uid || !window.db) { if (onError) onError('unavailable'); return () => {}; }

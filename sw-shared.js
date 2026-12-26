@@ -57,7 +57,11 @@ self.installServiceWorker = function (name, version, precache) {
       }
       return res;
     }).catch(function () {
-      return caches.match(req, { ignoreSearch: req.mode === 'navigate' }).then(function (hit) {
+      // This worker's own copy first: the app stores the device pages too, perhaps from an older deploy.
+      var opts = { ignoreSearch: req.mode === 'navigate' };
+      return caches.open(CACHE).then(function (c) { return c.match(req, opts); }).then(function (own) {
+        return own || caches.match(req, opts);
+      }).then(function (hit) {
         if (hit) return hit;
         if (req.mode === 'navigate') return caches.match('index.html', { ignoreSearch: true });
         return new Response('Offline, and this file has not been stored yet.', { status: 503, headers: { 'Content-Type': 'text/plain' } });

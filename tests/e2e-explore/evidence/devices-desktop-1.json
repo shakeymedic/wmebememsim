@@ -1,0 +1,26 @@
+{
+  "id": "devices-desktop-1",
+  "steps": [
+    "First use of defib on the paired monitor",
+    "First use of vent on the paired monitor",
+    "Switched back to monitor"
+  ],
+  "observations": {
+    "defib": {
+      "present": true,
+      "appShell": false,
+      "title": false,
+      "loading": false
+    },
+    "vent": {
+      "present": true,
+      "appShell": false,
+      "title": false,
+      "loading": false
+    }
+  },
+  "errors": [],
+  "requests": {},
+  "dialogs": [],
+  "completed": true
+}

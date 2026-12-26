@@ -1,0 +1,16 @@
+{
+  "id": "library-desktop-1",
+  "steps": [
+    "Search, empty results, clear, load and start",
+    "Back and return, note and debrief",
+    "Print preview and PDF download",
+    "Returned to menu"
+  ],
+  "observations": {
+    "pdfPages": 1
+  },
+  "errors": [],
+  "requests": {},
+  "dialogs": [],
+  "completed": true
+}
