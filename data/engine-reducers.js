@@ -126,7 +126,10 @@
                 if (sv.k === undefined) {
                     const inferredK = inferPotassium(action.payload);
                     const gasAbnormal = Number.isFinite(gasK) && (gasK < 3.5 || gasK > 5.3);
-                    if (gasAbnormal) initialVitals.k = clampVital('k', gasK);
+                    // An authored gas states the potassium on purpose, in range or not, and wins over the
+                    // value inferred from the scenario's words.
+                    if (action.payload.vbgAuthored && Number.isFinite(gasK)) initialVitals.k = clampVital('k', gasK);
+                    else if (gasAbnormal) initialVitals.k = clampVital('k', gasK);
                     else if (inferredK !== null) initialVitals.k = inferredK;
                     else if (Number.isFinite(gasK)) initialVitals.k = clampVital('k', gasK);
                 }
