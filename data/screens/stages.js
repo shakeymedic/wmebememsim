@@ -197,10 +197,18 @@
                     events.splice(last, 1); changed = true;
                 }
             });
+            // A shock from the defib (controller panel, defib tablet or phone) goes through the engine's
+            // deliverShock, which counts it in defib.shockCount but does not add the 'Defib' or
+            // 'Cardioversion' intervention. Count each new shock here, as the debrief does from the log, so
+            // a "Defib given" trigger fires however the team shocked. Played on the live site 27 Dec 2026:
+            // a VF arrest reached ROSC from real shocks and its stage stayed on "Shockable arrest".
+            const shocks = Number(state.defib && state.defib.shockCount) || 0;
+            if (cur.prevShocks === undefined) cur = { ...cur, prevShocks: shocks };
+            for (let n = shocks - (Number(cur.prevShocks) || 0); n > 0; n--) { note(state.defib && state.defib.syncMode ? 'Cardioversion' : 'Defib'); changed = true; }
             const act = activeNow(state), prevAct = cur.prevActive || [];
             act.forEach(k => { if (prevAct.indexOf(k) === -1) { note(k); changed = true; } });
             if (countsKey !== JSON.stringify(prev) || act.join(',') !== prevAct.join(',')) changed = true;
-            cur = { ...cur, events: events.slice(-300), seq, prevCounts: { ...counts }, prevActive: act };
+            cur = { ...cur, events: events.slice(-300), seq, prevCounts: { ...counts }, prevActive: act, prevShocks: shocks };
             if (state.isRunning && !cur.hold) {
                 const stage = stageById(scenario, cur.current);
                 const c = contextOf(state, cur, now);
@@ -208,7 +216,7 @@
                 if (hit) { enter(stageById(scenario, hit.to), hit.why || describe(hit), cur); return; }
             }
             if (changed) commit(cur);
-        }, [now, countsKey, activeNow(state).join(','), state.isRunning, state.isFinished, started, state.rhythm, state.vitals && state.vitals.spO2, state.vitals && state.vitals.hr]);
+        }, [now, countsKey, activeNow(state).join(','), state.defib && state.defib.shockCount, state.isRunning, state.isFinished, started, state.rhythm, state.vitals && state.vitals.spO2, state.vitals && state.vitals.hr]);
 
         if (!stages.length) return null;
         const cur = st && stageById(scenario, st.current);
