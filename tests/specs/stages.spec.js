@@ -4,6 +4,9 @@
 const { test } = require('@playwright/test');
 const { useFakeFirebase, trackErrors, openController, openRightColumn, pressStart, expect } = require('./helpers');
 
+// The scenarios whose stage figures are the simulator's own: 10 picked 23 Dec, 160 more checked by Fable 26 Dec.
+const PROPOSED = ["AM001", "AM002", "AM003", "AM004", "AM005", "AM006", "AM008", "AM009", "AM011", "AM013", "AM014", "AM016", "AM017", "AM018", "AM019", "AM020", "AM022", "AM023", "AM024", "AM025", "AM026", "AM027", "AM028", "AM029", "AM030", "AM031", "AM033", "AM034", "AM035", "AM036", "AM038", "AM039", "AM041", "AM043", "AM045", "AM046", "AM047", "AM049", "AM050", "AM051", "AM052", "AM054", "AM059", "AM061", "AM062", "AM064", "AM067", "AM070", "AM071", "AM072", "AM073", "AM074", "AM076", "AM078", "AM083", "AM084", "AM085", "AT001", "AT002", "AT003", "AT004", "AT005", "AT006", "AT007", "AT009", "AT010", "AT012", "AT013", "AT017", "AT018", "AT019", "AT021", "AT022", "AT023", "AT026", "AT027", "AT028", "AT029", "AT031", "CA001", "CA002", "CA_A01", "CA_A02", "CA_A03", "CA_E01", "CA_E02", "CA_O01", "CA_O02", "CA_P01", "CA_P02", "CA_P03", "EL001", "EL002", "EL003", "EL004", "EL005", "EL006", "EL008", "EL009", "EL011", "EL013", "ET001", "ET002", "OB003", "OB004", "OB006", "OB007", "OB008", "OB009", "OB010", "OB011", "OB012", "OB014", "OB016", "OB018", "OB019", "OB020", "OB021", "PA001", "PA002", "PA003", "PA004", "PA005", "PA006", "PA007", "PA008", "PA012", "PA013", "PA016", "PA017", "PA018", "PA019", "PA024", "PA025", "PA028", "PA029", "PA030", "PA032", "PA034", "PA035", "PA036", "PA037", "PS001", "PS003", "PS005", "PS006", "PT002", "PT003", "PT004", "PT005", "PT006", "PT007", "TX001", "TX002", "TX003", "TX004", "TX005", "TX006", "TX007", "TX008", "TX009", "TX010", "TX011", "TX012", "TX013", "TX015", "TX016", "TX018", "TX019", "TX021"];
+
 test.beforeEach(async ({ context, page }) => { await useFakeFirebase(context); page.on('dialog', d => d.accept()); });
 
 const E = (page, fn, arg) => page.evaluate(fn, arg);
@@ -72,7 +75,7 @@ test('every figure a stage sets is one the scenario itself gives (no invented ob
   expect(bad).toEqual([]);
   expect(await E(page, () => window.ALL_SCENARIOS.filter(s => Array.isArray(s.stages)).length)).toBeGreaterThanOrEqual(47);
   // the ten with the simulator's own figures are marked, and only those
-  expect(await E(page, () => window.ALL_SCENARIOS.filter(s => s.stagesFigures === 'proposed').map(s => s.id).sort())).toEqual(['AM004', 'AM006', 'AM025', 'AM026', 'AM030', 'AM031', 'AM039', 'AT009', 'AT027', 'PA036']);
+  expect(await E(page, () => window.ALL_SCENARIOS.filter(s => s.stagesFigures === 'proposed').map(s => s.id).sort())).toEqual(PROPOSED);
 });
 
 test('PA038: apnoea at 3 minutes, back to the arrival obs after bag-mask, better once CPAP is on', async ({ page }) => {
@@ -210,13 +213,53 @@ test('the run sheet lists the stages, and scenarios without stages show no panel
   expect(html).toContain('Stages (the simulator moves through these by itself)');
   expect(html).toContain('Worsening shock when 03:00 in this stage');
   expect(html).toContain('HR 170, systolic BP 84, diastolic BP 50, RR 34');
-  const plain = await E(page, () => window.RunAids.runSheetHtml(window.RunAids.exampleOf(window.ALL_SCENARIOS.find(x => x.id === 'AM002')), { example: true }));
+  const plain = await E(page, () => window.RunAids.runSheetHtml(window.RunAids.exampleOf(window.ALL_SCENARIOS.find(x => x.id === 'AM040')), { example: true }));
   expect(plain).not.toContain('Stages (the simulator');
   await run(page, 'PT009');
   await E(page, () => {
-    const base = window.ALL_SCENARIOS.find(x => x.id === 'AM002');
+    const base = window.ALL_SCENARIOS.find(x => x.id === 'AM040');
     window.__simEngine.dispatch({ type: 'LOAD_SCENARIO', payload: Object.assign({}, window.generatePatientFromTemplate(base, {}), { quickSim: false }) });
   });
-  await expect.poll(() => E(page, () => window.__simEngine.state.scenario.id)).toBe('AM002');
+  await expect.poll(() => E(page, () => window.__simEngine.state.scenario.id)).toBe('AM040');
   await expect(page.getByTestId('stage-panel')).toHaveCount(0);
+});
+
+test('triggers: the dose that entered a stage is not also "given here"; arrest-bar CPR counts as active', async ({ page }) => {
+  await openController(page);
+  await page.waitForFunction(() => window.SimStages && window.SimStages.met);
+  const r = await E(page, () => {
+    const S = window.SimStages;
+    const c = (events, extra) => ({ now: 20, enteredAt: 10, enteredSeq: 1, inStage: 10, events, active: [], vitals: {}, inArrest: false, ...extra });
+    return {
+      entryDoseOnly: S.met({ to: 'x', givenHere: ['Midazolam'] }, c([{ k: 'Midazolam', at: 10, i: 1 }])),
+      secondDose: S.met({ to: 'x', givenHere: ['Midazolam'] }, c([{ k: 'Midazolam', at: 10, i: 1 }, { k: 'Midazolam', at: 10, i: 2 }])),
+      oldEventsNoSeq: S.met({ to: 'x', givenHere: ['Midazolam'] }, c([{ k: 'Midazolam', at: 12 }], { enteredSeq: undefined })),
+      cprFlag: S.activeNow({ activeInterventions: new Set(['Oxygen']), cprInProgress: true }),
+      noCpr: S.activeNow({ activeInterventions: ['Oxygen'], cprInProgress: false })
+    };
+  });
+  expect(r.entryDoseOnly).toBe(false);
+  expect(r.secondDose).toBe(true);
+  expect(r.oldEventsNoSeq).toBe(true);
+  expect(r.cprFlag).toEqual(['Oxygen', 'CPR']);
+  expect(r.noCpr).toEqual(['Oxygen']);
+});
+
+test('in a cardiac arrest the stage panel sits under the arrest controls, folded to one line until opened', async ({ page }) => {
+  await openController(page);
+  await page.getByRole('button', { name: 'Scenario library', exact: true }).click();
+  await page.getByRole('button', { name: 'Cardiac Arrest', exact: true }).click();
+  await page.locator('div.justify-between', { hasText: 'Adult - PEA Arrest' }).first().getByRole('button', { name: 'Load' }).click();
+  await page.getByRole('button', { name: 'Start Scenario' }).click();
+  await openRightColumn(page);
+  const panel = page.getByTestId('stage-panel');
+  await expect(panel).toHaveCount(1);
+  await expect(panel).toHaveAttribute('data-folded', 'true');
+  await expect(panel.getByTestId('stage-note')).toHaveCount(0);
+  await panel.getByTestId('stage-unfold').click();
+  await expect(panel).toHaveAttribute('data-folded', 'false');
+  await expect(panel.getByTestId('stage-note')).toBeVisible();
+  // below the ARREST button, not above it
+  const arrestY = (await page.getByRole('button', { name: /^Choose an arrest rhythm/ }).boundingBox()).y;
+  expect((await panel.boundingBox()).y).toBeGreaterThan(arrestY);
 });
