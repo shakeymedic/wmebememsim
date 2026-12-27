@@ -70,3 +70,24 @@ test('no stage figure asks for an ob the simulator cannot hold', async ({ page }
   });
   expect(bad).toEqual([]);
 });
+
+test('TX007 salicylate: respiratory alkalosis with a metabolic acidosis underneath, and a low potassium', async ({ page }) => {
+  // Jake's call, 27 Dec. The generic preset gave pH 6.90, pCO2 6.0 and K 6.5, which is neither the
+  // early picture nor the "correct the potassium first" teaching point the scenario is built on
+  // (MSD Manual, salicylate poisoning, Apr 2025: respiratory alkalosis first, then a mixed picture,
+  // with hypokalaemia that has to be corrected before the urine can be alkalinised).
+  await openController(page);
+  await page.waitForFunction(() => Array.isArray(window.ALL_SCENARIOS) && window.ALL_SCENARIOS.length > 200);
+  const g = await E(page, () => { const s = window.ALL_SCENARIOS.find(x => x.id === 'TX007'); return { ...s.vbg, authored: !!s.vbgAuthored }; });
+  expect(g.authored).toBe(true);
+  expect(g.pH).toBeGreaterThan(7.4);            // alkalaemic, as an alert patient overbreathing is
+  expect(g.pCO2).toBeLessThan(3.5);             // blowing CO2 off
+  expect(g.HCO3).toBeLessThan(18);              // with a metabolic acidosis underneath it
+  expect(g.K).toBeLessThan(3.5);                // and a potassium to correct before alkalinising
+  expect(6.1 + Math.log10(g.HCO3 / (0.23 * g.pCO2))).toBeCloseTo(g.pH, 1);
+  await E(page, () => window.__simEngine.dispatch({ type: 'LOAD_SCENARIO', payload: window.ALL_SCENARIOS.find(x => x.id === 'TX007') }));
+  await page.waitForTimeout(250);
+  const v = await E(page, () => window.__simEngine.state.vitals);
+  expect(v.k).toBeCloseTo(3.3, 1);
+  expect(v.ph).toBeCloseTo(7.42, 1);
+});
