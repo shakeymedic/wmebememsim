@@ -1445,7 +1445,7 @@
                             </div>
         );
         const conditionSection = (extraClass = '') => (
-                        <div data-section="condition" className={`flex-none ${extraClass}`}>{pulseless ? arrestBar : conditionButtons}{window.SimStages && <window.SimStages.StagePanel sim={sim} />}</div>
+                        <div data-section="condition" className={`flex-none ${extraClass}`}>{pulseless ? arrestBar : conditionButtons}{!pulseless && window.SimStages && <window.SimStages.StagePanel sim={sim} />}</div>
         );
 
         return (
@@ -2185,6 +2185,8 @@
                         )}
                         </div>
                         </Section>
+                        {/* In an arrest the stage panel sits under the arrest controls, so ARREST, CPR and the defib stay on a laptop screen. */}
+                        {!quickSim && pulseless && window.SimStages && <window.SimStages.StagePanel sim={sim} />}
 
                         {/* ---- DRUGS ON BOARD. One list (it used to be two panels showing the same
                              drugs): the phase, how strong the effect is now and when it is gone, what it

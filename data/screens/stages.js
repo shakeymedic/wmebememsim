@@ -53,14 +53,22 @@
 
     // Everything about the patient a trigger may look at, at this moment.
     const activeList = (a) => (a instanceof Set ? Array.from(a) : Array.isArray(a) ? a : []);
+    // CPR started from the arrest bar is a state flag, not an active intervention: count it as one.
+    const activeNow = (state) => {
+        const a = activeList(state.activeInterventions);
+        return state.cprInProgress && a.indexOf('CPR') === -1 ? a.concat(['CPR']) : a;
+    };
     const contextOf = (state, st, now) => ({
-        now, enteredAt: Number(st.enteredAt) || 0, inStage: now - (Number(st.enteredAt) || 0), events: st.events || [],
-        active: activeList(state.activeInterventions),
+        now, enteredAt: Number(st.enteredAt) || 0, enteredSeq: st.enteredSeq, inStage: now - (Number(st.enteredAt) || 0), events: st.events || [],
+        active: activeNow(state),
         rhythm: RG() && RG().canonical ? RG().canonical(state.rhythm) : state.rhythm,
         vitals: state.vitals || {}, inArrest: !!(RG() && RG().inArrest && RG().inArrest(state.rhythm))
     });
     const hasCondition = (t) => ['after', 'runAfter', 'given', 'givenHere', 'givenAll', 'givenFor', 'active', 'activeAll', 'obs', 'inArrest', 'rhythmIs'].some(k => t[k] !== undefined);
-    const timesOf = (c, keys, here) => c.events.filter(e => keys.indexOf(e.k) !== -1 && (!here || e.at >= c.enteredAt)).map(e => e.at);
+    // "Here" means given after this stage was entered. Events carry a running number (i), so the dose
+    // that moved the patient into this stage, noted in the same tick, does not also count as given here.
+    const sinceEntry = (e, c) => (c.enteredSeq !== undefined && e.i !== undefined ? e.i > c.enteredSeq : e.at >= c.enteredAt);
+    const timesOf = (c, keys, here) => c.events.filter(e => keys.indexOf(e.k) !== -1 && (!here || sinceEntry(e, c))).map(e => e.at);
     const met = (t, c) => {
         if (!t || !hasCondition(t)) return false;
         if (t.after !== undefined && !(c.inStage >= Number(t.after))) return false;
@@ -139,6 +147,7 @@
         const [st, setSt] = useState(() => load(runId));
         const stRef = useRef(st);
         const [pick, setPick] = useState('');
+        const [openInArrest, setOpenInArrest] = useState(false);
         useEffect(() => { const v = load(runId); stRef.current = v; setSt(v); }, [runId]);
         const commit = (next) => { stRef.current = next; setSt(next); save(runId, next); };
 
@@ -160,7 +169,7 @@
             if (stage.vitals && Object.keys(stage.vitals).length && !arrest) sim.startTrend({ ...stage.vitals }, Number(stage.over) > 0 ? Number(stage.over) : 60);
             if (stage.says && sim.speak) sim.speak(stage.says);
             if (stage.stable && state.deteriorationMode === 'auto' && sim.setDeteriorationMode) sim.setDeteriorationMode('manual');
-            commit({ ...cur, current: stage.id, enteredAt: simClock(state), history: (cur.history || []).concat([{ id: stage.id, at: simClock(state), why: why || '' }]).slice(-50) });
+            commit({ ...cur, current: stage.id, enteredAt: simClock(state), enteredSeq: Number(cur.seq) || 0, history: (cur.history || []).concat([{ id: stage.id, at: simClock(state), why: why || '' }]).slice(-50) });
         };
 
         // Each tick: note what has been given, then move on if a trigger holds.
@@ -173,10 +182,12 @@
                 cur = { current: stages[0].id, enteredAt: now, events: [], prevCounts: {}, hold: false, history: [{ id: stages[0].id, at: now, why: 'start' }] };
             }
             const events = (cur.events || []).slice(), prev = cur.prevCounts || {};
+            let seq = Number(cur.seq) || 0;
+            const note = (k) => { seq += 1; events.push({ k, at: now, i: seq }); };
             let changed = cur !== stRef.current;
             // A bolus counts up in interventionCounts; a continuous treatment (CPAP, bag-mask, an
             // infusion) only joins activeInterventions. Either is "given" at this second.
-            Object.keys(counts).forEach(k => { if ((Number(counts[k]) || 0) > (Number(prev[k]) || 0)) { events.push({ k, at: now }); changed = true; } });
+            Object.keys(counts).forEach(k => { if ((Number(counts[k]) || 0) > (Number(prev[k]) || 0)) { note(k); changed = true; } });
             // A dose taken back (Undo, or the tile's minus) was never given: its event goes too, before any
             // trigger is checked, so it cannot move the patient on later. A stage already reached stays.
             Object.keys(prev).forEach(k => {
@@ -186,10 +197,10 @@
                     events.splice(last, 1); changed = true;
                 }
             });
-            const act = activeList(state.activeInterventions), prevAct = cur.prevActive || [];
-            act.forEach(k => { if (prevAct.indexOf(k) === -1) { events.push({ k, at: now }); changed = true; } });
+            const act = activeNow(state), prevAct = cur.prevActive || [];
+            act.forEach(k => { if (prevAct.indexOf(k) === -1) { note(k); changed = true; } });
             if (countsKey !== JSON.stringify(prev) || act.join(',') !== prevAct.join(',')) changed = true;
-            cur = { ...cur, events: events.slice(-300), prevCounts: { ...counts }, prevActive: act };
+            cur = { ...cur, events: events.slice(-300), seq, prevCounts: { ...counts }, prevActive: act };
             if (state.isRunning && !cur.hold) {
                 const stage = stageById(scenario, cur.current);
                 const c = contextOf(state, cur, now);
@@ -197,7 +208,7 @@
                 if (hit) { enter(stageById(scenario, hit.to), hit.why || describe(hit), cur); return; }
             }
             if (changed) commit(cur);
-        }, [now, countsKey, activeList(state.activeInterventions).join(','), state.isRunning, state.isFinished, started, state.rhythm, state.vitals && state.vitals.spO2, state.vitals && state.vitals.hr]);
+        }, [now, countsKey, activeNow(state).join(','), state.isRunning, state.isFinished, started, state.rhythm, state.vitals && state.vitals.spO2, state.vitals && state.vitals.hr]);
 
         if (!stages.length) return null;
         const cur = st && stageById(scenario, st.current);
@@ -207,8 +218,12 @@
         const hold = !!(st && st.hold);
         const setHold = (h) => commit({ ...(stRef.current || { current: stages[0].id, enteredAt: now, events: [], prevCounts: {}, history: [] }), hold: h });
         const go = (id, why) => { const s = stageById(scenario, id); if (s) enter(s, why || 'facilitator', stRef.current || { events: [], prevCounts: {}, history: [] }); };
+        // In a cardiac arrest the arrest controls need the room (ARREST, CPR and the defib must stay on a
+        // laptop screen without scrolling): the panel folds to its one header line until opened.
+        const arrestNow = !!(RG() && RG().inArrest && RG().inArrest(state.rhythm));
+        const folded = arrestNow && !openInArrest;
         return (
-            <div className="flex-none mt-1 bg-slate-950/70 border border-violet-700/70 rounded p-2 text-xs" data-testid="stage-panel" data-section="stages">
+            <div className="flex-none mt-1 bg-slate-950/70 border border-violet-700/70 rounded p-2 text-xs" data-testid="stage-panel" data-section="stages" data-folded={folded ? 'true' : 'false'}>
                 <div className="flex items-center gap-2 flex-wrap">
                     <span className="uppercase tracking-wide text-[10px] font-bold text-violet-300 flex items-center gap-1"><Lucide icon="list" className="w-3 h-3"/> Stage {idx + 1} of {stages.length}</span>
                     <span className="font-bold text-white text-sm" data-testid="stage-current">{shown.name}</span>
@@ -217,7 +232,10 @@
                     <button type="button" onClick={() => setHold(!hold)} data-testid="stage-hold" aria-pressed={hold}
                         title={hold ? 'Automatic stage changes are held: tap to let them run' : 'Stages move on automatically: tap to hold them'}
                         className={`ml-auto min-h-[32px] px-2 rounded border font-bold ${hold ? 'bg-amber-700 border-amber-400 text-white' : 'border-slate-600 text-slate-300'}`}>{hold ? 'Held' : 'Auto-move'}</button>
+                    {arrestNow && <button type="button" onClick={() => setOpenInArrest(!openInArrest)} data-testid="stage-unfold" aria-expanded={!folded}
+                        className="min-h-[32px] px-2 rounded border border-slate-600 text-slate-300">{folded ? 'Details ▾' : 'Hide ▴'}</button>}
                 </div>
+                {!folded && <>
                 {shown.note && <p className="text-slate-300 mt-1" data-testid="stage-note">{shown.note}</p>}
                 {scenario.stagesFigures === 'proposed' && <p className="text-amber-300/90 mt-1 text-[11px]" data-testid="stage-proposed">Stage obs and timings are the simulator's own teaching figures, not taken from a guideline.</p>}
                 {list(shown.next).length > 0 && (
@@ -246,6 +264,7 @@
                         <button type="button" disabled={!pick || !started} onClick={() => { go(pick); setPick(''); }} data-testid="stage-pick-go" className="min-h-[32px] px-2 rounded border border-slate-500 text-slate-200 disabled:opacity-40">Go</button>
                     </div>
                 )}
+                </>}
             </div>
         );
     };
@@ -257,5 +276,5 @@
         next: list(s.next).filter(t => stageById(scenario, t.to)).map(t => `${stageById(scenario, t.to).name} when ${describe(t)}`)
     }));
 
-    window.SimStages = { stagesOf, stageById, met, describe, validate, StagePanel, stagesText, load, KEY };
+    window.SimStages = { stagesOf, stageById, met, describe, validate, activeNow, StagePanel, stagesText, load, KEY };
 })();
