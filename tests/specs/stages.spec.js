@@ -263,3 +263,25 @@ test('in a cardiac arrest the stage panel sits under the arrest controls, folded
   const arrestY = (await page.getByRole('button', { name: /^Choose an arrest rhythm/ }).boundingBox()).y;
   expect((await panel.boundingBox()).y).toBeGreaterThan(arrestY);
 });
+
+test('a shock from the defib counts as "Defib given": the VF arrest stage moves to ROSC when the pulse comes back', async ({ page }) => {
+  // Played on the live site 27 Dec 2026: real shocks (deliverShock) never added the 'Defib' intervention,
+  // so CA_A01 reached ROSC and its stage stayed on "Shockable arrest" unless the Defib tile was tapped.
+  await openController(page);
+  await page.getByRole('button', { name: 'Scenario library', exact: true }).click();
+  await page.getByRole('button', { name: 'Cardiac Arrest', exact: true }).click();
+  await page.locator('div.justify-between', { hasText: 'Adult - VF Arrest' }).first().getByRole('button', { name: 'Load' }).click();
+  await page.getByRole('button', { name: 'Start Scenario' }).click();
+  await openRightColumn(page);
+  await pressStart(page);
+  await expect(page.getByTestId('stage-panel')).toHaveCount(1);
+  await seconds(page, 10);
+  await E(page, () => window.__simEngine.deliverShock(150, 'test'));
+  await page.waitForFunction(() => (window.__simEngine.state.defib.shockCount || 0) >= 1);
+  await seconds(page, 5);
+  expect((await stageLogs(page)).length).toBe(0);
+  expect(await E(page, () => (window.__simEngine.state.interventionCounts || {}).Defib || 0)).toBe(0);
+  await E(page, () => window.__simEngine.triggerROSC());
+  await seconds(page, 10);
+  await expect.poll(() => stageLogs(page)).toEqual([expect.stringMatching(/^Stage: ROSC/)]);
+});
