@@ -226,6 +226,10 @@ test('each course is released separately: ETC needs entitlements.etc, ALS needs 
   await assertSucceeds(user('admin1').ref('courseImages/etc/img2').set({ src: png, credit: 'ETC slide 4', modality: 'X-ray', w: 800, h: 600 }));
   await assertFails(user('admin1').ref('courseImages/etc/img3').set({ src: 'https://example.org/x.png', credit: 'x' }));
   await assertFails(user('admin1').ref('courseImages/etc/img3').set({ src: png }));
+  // Only the JPEG, PNG and WebP pictures the upload screen accepts (data/auth.js): not SVG, which can carry script
+  await assertFails(user('admin1').ref('courseImages/etc/img3').set({ src: 'data:image/svg+xml;base64,PHN2Zz4=', credit: 'x' }));
+  await assertFails(user('admin1').ref('courseImages/etc/img3').set({ src: 'data:image/png,notbase64', credit: 'x' }));
+  await assertSucceeds(user('admin1').ref('courseImages/etc/img4').set({ src: 'data:image/webp;base64,UklGRg==', credit: 'x' }));
   await assertFails(user('admin1').ref('courseImages/etc/img3').set({ src: png, credit: 'x', extra: 1 }));
 });
 
@@ -236,6 +240,7 @@ test('a course image shown on the monitor: one image on the session, shape check
   await assertSucceeds(anon().ref(`sessions/${CODE}/courseImage`).remove());
   await assertFails(anon().ref(`sessions/${CODE}/courseImage`).set({ key: 'course:img1', src: 'https://example.org/x.png', credit: 'x', ts: 1 }));
   await assertFails(anon().ref(`sessions/${CODE}/courseImage`).set({ key: 'course:img1', src: png, credit: 'x', ts: 1, other: 1 }));
+  await assertFails(anon().ref(`sessions/${CODE}/courseImage`).set({ key: 'course:img1', src: 'data:image/svg+xml;base64,PHN2Zz4=', credit: 'x', ts: 1 }));
   await assertFails(anon().ref(`sessions/${CODE}/courseImage`).set({ key: 'course:img1', src: 'data:image/png;base64,' + 'A'.repeat(1000001), credit: 'x', ts: 1 }));
 });
 

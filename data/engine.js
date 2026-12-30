@@ -179,15 +179,21 @@
             const { id } = dosesRef.current.splice(at, 1)[0];
             Array.from(timerDoseRef.current).forEach(([timer, dose]) => { if (dose === id) clearSimTimer(timer); });
         };
+        // Counts the sim clock (state.time), not wall-clock seconds, so "+2:00 fast forward" also
+        // brings forward anything due in those two minutes (a drug wearing off, a delayed effect).
         const simTimeout = (fn, seconds, dose = null) => {
             const runId = stateRef.current ? stateRef.current.runId : null;
-            let left = Math.max(0, Math.round(Number(seconds) || 0));
+            const wait = Math.max(0, Math.round(Number(seconds) || 0));
+            const startTime = Number(stateRef.current && stateRef.current.time);
+            const dueAt = Number.isFinite(startTime) ? startTime + wait : null;
+            let left = wait;   // used only if the sim clock cannot be read
             const id = setInterval(() => {
                 const now = stateRef.current;
                 if (!now || now.runId !== runId || now.isFinished) { clearSimTimer(id); return; }
                 if (!now.isRunning) return;
-                left -= 1;
-                if (left > 0) return;
+                const t = Number(now.time);
+                if (dueAt !== null && Number.isFinite(t)) { if (t < dueAt) return; }
+                else { left -= 1; if (left > 0) return; }
                 clearSimTimer(id);
                 fn();
             }, 1000);
@@ -1936,19 +1942,25 @@
             // WAVE 5 / ITEM 7 (same class of defect as the ROSC no-op): with no audio context yet
             // — the "Tap to Enable Sound" gesture not having happened — this returned silently, so the
             // button looked broken. Say why instead.
-            if (!audioCtxRef.current) {
+            // Only when switching ON a sound that would play on this device: turning a sound off, or
+            // switching one on that plays on the monitor, needs no audio here.
+            const playsHere = stateRef.current && !stateRef.current.isMuted && isAudioRouted(stateRef.current);
+            const isOn = !!(stateRef.current && stateRef.current.activeLoops && stateRef.current.activeLoops[type]);
+            if (!audioCtxRef.current && playsHere && !isOn) {
                 addLogEntry(`Continuous sound "${type}" was not started: audio has not been enabled on this device yet. Tap the sound prompt on the monitor (or any control on this page) first.`, 'warning');
                 dispatch({ type: 'SET_NOTIFICATION', payload: { msg: 'Audio not enabled yet — tap to enable sound first', type: 'warning', id: Date.now() } });
                 return;
             }
-            if (loopNodesRef.current[type]) {
-                stopAudioLoop(type);
-                const newLoops = {...state.activeLoops}; delete newLoops[type];
+            // On/off follows the synced list, not what happens to be playing on this device: with sound
+            // sent to the monitor (or muted) nothing plays here, so the old check could never switch a
+            // sound off. The reconciling effect below starts and stops the actual sound on each device.
+            const loops = (stateRef.current && stateRef.current.activeLoops) || {};
+            if (loops[type]) {
+                const newLoops = {...loops}; delete newLoops[type];
                 dispatch({type: 'UPDATE_AUDIO_LOOPS', payload: newLoops});
                 addLogEntry(`Audio Loop Stopped: ${type}`, 'manual');
             } else {
-                startAudioLoop(type);
-                dispatch({type: 'UPDATE_AUDIO_LOOPS', payload: {...state.activeLoops, [type]: true}});
+                dispatch({type: 'UPDATE_AUDIO_LOOPS', payload: {...loops, [type]: true}});
                 addLogEntry(`Audio Loop Started: ${type}`, 'manual');
             }
         };

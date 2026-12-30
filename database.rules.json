@@ -258,7 +258,7 @@
         "courseImage": {
           ".validate": "newData.hasChildren(['key', 'src', 'credit', 'ts'])",
           "key": { ".validate": "newData.isString() && newData.val().length <= 120" },
-          "src": { ".validate": "newData.isString() && newData.val().beginsWith('data:image/') && newData.val().length <= 1000000" },
+          "src": { ".validate": "newData.isString() && newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,/) && newData.val().length <= 1000000" },
           "credit": { ".validate": "newData.isString() && newData.val().length <= 400" },
           "modality": { ".validate": "newData.isString() && newData.val().length <= 16" },
           "ts": { ".validate": "newData.isNumber()" },
@@ -395,7 +395,7 @@
         ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin'",
         "$imageId": {
           ".validate": "newData.hasChildren(['src', 'credit'])",
-          "src": { ".validate": "newData.isString() && newData.val().beginsWith('data:image/') && newData.val().length <= 1000000" },
+          "src": { ".validate": "newData.isString() && newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,/) && newData.val().length <= 1000000" },
           "credit": { ".validate": "newData.isString() && newData.val().length <= 400" },
           "modality": { ".validate": "newData.isString() && newData.val().length <= 16" },
           "w": { ".validate": "newData.isNumber()" },
