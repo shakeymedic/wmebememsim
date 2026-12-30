@@ -48,7 +48,7 @@
                 const cur = stateRef.current;
                 if (cur.isFinished) return;
                 if (RG.isPulseless(cur.rhythm)) return;     // already re-arrested another way
-                dispatch({ type: 'UPDATE_VITALS', payload: arrestVitals(cur.baseVitals) });
+                dispatch({ type: 'UPDATE_VITALS', payload: arrestVitals(cur.baseVitals), releaseManual: RESET_HOLD_KEYS });
                 changeRhythm(fromRhythm, 'refibrillation', { note: 're-arrest after ROSC' });
                 dispatch({ type: 'SET_FLASH', payload: 'red' });
             }, delay);
@@ -82,7 +82,7 @@
                 refibTimerRef.current = null;
                 const now = stateRef.current;
                 if (!now || now.isFinished || RG.canonical(now.rhythm) !== RG.canonical(convertedTo)) return;
-                dispatch({ type: 'UPDATE_VITALS', payload: arrestVitals(now.baseVitals) });
+                dispatch({ type: 'UPDATE_VITALS', payload: arrestVitals(now.baseVitals), releaseManual: RESET_HOLD_KEYS });
                 changeRhythm('VF', 'refibrillation', { note: 're-arrest after ROSC' });
                 addLogEntry('VF has recurred after ROSC (refibrillation). Restart CPR and the shockable pathway.', 'danger', true);
                 dispatch({ type: 'SET_FLASH', payload: 'red' });
@@ -359,7 +359,7 @@
             if (!rule.chance || !rule.to) return;
             if (Math.random() < rule.chance) {
                 if (RG.isPulseless(rule.to)) {
-                    dispatch({ type: 'UPDATE_VITALS', payload: arrestVitals(cur.baseVitals) });
+                    dispatch({ type: 'UPDATE_VITALS', payload: arrestVitals(cur.baseVitals), releaseManual: RESET_HOLD_KEYS });
                     changeRhythm(rule.to, 'drug', { agent: label });
                 } else if (RG.isPulseless(rid)) {
                     triggerROSC(rule.to, 'drug', { agent: label });
@@ -495,8 +495,11 @@
                 changeRhythm(cur.rhythm, 'defibrillation', { energy: joules, sync, note: 'no change (custom scenario step)' });
                 return;
             }
+            const run = cur.runId;
             setTimeout(() => {
                 const now = stateRef.current;
+                // Finish, or a new scenario loaded, inside that second: the shock belongs to the old run.
+                if (now.isFinished || now.runId !== run) return;
                 if (!now.defibStep || now.defibStep.done || now.defibStep.index !== index) return;
                 if (index + 1 >= steps.length) {
                     dispatch({ type: 'SET_DEFIB_STEP', payload: { index: steps.length, since: Number(now.time) || 0, done: true } });
@@ -548,7 +551,12 @@
                 return;
             }
             const underlying = pacing.electrical ? pacing.underlying : RG.canonical(cur.rhythm);
-            const ownRate = pacing.electrical ? ((pacing.pre && pacing.pre.hr) || 0) : ((cur.vitals && cur.vitals.hr) || 0);
+            // The patient's own rate as SHOWN (drug effects included), on both sides of capture. Comparing
+            // the shown rate before capture with the stored BASE rate after it flip-flopped capture on
+            // and off every render whenever a rate-lowering drug sat the set rate between the two.
+            const shownHr = (cur.vitals && cur.vitals.hr) || 0;
+            const preOwn = pacing.pre ? (Number.isFinite(Number(pacing.pre.ownHr)) ? Number(pacing.pre.ownHr) : (Number(pacing.pre.hr) || 0)) : 0;
+            const ownRate = pacing.electrical ? preOwn : shownHr;
             const threshold = Number(cur.pacingThreshold) || 70;
             const on = mode === 'pacer' && rate > 0 && output > 0;
             const capable = RG.PACEABLE.indexOf(RG.canonical(underlying)) !== -1;
@@ -558,7 +566,7 @@
 
             if (electrical && !pacing.electrical) {
                 const v = cur.baseVitals || {};
-                const pre = { hr: v.hr, bpSys: v.bpSys, bpDia: v.bpDia, spO2: v.spO2 };
+                const pre = { hr: v.hr, ownHr: shownHr, bpSys: v.bpSys, bpDia: v.bpDia, spO2: v.spO2 };
                 dispatch({ type: 'SET_PACING', payload: { electrical: true, mechanical: false, underlying: RG.canonical(underlying), pre } });
                 changeRhythm('Paced', 'pacing', { note: `electrical capture at ${output}mA, ${rate}/min` });
                 dispatch({ type: 'UPDATE_VITALS', payload: { hr: rate } });
