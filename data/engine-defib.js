@@ -165,7 +165,7 @@
             if (stacked) {
                 nextDefib.shockableShocks = d.shockableShocks || 0;   // does not advance the ROSC ladder
                 dispatch({ type: 'SET_DEFIB_STATE', payload: nextDefib });
-                addLogEntry(`Second shock delivered ${Math.round((now - d.lastShockAt) / 1000)}s after the last one — stacked shocks give no additional benefit. Two minutes of good CPR between shocks is the intervention. Flagged.`, 'warning', true,
+                addLogEntry(`Second shock delivered ${Math.round((now - d.lastShockAt) / 1000)}s after the last one — outside a witnessed, monitored arrest with pads already on (where RCUK allows up to three quick shocks at the start), give single shocks with two minutes of good CPR between them. Flagged.`, 'warning', true,
                     { action: 'Defib', label: 'Defibrillation', missing: ['2 minutes of CPR between shocks'] });
                 changeRhythm(cur.rhythm, 'defibrillation', { energy: joules, sync: false, note: 'stacked shock, no change' });
                 return;
@@ -280,7 +280,7 @@
                 dispatch({ type: 'SET_DEFIB_STATE', payload: nextDefib });
                 // Never blocked — flagged. A defibrillator in SYNC mode will not discharge into VF,
                 // and that is itself the teaching point.
-                addLogEntry(`SYNC mode armed in ${RG.labelFor(cur.rhythm)} — a real defibrillator will not discharge in SYNC without an R wave. Switch to unsynchronised defibrillation. Flagged.`, 'danger', true,
+                addLogEntry(`SYNC mode armed in ${RG.labelFor(cur.rhythm)} — in SYNC a defibrillator may not discharge at all (VF has no R wave to sync to) and syncing delays the shock. Pulseless rhythms need an unsynchronised shock. Flagged.`, 'danger', true,
                     { action: 'Cardioversion', label: 'Synchronised Cardioversion', missing: ['unsynchronised mode for a pulseless rhythm'] });
                 changeRhythm(cur.rhythm, 'cardioversion', { energy: joules, sync: true, note: 'no R wave, device would not fire' });
                 return;

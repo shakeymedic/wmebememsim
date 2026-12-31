@@ -901,14 +901,17 @@
     // E8 support: a sensible STARTING potassium for scenarios that never declared one, so the two
     // flagship metabolic scenarios have a real endpoint. Explicit scenario vitals always win.
     const inferPotassium = (scenario) => {
+        // A scenario whose text only mentions hyperkalaemia as a RISK opts out (inferPotassium: false).
+        if (scenario && scenario.inferPotassium === false) return null;
         const txt = scenarioText(scenario);
         if (txt.indexOf('hyperkal') !== -1) return 7.1;
         if (txt.indexOf('hypokal') !== -1) return 2.4;
         if (txt.indexOf('dka') !== -1 || txt.indexOf('ketoacid') !== -1) return 5.4;
-        if (txt.indexOf('crush') !== -1 || txt.indexOf('rhabdo') !== -1) return 6.2;
-        if (txt.indexOf('renal failure') !== -1 || txt.indexOf('dialysis') !== -1) return 6.0;
         if (txt.indexOf('addisonian') !== -1) return 5.8;
-        if (txt.indexOf('pyloric') !== -1 || txt.indexOf('vomit') !== -1) return 3.2;
+        if (txt.indexOf('pyloric') !== -1 || txt.indexOf('hyperemesis') !== -1) return 3.2;
+        // Jake, 31 Dec 2026: guess a starting K only for these named conditions. Words such as
+        // 'vomit', 'rhabdo', 'crush', 'renal failure' or 'dialysis' gave an abnormal K to scenarios
+        // (glaucoma, a fall, serotonin syndrome, hypercalcaemia, poisonings) that do not have one.
         return null;
     };
 
@@ -1448,7 +1451,8 @@
         'Pacing':             ['pacing', 'bradycardia algorithm', 'heart block'],
         'Thrombolysis':       ['thrombolysis', 'thrombolytic'],
         'Blood':              ['haemorrhage', 'transfus', 'blood protocol', 'major haemorrhage'],
-        'Hydrocortisone':     ['steroid', 'adrenal', 'addison', 'anaphyl', 'thyroid'],
+        // No 'anaphyl': steroids are not an anaphylaxis treatment (RCUK), see NOT_ANAPHYLAXIS_TREATMENT.
+        'Hydrocortisone':     ['steroid', 'adrenal', 'addison', 'thyroid'],
         'Dexamethasone':      ['steroid', 'asthma', 'copd', 'meningitis', 'croup'],
         'Furosemide':         ['furosemide', 'diuretic', 'heart failure', 'pulmonary oedema'],
         'GTNInfusion':        ['gtn', 'nitrate', 'heart failure', 'pulmonary oedema'],
@@ -1466,7 +1470,7 @@
         'Cyproheptadine':     ['serotonin', 'cyproheptadine'],
         'T3T4':               ['myxoedema', 'thyroid', 'liothyronine'],
         'Nimodipine':         ['sah', 'subarachnoid', 'nimodipine', 'vasospasm'],
-        'Chlorphenamine':     ['antihistamine', 'anaphyl'],
+        'Chlorphenamine':     ['antihistamine'],
         'Heparin':            ['lmwh', 'anticoagul', 'heparin', 'thrombo'],
     };
 

@@ -40,3 +40,26 @@ test('child: arrest-dose IV adrenaline with a pulse uses child wording; insulin/
   expect(await logHas(page, /^Glucose \(\d+ml\) administered/)).toBe(false);
   expect(errors).toEqual([]);
 });
+
+// Jake's card, 31 Dec 2026 ("Draft my recommendations"): fluid response per scenario, starting K only
+// for named conditions, no anaphylaxis objective credit for steroids/antihistamines.
+test('fluids help where they are a main treatment; K is guessed only for named conditions', async ({ page }) => {
+  await openController(page);
+  const r = await page.evaluate(() => {
+    const M = window.__EngineModel, I = window.__pkInternals;
+    const sc = id => window.ALL_SCENARIOS.find(s => s.id === id);
+    const fr = id => M.fluidResponsiveness(sc(id));
+    return {
+      apoplexy: fr('AM046'), hyperca: fr('AM033'), tls: fr('AM062'), tamponade: fr('AM039'), apo: fr('AM011'),
+      kGlaucoma: I.inferPotassium(sc('AM057')), kSerotonin: I.inferPotassium(sc('AM036')), kHyperca: I.inferPotassium(sc('AM033')),
+      kMdma: I.inferPotassium(sc('TX008')), kDka: I.inferPotassium(sc('AM013')), kHyperK: I.inferPotassium(sc('AM004')), kPyloric: I.inferPotassium(sc('PA016')),
+      hydroAnaph: window.OBJECTIVE_TRIGGERS.Hydrocortisone, chlorAnaph: window.OBJECTIVE_TRIGGERS.Chlorphenamine
+    };
+  });
+  for (const k of ['apoplexy', 'hyperca', 'tls']) { expect(r[k].overload, k).toBe(false); expect(r[k].factor, k).toBeGreaterThan(1); }
+  expect(r.tamponade.overload).toBe(false);
+  expect(r.apo.overload).toBe(true);
+  expect(r.kGlaucoma).toBeNull(); expect(r.kSerotonin).toBeNull(); expect(r.kHyperca).toBeNull(); expect(r.kMdma).toBeNull();
+  expect(r.kDka).toBe(5.4); expect(r.kHyperK).toBe(7.1); expect(r.kPyloric).toBe(3.2);
+  expect(r.hydroAnaph).not.toContain('anaphyl'); expect(r.chlorAnaph).not.toContain('anaphyl');
+});
