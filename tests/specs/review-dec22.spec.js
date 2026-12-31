@@ -196,3 +196,36 @@ test('an intubated ICU patient who is barely ventilated climbs past 8 kPa; malig
   expect(r.mhFull).toBe(300);
   expect(r.mhAfter3).toBeGreaterThan(150);   // still more than half there three minutes after dantrolene
 });
+
+test('Gemini check 30 Dec: a typed temperature is not pushed by warming already running; no GCS above 3 in arrest', async ({ page }) => {
+  await openController(page);
+  const r = await page.evaluate(() => {
+    const M = window.__EngineModel;
+    const I = window.__pkInternals;
+    const entry = I.buildDrugEntry('Cooling', window.INTERVENTIONS.Cooling, 0, 1, {});
+    const muted = M.muteDrugsFor([entry], 'temp');
+    const base = { temp: 40 };
+    for (let t = 1; t <= 1800; t++) M.applyDriveTick(base, muted, t);
+    const base2 = { temp: 40 };
+    for (let t = 1; t <= 1800; t++) M.applyDriveTick(base2, [entry], t);
+    return { mutedTemp: base.temp, liveTemp: base2.temp, suppressed: M.ARREST_SUPPRESSED.slice() };
+  });
+  expect(r.mutedTemp).toBe(40);
+  expect(r.liveTemp).toBeLessThan(40);
+  expect(r.suppressed).toContain('gcs');
+});
+
+test('Gemini check 30 Dec: a glucose bolus still lifts the BM while an insulin infusion is running', async ({ page }) => {
+  await openController(page);
+  const r = await page.evaluate(() => {
+    const I = window.__pkInternals;
+    const M = window.__EngineModel;
+    const ins = I.buildDrugEntry('InsulinInfusion', window.INTERVENTIONS.InsulinInfusion, 0, 1, {});
+    const dex = I.buildDrugEntry('Dextrose', window.INTERVENTIONS.Dextrose, 0, 1, {});
+    const t = 1200;
+    return { withDex: (M.drugOffsets([ins, dex], t).bm || 0), insOnly: (M.drugOffsets([ins], t).bm || 0), driven: !!M.drivenVitals([ins], t).bm };
+  });
+  expect(r.driven).toBe(true);
+  expect(r.insOnly).toBe(0);
+  expect(r.withDex).toBeGreaterThan(0);
+});

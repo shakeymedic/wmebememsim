@@ -179,15 +179,21 @@
             const { id } = dosesRef.current.splice(at, 1)[0];
             Array.from(timerDoseRef.current).forEach(([timer, dose]) => { if (dose === id) clearSimTimer(timer); });
         };
+        // Counts the sim clock (state.time), not wall-clock seconds, so "+2:00 fast forward" also
+        // brings forward anything due in those two minutes (a drug wearing off, a delayed effect).
         const simTimeout = (fn, seconds, dose = null) => {
             const runId = stateRef.current ? stateRef.current.runId : null;
-            let left = Math.max(0, Math.round(Number(seconds) || 0));
+            const wait = Math.max(0, Math.round(Number(seconds) || 0));
+            const startTime = Number(stateRef.current && stateRef.current.time);
+            const dueAt = Number.isFinite(startTime) ? startTime + wait : null;
+            let left = wait;   // used only if the sim clock cannot be read
             const id = setInterval(() => {
                 const now = stateRef.current;
                 if (!now || now.runId !== runId || now.isFinished) { clearSimTimer(id); return; }
                 if (!now.isRunning) return;
-                left -= 1;
-                if (left > 0) return;
+                const t = Number(now.time);
+                if (dueAt !== null && Number.isFinite(t)) { if (t < dueAt) return; }
+                else { left -= 1; if (left > 0) return; }
                 clearSimTimer(id);
                 fn();
             }, 1000);
@@ -848,7 +854,14 @@
             if (isPaedsWf) {
                 if (key === 'AdrenalineIV') logMsg = `IV Adrenaline (${scenario.wetflag.adrenaline}mcg) administered.`;
                 if (key === 'Lorazepam') logMsg = `IV Lorazepam (${scenario.wetflag.lorazepam}mg) administered.`;
-                if (key === 'InsulinDextrose') logMsg = `Glucose (${scenario.wetflag.glucose}ml) administered.`;
+                if (key === 'InsulinDextrose') {
+                    // RCUK hyperkalaemia shift dose for a child: soluble insulin 0.1 units/kg (max 10 units) with
+                    // glucose 10% 5 ml/kg (max 250 ml). This was logged as the WETFLAG glucose alone.
+                    const w = Number(scenario.wetflag.weight);
+                    logMsg = Number.isFinite(w) && w > 0
+                        ? `Insulin ${+Math.min(w * 0.1, 10).toFixed(1)} units (0.1 units/kg, max 10) with glucose 10% ${Math.round(Math.min(w * 5, 250))} ml (5 ml/kg, max 250 ml) given for hyperkalaemia.`
+                        : 'Insulin 0.1 units/kg (max 10 units) with glucose 10% 5 ml/kg (max 250 ml) given for hyperkalaemia.';
+                }
             }
             // PART 5 — PAEDIATRIC DOSING NOTES (RCUK 2025). These are COACHING LINES, never blocks:
             // the facilitator always gets to give the drug. The dose actually logged is the
@@ -1029,7 +1042,9 @@
             // anaphylaxis presenting as "Peanut reaction" was excluded.
             const ANAPHYLAXIS_ADRENALINE = ['AdrenalineIM', 'AdrenalineIV', 'AdrenalinePush', 'AdrenalineInfusion'];
             const looksAnaphylactic = isAnaphylaxisScenario(scenario);
-            if (looksAnaphylactic && ANAPHYLAXIS_ADRENALINE.indexOf(key) !== -1) {
+            // 1 mg IV adrenaline in a patient WITH a pulse is an overdose (handled below), never an improvement:
+            // RCUK 2021, IV adrenaline in anaphylaxis is for experienced specialists, in small titrated doses.
+            if (looksAnaphylactic && ANAPHYLAXIS_ADRENALINE.indexOf(key) !== -1 && !(key === 'AdrenalineIV' && !isArrest)) {
                 // RCUK: improvement after the FIRST correct dose of IM adrenaline is the expected
                 // clinical course, and the 5-minute repeat is the next step if it does not come.
                 announce = true;
@@ -1148,7 +1163,10 @@
             // the pk envelope so it is time-limited and wears off, exactly like the real thing.
             // =====================================================================================
             if (key === 'AdrenalineIV' && !isArrest) {
-                addLogEntry(`⚠ 1 mg IV ADRENALINE GIVEN TO A PATIENT WITH A PULSE (${RG.labelFor(cur.rhythm)}). This is a TEN-FOLD to TWENTY-FOLD overdose for a perfusing patient — the peri-arrest / anaphylaxis doses are 50-100 mcg IV (push-dose) or 500 mcg IM. Expect a hypertensive, tachycardic response; watch for arrhythmia, pulmonary oedema and myocardial ischaemia.`, 'danger', true, { action: key, label: action.label, missing: ['a pulseless rhythm (1 mg IV is an ARREST dose)'] });
+                const childOd = scenario.ageRange === 'Paediatric' || ageBandOf(scenario) !== 'adult';
+                addLogEntry(childOd
+                    ? `⚠ ARREST-DOSE IV ADRENALINE (10 mcg/kg) GIVEN TO A CHILD WITH A PULSE (${RG.labelFor(cur.rhythm)}). This is a cardiac arrest dose; in anaphylaxis a child with a pulse needs IM adrenaline (10 mcg/kg, max 500 mcg) and IV adrenaline only from a specialist in small titrated doses. Expect a hypertensive, tachycardic response; watch for arrhythmia, pulmonary oedema and myocardial ischaemia.`
+                    : `⚠ 1 mg IV ADRENALINE GIVEN TO A PATIENT WITH A PULSE (${RG.labelFor(cur.rhythm)}). This is a TEN-FOLD to TWENTY-FOLD overdose for a perfusing patient — the peri-arrest / anaphylaxis doses are 50-100 mcg IV (push-dose) or 500 mcg IM. Expect a hypertensive, tachycardic response; watch for arrhythmia, pulmonary oedema and myocardial ischaemia.`, 'danger', true, { action: key, label: action.label, missing: ['a pulseless rhythm (1 mg IV is an ARREST dose)'] });
                 dispatch({ type: 'SET_NOTIFICATION', payload: { msg: '1mg IV adrenaline in a PERFUSING patient — flagged. Modelling the consequence.', type: 'danger', id: Date.now() } });
                 // The consequence rides on its own entry so it is additive to the drug's normal
                 // effect, independently capped, and fully gone within ~10 min.
@@ -1157,7 +1175,9 @@
                     pk: { onset: 15, peak: 75, plateau: 180, offset: 600, maxDoses: 3 }
                 });
                 if (overdose) dispatch({ type: 'ADD_ACTIVE_DRUG', payload: overdose });
-                dispatch({ type: 'TRIGGER_SPEAK', payload: 'My heart is pounding — my chest feels tight and my head is thumping.' });
+                // Only a patient who is awake and old enough to say it (not a baby or young child, not GCS 12 or below)
+                const canTalk = ageBandOf(scenario) !== 'infant' && ageBandOf(scenario) !== 'toddler' && !(Number(cur.vitals && cur.vitals.gcs) <= 12);
+                if (canTalk) dispatch({ type: 'TRIGGER_SPEAK', payload: childOd ? 'My heart is going really fast and my chest hurts.' : 'My heart is pounding — my chest feels tight and my head is thumping.' });
             }
 
             // =====================================================================================
@@ -1807,6 +1827,18 @@
         //   'auto':  deterministic — ROSC at the SECOND rhythm check after adrenaline, provided
         //            compressions are running. Without adrenaline it does not happen.
         //   fixed shock numbers and 'never': the facilitator decides (ROSC button / override).
+        // RCUK PLS: a child's arrest dose is 10 micrograms/kg (max 1 mg); NLS: a newborn's 20 micrograms/kg.
+        const adrenalineDueText = (cur) => {
+            const sc = (cur && cur.scenario) || {};
+            const band = ageBandOf(sc);
+            const child = sc.ageRange === 'Paediatric' || sc.ageRange === 'Neonate' || band !== 'adult';
+            if (!child) return 'Adrenaline 1 mg';
+            const w = Number(sc.wetflag && sc.wetflag.weight);
+            const newborn = sc.ageRange === 'Neonate' || /neonat|newborn/i.test(sc.title || '');
+            const per = newborn ? 20 : 10;
+            const mcg = Number.isFinite(w) && w > 0 ? Math.min(Math.round(w * per), 1000) : null;
+            return `Adrenaline ${per} micrograms/kg${newborn ? '' : ' (max 1 mg)'}${mcg ? ` = ${mcg} micrograms` : ''}`;
+        };
         const nonShockableRhythmCheck = (cur) => {
             const rid = RG.canonical(cur.rhythm);
             if (!RG.isPulseless(rid) || RG.isShockable(rid)) return;
@@ -1814,7 +1846,7 @@
             const adrenaline = drugOnBoard(cur, 'AdrenalineIV');
             if (pol === 'auto') {
                 if (!adrenaline) {
-                    addLogEntry(`Rhythm check: still ${RG.labelFor(rid)}. Adrenaline 1 mg is due as soon as possible in a non-shockable rhythm.`, 'warning');
+                    addLogEntry(`Rhythm check: still ${RG.labelFor(rid)}. ${adrenalineDueText(cur)} is due as soon as possible in a non-shockable rhythm.`, 'warning');
                     return;
                 }
                 const checks = ((cur.defib && cur.defib.adrChecks) || 0) + 1;
@@ -1936,19 +1968,25 @@
             // WAVE 5 / ITEM 7 (same class of defect as the ROSC no-op): with no audio context yet
             // — the "Tap to Enable Sound" gesture not having happened — this returned silently, so the
             // button looked broken. Say why instead.
-            if (!audioCtxRef.current) {
+            // Only when switching ON a sound that would play on this device: turning a sound off, or
+            // switching one on that plays on the monitor, needs no audio here.
+            const playsHere = stateRef.current && !stateRef.current.isMuted && isAudioRouted(stateRef.current);
+            const isOn = !!(stateRef.current && stateRef.current.activeLoops && stateRef.current.activeLoops[type]);
+            if (!audioCtxRef.current && playsHere && !isOn) {
                 addLogEntry(`Continuous sound "${type}" was not started: audio has not been enabled on this device yet. Tap the sound prompt on the monitor (or any control on this page) first.`, 'warning');
                 dispatch({ type: 'SET_NOTIFICATION', payload: { msg: 'Audio not enabled yet — tap to enable sound first', type: 'warning', id: Date.now() } });
                 return;
             }
-            if (loopNodesRef.current[type]) {
-                stopAudioLoop(type);
-                const newLoops = {...state.activeLoops}; delete newLoops[type];
+            // On/off follows the synced list, not what happens to be playing on this device: with sound
+            // sent to the monitor (or muted) nothing plays here, so the old check could never switch a
+            // sound off. The reconciling effect below starts and stops the actual sound on each device.
+            const loops = (stateRef.current && stateRef.current.activeLoops) || {};
+            if (loops[type]) {
+                const newLoops = {...loops}; delete newLoops[type];
                 dispatch({type: 'UPDATE_AUDIO_LOOPS', payload: newLoops});
                 addLogEntry(`Audio Loop Stopped: ${type}`, 'manual');
             } else {
-                startAudioLoop(type);
-                dispatch({type: 'UPDATE_AUDIO_LOOPS', payload: {...state.activeLoops, [type]: true}});
+                dispatch({type: 'UPDATE_AUDIO_LOOPS', payload: {...loops, [type]: true}});
                 addLogEntry(`Audio Loop Started: ${type}`, 'manual');
             }
         };

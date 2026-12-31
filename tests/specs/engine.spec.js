@@ -140,6 +140,27 @@ test.describe('Defibrillation and drug rules', () => {
     expect(await st(page, 'S.rhythm')).toBe('Sinus Bradycardia');
   });
 
+  test('demand pacing with a rate-lowering drug on board captures once and holds (no capture flip-flop)', async ({ page }) => {
+    await eng(page, "E.changeRhythm('Complete Heart Block', 'test')");
+    await page.waitForTimeout(200);
+    await eng(page, "E.dispatch({ type: 'UPDATE_VITALS', payload: { hr: 50 } })");
+    await eng(page, "E.applyIntervention('IV Access')");
+    await page.waitForTimeout(100);
+    await eng(page, "E.applyIntervention('Metoprolol')");
+    await eng(page, "E.dispatch({ type: 'FAST_FORWARD', payload: 600 })");
+    await expect.poll(() => st(page, 'S.vitals.hr')).toBeLessThan(45);
+    expect(await st(page, 'S.baseVitals.hr')).toBeGreaterThanOrEqual(45);
+    const before = await st(page, '(S.log || []).length');
+    await deviceEvent(page, code, 'DEVICE_MODE', { mode: 'pacer' });
+    await deviceEvent(page, code, 'PACER_UPDATE', { rate: 45, output: 100, demand: true });
+    await expect.poll(() => st(page, 'S.rhythm')).toBe('Paced');
+    await page.waitForTimeout(1500);
+    expect(await st(page, 'S.rhythm')).toBe('Paced');
+    const inhibited = await st(page, "(S.log || []).filter(e => /INHIBITED/.test(e.msg || e.message || e.text || '')).length");
+    expect(inhibited).toBe(0);
+    expect((await st(page, '(S.log || []).length')) - before).toBeLessThan(15);
+  });
+
   test('atropine does nothing for broad-complex complete heart block; isoprenaline speeds the escape', async ({ page }) => {
     await eng(page, "E.changeRhythm('Complete Heart Block', 'test')");
     await page.waitForTimeout(200);

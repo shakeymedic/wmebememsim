@@ -478,7 +478,9 @@
         return Math.min(lim[1], Math.max(lim[0], v));
     };
     // Vitals a pulseless patient cannot express. Suppressed from the drug envelope during arrest.
-    const ARREST_SUPPRESSED = ['hr', 'bpSys', 'bpDia', 'rr', 'spO2'];
+    // gcs too: a drug given before the arrest (naloxone, glucose) must not show a GCS above 3
+    // on a pulseless patient.
+    const ARREST_SUPPRESSED = ['hr', 'bpSys', 'bpDia', 'rr', 'spO2', 'gcs'];
     // Derived from the registry, NOT a local copy. The old literal included 'VT', which is
     // why VT-with-a-pulse (AM024) was treated as an arrest by the drug envelope.
     const PULSELESS_RHYTHMS = RG.PULSELESS;
@@ -600,6 +602,8 @@
             // 300 s of spin-up keeps the switch-on smooth without blunting the rate.
             const ramp = Math.max(0, Math.min(1, (el - d.onset) / DRIVE_RAMP_SECONDS));
             d.drives.forEach(dr => {
+                // A typed obs stays: a drive already running stops acting on it (muteDrugsFor).
+                if (d.muted && d.muted[dr.vital]) return;
                 const cur = base[dr.vital];
                 if (typeof cur !== 'number' || !Number.isFinite(cur)) return;
                 // Rapid cooling of dangerous hyperthermia: a faster rate while above the threshold.
@@ -693,7 +697,6 @@
     // additive but not unbounded: two doses of atropine give +40, ten doses still give +40.
     const drugOffsets = (activeDrugs, t) => {
         const perKey = {};
-        const driven = drivenVitals(activeDrugs, t);
         // Each entry contributes its OWN effect (a repeat dose can differ from the first: a
         // weight-scaled child's dose, a rhythm-dependent HR response), summed per drug. The ceiling
         // then scales the drug's summed contribution down so it never exceeds maxDoses full doses.
@@ -704,6 +707,10 @@
             const w = f * (Number(d.dose) || 1);
             bucket.f += w;
             const eff = d.effect || {};
+            // A vital this entry is RATE-DRIVING (warming/cooling temperature, insulin glucose) is
+            // owned by applyDriveTick in base space, so this entry's own envelope for it would count
+            // twice. Only THIS entry's: a glucose bolus during an insulin infusion still lifts the BM.
+            const ownDriven = drivenVitals([d], t);
             // Summed per VITAL, so an entry can be muted for one vital (see muteDrugsFor) and
             // still act on the others.
             Object.keys(eff).forEach(field => {
@@ -711,6 +718,7 @@
                 if (!Number.isFinite(amt) || !EFFECT_TARGETS[field]) return;
                 EFFECT_TARGETS[field].forEach(([vital, scale]) => {
                     if (d.muted && d.muted[vital]) return;
+                    if (ownDriven[vital]) return;
                     bucket.sums[vital] = (bucket.sums[vital] || 0) + amt * w * scale;
                 });
             });
@@ -720,9 +728,6 @@
             const b = perKey[k];
             const cap = b.f > b.maxDoses ? b.maxDoses / b.f : 1;
             Object.keys(b.sums).forEach(vital => {
-                // A rate-driven vital (warming/cooling temperature, insulin glucose/K+) is owned
-                // by applyDriveTick in base space. Adding the envelope too would double-count.
-                if (driven[vital]) return;
                 out[vital] = (out[vital] || 0) + b.sums[vital] * cap;
             });
         });
@@ -896,14 +901,17 @@
     // E8 support: a sensible STARTING potassium for scenarios that never declared one, so the two
     // flagship metabolic scenarios have a real endpoint. Explicit scenario vitals always win.
     const inferPotassium = (scenario) => {
+        // A scenario whose text only mentions hyperkalaemia as a RISK opts out (inferPotassium: false).
+        if (scenario && scenario.inferPotassium === false) return null;
         const txt = scenarioText(scenario);
         if (txt.indexOf('hyperkal') !== -1) return 7.1;
         if (txt.indexOf('hypokal') !== -1) return 2.4;
         if (txt.indexOf('dka') !== -1 || txt.indexOf('ketoacid') !== -1) return 5.4;
-        if (txt.indexOf('crush') !== -1 || txt.indexOf('rhabdo') !== -1) return 6.2;
-        if (txt.indexOf('renal failure') !== -1 || txt.indexOf('dialysis') !== -1) return 6.0;
         if (txt.indexOf('addisonian') !== -1) return 5.8;
-        if (txt.indexOf('pyloric') !== -1 || txt.indexOf('vomit') !== -1) return 3.2;
+        if (txt.indexOf('pyloric') !== -1 || txt.indexOf('hyperemesis') !== -1) return 3.2;
+        // Jake, 31 Dec 2026: guess a starting K only for these named conditions. Words such as
+        // 'vomit', 'rhabdo', 'crush', 'renal failure' or 'dialysis' gave an abnormal K to scenarios
+        // (glaucoma, a fall, serotonin syndrome, hypercalcaemia, poisonings) that do not have one.
         return null;
     };
 
@@ -1443,7 +1451,8 @@
         'Pacing':             ['pacing', 'bradycardia algorithm', 'heart block'],
         'Thrombolysis':       ['thrombolysis', 'thrombolytic'],
         'Blood':              ['haemorrhage', 'transfus', 'blood protocol', 'major haemorrhage'],
-        'Hydrocortisone':     ['steroid', 'adrenal', 'addison', 'anaphyl', 'thyroid'],
+        // No 'anaphyl': steroids are not an anaphylaxis treatment (RCUK), see NOT_ANAPHYLAXIS_TREATMENT.
+        'Hydrocortisone':     ['steroid', 'adrenal', 'addison', 'thyroid'],
         'Dexamethasone':      ['steroid', 'asthma', 'copd', 'meningitis', 'croup'],
         'Furosemide':         ['furosemide', 'diuretic', 'heart failure', 'pulmonary oedema'],
         'GTNInfusion':        ['gtn', 'nitrate', 'heart failure', 'pulmonary oedema'],
@@ -1461,7 +1470,7 @@
         'Cyproheptadine':     ['serotonin', 'cyproheptadine'],
         'T3T4':               ['myxoedema', 'thyroid', 'liothyronine'],
         'Nimodipine':         ['sah', 'subarachnoid', 'nimodipine', 'vasospasm'],
-        'Chlorphenamine':     ['antihistamine', 'anaphyl'],
+        'Chlorphenamine':     ['antihistamine'],
         'Heparin':            ['lmwh', 'anticoagul', 'heparin', 'thrombo'],
     };
 
