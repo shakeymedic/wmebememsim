@@ -276,7 +276,9 @@ test('a shock from the defib counts as "Defib given": the VF arrest stage moves 
   await pressStart(page);
   await expect(page.getByTestId('stage-panel')).toHaveCount(1);
   await seconds(page, 10);
-  await E(page, () => window.__simEngine.deliverShock(150, 'test'));
+  // A first shock converts by chance about 1 time in 7, which moved the stage early and failed this
+  // test at random. Pin the dice so this shock fails; the pulse comes back with triggerROSC below.
+  await E(page, () => { Math.random = () => 0.99; window.__simEngine.deliverShock(150, 'test'); });
   await page.waitForFunction(() => (window.__simEngine.state.defib.shockCount || 0) >= 1);
   await seconds(page, 5);
   expect((await stageLogs(page)).length).toBe(0);

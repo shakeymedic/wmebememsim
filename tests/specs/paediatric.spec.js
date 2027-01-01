@@ -55,7 +55,7 @@ test('paediatric doses: atropine, adenosine, IM adrenaline, amiodarone, buccal m
   expect(r.atropine1).toBe('IV Atropine 200 mcg administered (20 mcg/kg).');
   expect(r.atropine5).toBe('IV Atropine 500 mcg administered (20 mcg/kg).');      // max 0.5 mg up to 11 years
   expect(r.atropine13).toBe('IV Atropine 600 mcg administered (20 mcg/kg).');     // 300-600 mcg at 12-17 years
-  expect(r.ad1).toBe('0.1-0.2 mg/kg (2-4 mg)');
+  expect(r.ad1).toBe('0.1-0.2 mg/kg (2-4 mg), max 6 mg');
   expect(r.ad2).toBe('0.3 mg/kg (6 mg)');
   expect(r.adBig).toBe('0.3 mg/kg (18 mg)');                                       // max 12-18 mg
   expect(r.adNeo).toEqual(['150 mcg/kg (525 mcg)', '250 mcg/kg (875 mcg)', '300 mcg/kg (1050 mcg)']);
@@ -118,11 +118,11 @@ test('a child in the simulator: the log gives weight-based doses and RCUK coachi
   await page.waitForFunction(() => window.__simEngine.state.scenario.patientAge === 5);
   await page.evaluate(() => { const e = window.__simEngine; e.start(); e.applyIntervention('IV Access'); e.applyIntervention('Adenosine'); e.applyIntervention('AdrenalineIM'); e.applyIntervention('AdrenalineIM'); });
   const msgs = () => page.evaluate(() => window.__simEngine.state.log.map(l => l.msg));
-  await expect.poll(async () => (await msgs()).some(m => /^Adenosine 0\.1-0\.2 mg\/kg \(1\.8-3\.6 mg\) given/.test(m))).toBe(true);
+  await expect.poll(async () => (await msgs()).some(m => /^Adenosine 0\.1-0\.2 mg\/kg \(1\.8-3\.6 mg\), max 6 mg given/.test(m))).toBe(true);
   await expect.poll(async () => (await msgs()).some(m => /REFRACTORY anaphylaxis/.test(m))).toBe(true);   // the last line
   const log = await msgs();
   expect(log.some(m => /^Paediatric adenosine \(RCUK 2025\)/.test(m))).toBe(true);
-  expect(log.some(m => /max 6 mg|MINIMUM 100 mcg/.test(m))).toBe(false);
+  expect(log.some(m => /MINIMUM 100 mcg/.test(m))).toBe(false);
   expect(log.filter(m => /^IM Adrenaline 150 micrograms/.test(m)).length).toBe(2);
   expect(log.some(m => /REFRACTORY anaphylaxis/.test(m))).toBe(true);
   expect(errors).toEqual([]);

@@ -996,7 +996,7 @@
             const perKg = [150, 250, 300][Math.min(n, 3) - 1];
             return `${perKg} mcg/kg${wt ? ` (${Math.round(perKg * wt)} mcg)` : ''}`;
         }
-        if (n === 1) return `0.1-0.2 mg/kg${wt ? ` (${round1(0.1 * wt)}-${round1(0.2 * wt)} mg)` : ''}`;
+        if (n === 1) return `0.1-0.2 mg/kg${wt ? ` (${round1(Math.min(6, 0.1 * wt))}-${round1(Math.min(6, 0.2 * wt))} mg)` : ''}, max 6 mg`;
         return `0.3 mg/kg${wt ? ` (${round1(Math.min(18, 0.3 * wt))} mg)` : ''}`;
     };
     const paediatricDoseNotes = (key, scenario, ctx = {}) => {
@@ -1020,7 +1020,7 @@
                     notes.push(`Neonatal adenosine (RCUK 2025): 150 mcg/kg, increasing in steps of 50-100 mcg/kg every 1-2 min (max 300 mcg/kg). This dose: ${perKg} mcg/kg${wt ? ` = ${Math.round(perKg * wt)} mcg` : ''}. Large saline flush, ECG monitoring.`);
                 } else {
                     notes.push(count === 1
-                        ? `Paediatric adenosine (RCUK 2025): 0.1-0.2 mg/kg${wt ? ` (${round1(0.1 * wt)}-${round1(0.2 * wt)} mg)` : ''} IV/IO with a large saline flush and ECG monitoring. If SVT persists after at least 1 min: 0.3 mg/kg${wt ? ` (${round1(Math.min(18, 0.3 * wt))} mg)` : ''}, max 12-18 mg.`
+                        ? `Paediatric adenosine (RCUK 2025): 0.1-0.2 mg/kg${wt ? ` (${round1(Math.min(6, 0.1 * wt))}-${round1(Math.min(6, 0.2 * wt))} mg)` : ''}, max 6 mg, IV/IO with a large saline flush and ECG monitoring. If SVT persists after at least 1 min: 0.3 mg/kg${wt ? ` (${round1(Math.min(18, 0.3 * wt))} mg)` : ''}, max 12-18 mg.`
                         : `Paediatric adenosine (RCUK 2025), SVT persisting: 0.3 mg/kg${wt ? ` (${round1(Math.min(18, 0.3 * wt))} mg)` : ''}, max 12-18 mg, at least 1 min after the previous dose.`);
                 }
                 break;
