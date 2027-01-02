@@ -667,6 +667,18 @@
             addLogEntry(on ? 'Patient notes can be opened on the patient screens (facilitator)' : 'Patient notes hidden from the patient screens (facilitator)', 'system');
         };
         const [showJoin, setShowJoin] = useState(false);
+        // Decision 8 (start-up review 2 Jan 2027, draft): with ONE patient screen that shows everything,
+        // opening the defib puts it in front of the team's only monitor, switched off. Ask first.
+        // To drop it, make askBeforeDefib() return false.
+        const [defibAsk, setDefibAsk] = useState(null);
+        const askBeforeDefib = () => {
+            const screens = remoteClients.filter(c => !/^monitor-/.test(String(c.role || '')));
+            return screens.length === 1 && String(screens[0].role || '') === 'screen:all' && !remoteClients.some(c => c.role === 'defib');
+        };
+        const openDefibPanel = (then) => {
+            const go = () => { sim.dispatch({ type: 'SET_DEFIB_PANEL', payload: true }); if (then) then(); };
+            if (askBeforeDefib()) setDefibAsk(() => go); else go();
+        };
         const [showFlagsModal, setShowFlagsModal] = useState(false);
         // Alarm tones now live in the shared engine (so the STUDENT monitor alarms too) and are routed
         // by `audioOutput`. This screen no longer owns an AudioContext, which also removes the risk of
@@ -1447,8 +1459,8 @@
             setUndoable({ key, type: act.type === 'continuous' ? 'continuous' : 'bolus', label: act.label, since, id: Date.now() });
         };
         const openDefib = () => {
-            if (!state.defibPanelOpen) sim.dispatch({ type: 'SET_DEFIB_PANEL', payload: true });
-            setTimeout(() => { try { const el = document.querySelector('[data-testid="defib-panel"]'); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 80);
+            const scroll = () => setTimeout(() => { try { const el = document.querySelector('[data-testid="defib-panel"]'); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 80);
+            if (!state.defibPanelOpen) openDefibPanel(scroll); else scroll();
         };
         const arrestBtn = 'min-h-[48px] rounded font-bold uppercase text-xs tracking-wide flex flex-col items-center justify-center leading-tight border active:scale-95 transition-transform px-1';
         const subLine = (t) => <span className="text-[10px] font-mono font-normal normal-case tracking-normal opacity-90">{t}</span>;
@@ -1620,6 +1632,18 @@
                         )}
                         {setUpButton('max-md:hidden')}
                         {showSetup && PS && PS.PatientSetup && <PS.PatientSetup sim={sim} addLogEntry={addLogEntry} onClose={() => setShowSetup(false)} />}
+                        {defibAsk && (
+                            <Modal label="Show the defib on the only screen?" onClose={() => setDefibAsk(null)} fixed>
+                                <div className="bg-slate-800 border border-amber-500 rounded-lg p-5 max-w-md w-full space-y-3" data-testid="defib-ask">
+                                    <h3 className="font-bold text-white text-lg">Show the defib on the team's only screen?</h3>
+                                    <p className="text-sm text-slate-300">The patient screen will show the defib <b>in front of the monitor</b>. It starts switched off, so the team turns it on. They can go back to the monitor with the <b>Monitor</b> button at the top left of that screen.</p>
+                                    <div className="flex flex-wrap gap-2 justify-end">
+                                        <Button variant="secondary" onClick={() => setDefibAsk(null)}>Cancel</Button>
+                                        <Button variant="warning" data-testid="defib-ask-go" onClick={() => { const go = defibAsk; setDefibAsk(null); go(); }}><Lucide icon="zap" className="w-4 h-4"/> Show the defib</Button>
+                                    </div>
+                                </div>
+                            </Modal>
+                        )}
                         {!isRunning && !notStarted && !state.isFinished && (
                             <span data-testid="paused-badge" role="status" className="max-md:hidden h-8 px-2 flex items-center rounded border border-slate-500 bg-slate-900 text-slate-200 text-[11px] font-bold uppercase tracking-wider">{restoredPaused ? 'Paused after reload · press START to carry on' : 'Paused'}</span>
                         )}
@@ -2048,7 +2072,7 @@
                                 title="Dual-trace LEAD II / PADS arrest layout on the student monitor. Does not open the defibrillator.">
                                  <Lucide icon="activity" className="w-4 h-4"/> {arrestPanelOpen ? "Close Arrest View" : "Arrest View"}
                             </Button>
-                            <Button variant="outline" onClick={() => sim.dispatch({type: 'SET_DEFIB_PANEL', payload: !defibPanelOpen})} className={`w-full ${defibPanelOpen ? 'bg-amber-900/30 border-amber-500 text-amber-300' : 'text-amber-400 border-amber-500/50'}`}
+                            <Button variant="outline" onClick={() => { if (defibPanelOpen) sim.dispatch({type: 'SET_DEFIB_PANEL', payload: false}); else openDefibPanel(); }} className={`w-full ${defibPanelOpen ? 'bg-amber-900/30 border-amber-500 text-amber-300' : 'text-amber-400 border-amber-500/50'}`}
                                 title="Opens a working defibrillator ON the student monitor, with the obs still visible alongside it.">
                                  <Lucide icon="zap" className="w-4 h-4"/> {defibPanelOpen ? "Close Defib" : "Defib"}
                             </Button>

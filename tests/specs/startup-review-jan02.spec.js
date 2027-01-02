@@ -128,3 +128,20 @@ test('Decision 7 (draft): after Finish and a reload, the start screen reopens th
   await expect(page.getByText('Marker note for the debrief').first()).toBeAttached();
   expect(errors).toEqual([]);
 });
+
+test('Decision 8 (draft): with one patient screen, the Defib button asks before covering the monitor', async ({ page, context }) => {
+  const errors = trackErrors(page);
+  const code = await openController(page);
+  await startQuickSim(page, { folded: true });
+  await page.locator('[data-testid="controller-toolbar"]').getByRole('button', { name: 'START' }).click();
+  const screen = await context.newPage();
+  await screen.goto(`/index.html?mode=monitor&session=${code}`);
+  await expect(screen.getByTestId('screen-waiting')).toHaveCount(0, { timeout: 15000 });
+  await expect.poll(() => page.evaluate(() => ((window.__simEngine.state.remotePresence || {}).clients || []).filter(c => c.role === 'screen:all').length), { timeout: 15000 }).toBe(1);
+  await page.getByRole('button', { name: 'Defib', exact: true }).first().click();
+  await expect(page.getByTestId('defib-ask')).toBeVisible();
+  expect(await page.evaluate(() => window.__simEngine.state.defibPanelOpen)).toBe(false);
+  await page.getByTestId('defib-ask-go').click();
+  await expect.poll(() => page.evaluate(() => window.__simEngine.state.defibPanelOpen)).toBe(true);
+  expect(errors).toEqual([]);
+});
