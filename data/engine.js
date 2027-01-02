@@ -208,6 +208,9 @@
             // A new run's id is decided here, once, so the shadow copy and React agree on it.
             if ((action.type === 'LOAD_SCENARIO' || action.type === 'RESTORE_SESSION') && !action.runId) action = { ...action, runId: newRunId() };
             // Nothing scheduled by the previous run may fire into the new one.
+            // A new patient with no ventilator of their own: what the last patient's ventilator reported is ignored
+            // until that ventilator reports again (a closed page never does; a real one still linked does within seconds).
+            if (action.type === 'LOAD_SCENARIO' && !(action.payload && action.payload.ventSim)) window.__ventForget = (Number(window.__ventForget) || 0) + 1;
             if (action.type === 'LOAD_SCENARIO' || action.type === 'RESTORE_SESSION' || action.type === 'CLEAR_SESSION') { clearSimTimers(); pendingEffectsRef.current = []; dosesRef.current = []; }
             let enhancedAction = { ...action, currentState: stateRef.current };
 
@@ -242,6 +245,8 @@
                     impTargets.hr = vits.hr > nb.hr + 10 ? Math.max(nb.hr, vits.hr - 15) : (vits.hr < nb.hr - 15 ? Math.min(nb.hr, vits.hr + 10) : vits.hr);
                     impTargets.bpSys = vits.bpSys < nb.bpSys - 10 ? Math.min(nb.bpSys, vits.bpSys + 15) : (vits.bpSys > 160 ? Math.round(vits.bpSys * 0.85) : vits.bpSys);
                     impTargets.spO2 = Math.max(vits.spO2, Math.min(99, vits.spO2 + 5));
+                    const nRrI = Number(nb.rr) || 16, rrI = Number(vits.rr);
+                    if (rrI > 0) impTargets.rr = rrI > nRrI + 4 ? Math.max(nRrI, rrI - 5) : (rrI < nRrI - 4 ? Math.min(nRrI, rrI + 3) : rrI);
                 }
                 // Trends operate in BASE space (see the precedence comment): snapshot the base, not
                 // the displayed vitals, or the trend would swallow whatever the drugs are contributing.
@@ -268,6 +273,10 @@
                      detTargets.hr = vits.hr < nb.hr * 0.75 ? Math.max(20, vits.hr - 10) : Math.max(vits.hr, Math.min(hrCap, vits.hr + 20));
                      detTargets.bpSys = Math.min(vits.bpSys, Math.max(40, vits.bpSys - 20));
                      detTargets.spO2 = Math.min(vits.spO2, Math.max(60, vits.spO2 - 10));
+                     // Breathing moves too (start-up review, 2 Jan 2027: a "worse" patient kept a normal rate): faster,
+                     // unless it is already slow for age, when it slows further. Not in arrest or with no rate.
+                     const nRr = Number(nb.rr) || 16, rrNow = Number(vits.rr);
+                     if (rrNow > 0) detTargets.rr = rrNow < nRr * 0.75 ? Math.max(4, rrNow - 2) : Math.max(rrNow, Math.min(Math.round(nRr * 2.5), rrNow + 6));
                  }
                  if (scen?.vbg && window.calculateDynamicVbg) {
                      const nextVbg = window.calculateDynamicVbg(scen.vbg, vits, stateRef.current.activeInterventions, 0, 'deteriorate');
@@ -645,6 +654,13 @@
             if (alarmSensors.ecg && (v.rr < th.rr.low || v.rr > th.rr.high)) fire('rr', 'alert');
         }, [state.vitals.hr, state.vitals.spO2, state.vitals.rr, state.rhythm, state.isRunning, state.isMuted, state.audioOutput, isMonitorMode, state.activeInterventions, state.audioLive, state.pausedAt, soundScreen]);
         
+        // The gas clock: note every second of the run which causes of a changing gas are present, so a gas
+        // reflects how long the patient has been shocked or under-breathing, not how long since the last gas.
+        useEffect(() => {
+            if (isMonitorMode || !state.isRunning || !state.scenario || !window.trackGasCauses) return;
+            window.trackGasCauses(state.scenario, state.vitals, state.activeInterventions, state.time);
+        }, [state.time, state.isRunning]);
+
         // Auto mode only measures while a cuff is actually on (it resumes when the cuff goes back on).
         // The countdown rides the sim clock (TICK_TIME), so it waits for START like everything else;
         // a reading can still be taken by hand before then.
@@ -881,6 +897,11 @@
                     && (scenario.vbgClinicalState === 'septic_shock' || /seps|septic/i.test(scenario.title || ''));
                 logMsg = isPaedsWf ? `Fluid Bolus (${scenario.wetflag.fluids}ml) administered.`
                     : adultSepsis ? `Fluid Bolus (250ml, NICE NG253 sepsis) administered.` : `Fluid Bolus (500ml) administered.`;
+            }
+            // Isolated head injury: NICE NG232 1.3.17 gives its own tranexamic acid dose (read 2 Jan 2027), not the
+            // bleeding-trauma dose on the button.
+            if (key === 'TXA' && scenario && ['AT003', 'PT002'].indexOf(scenario.id) !== -1) {
+                logMsg = 'IV Tranexamic Acid administered. Isolated head injury with GCS 12 or less, within 2 hours of injury (NICE NG232): 2 g IV bolus from age 16; under 16, 15 to 30 mg/kg IV bolus (maximum 2 g).';
             }
             if (isPaedsWf) {
                 if (key === 'AdrenalineIV') {
@@ -1391,7 +1412,15 @@
                 // treatment is given: dantrolene for malignant hyperthermia, a relaxant when it has worn off,
                 // and so on (data/ventprofiles.js ANAES_TREAT).
                 if (now.vent && window.VENT_PROFILES && window.VENT_PROFILES.ANAES_TREAT) {
-                    const VPT = window.VENT_PROFILES, ended = (now.vent.probs || []).filter(id => (VPT.ANAES_TREAT[id] || []).indexOf(key) !== -1);
+                    const VPT = window.VENT_PROFILES;
+                    // Anaphylaxis is not over after one small bolus (QRH 3-1: "repeat as necessary ... consider starting
+                    // an adrenaline infusion after three boluses"): it ends with the second bolus or an infusion
+                    // (full check, 2 Jan 2027; the number is the simulator's own).
+                    const anBoluses = Number((stateRef.current.interventionCounts || {}).AdrenalineIVSmall || 0) + Number((stateRef.current.interventionCounts || {}).AdrenalinePush || 0);
+                    const ended = (now.vent.probs || []).filter(id => id === 'anaph'
+                        ? (key === 'AdrenalineInfusion' || ((VPT.ANAES_TREAT.anaph || []).indexOf(key) !== -1 && anBoluses >= 2))
+                        : (VPT.ANAES_TREAT[id] || []).indexOf(key) !== -1);
+                    if (!ended.length && key !== 'AdrenalineInfusion' && (now.vent.probs || []).indexOf('anaph') !== -1 && (VPT.ANAES_TREAT.anaph || []).indexOf(key) !== -1) addLogEntry('Anaphylaxis: partial response to the first adrenaline bolus. Repeat; consider an infusion.', 'system');
                     if (ended.length) {
                         dispatch({ type: 'SET_VENT_CONFIG', payload: { probs: now.vent.probs.filter(id => ended.indexOf(id) === -1) } });
                         const nameOf = (id) => VPT.ANAES_LABEL[id] || (VPT.PROBLEMS.filter(x => x.id === id)[0] || {}).label || id;

@@ -118,7 +118,7 @@ window.addSimDetails({
     fluidBal: 'Urine 90 mL in the last 6 hours.',
     drugs: {
       reg: [['Paracetamol', '1 g oral', '06, 12, 18, 24', '18:00'], ['Amlodipine', '10 mg oral', '08:00', '08:00'], ['Alfacalcidol', '0.25 micrograms oral', '08:00', '08:00'], ['Dalteparin', '2,500 units subcutaneous', '18:00', '18:00']],
-      prn: [['Oxycodone', '10 mg oral', '4-hourly', '{t-180}'], ['Naloxone', '100 to 200 micrograms IV, repeat every 2 minutes', 'As needed', 'Not given'], ['Cyclizine', '50 mg IV', '8-hourly', '{t-200}']],
+      prn: [['Oxycodone', '10 mg oral', '4-hourly', '{t-180}'], ['Naloxone', '100 to 200 micrograms IV, then 100 micrograms at 1 minute intervals if no response', 'As needed', 'Not given'], ['Cyclizine', '50 mg IV', '8-hourly', '{t-200}']],
       fluids: [['Morphine PCA 1 mg/mL', '1 mg bolus, 5-minute lockout, no background', 'Theatre recovery, day 0']],
       note: 'Pain team: "Not reviewed (weekend)". Oxycodone written by the on-call doctor for "breakthrough pain despite PCA".'
     },

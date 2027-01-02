@@ -299,13 +299,13 @@ window.generateVbg = (clinicalState = "normal") => {
         case "copd_retainer": vbg = { pH: 7.30, pCO2: 9.5, pO2: 4.5, HCO3: 34, BE: 8, Lac: 1.2, K: 4.0, Glu: 6.0, Ketones: 0.2 }; break;
         case "respiratory_acidosis_acute": vbg = { pH: 7.15, pCO2: 9.5, pO2: 3.0, HCO3: 24, BE: 0, Lac: 1.5, K: 4.1, Glu: 6.2, Ketones: 0.2 }; break;
         case "metabolic_acidosis_severe": vbg = { pH: 6.90, pCO2: 6.0, pO2: 3.5, HCO3: 10, BE: -22, Lac: 12.0, K: 6.5, Glu: 6.0, Ketones: 0.4 }; break;
-        case "metabolic_alkalosis": vbg = { pH: 7.50, pCO2: 5.8, pO2: 5.2, HCO3: 30, BE: 6, Lac: 1.0, K: 3.0, Glu: 5.5, Ketones: 0.2 }; break;
-        case "hyperkalemia": vbg = { pH: 7.35, pCO2: 5.0, pO2: 4.8, HCO3: 22, BE: -2, Lac: 1.5, K: 7.5, Glu: 6.0, Ketones: 0.2 }; break;
+        case "metabolic_alkalosis": vbg = { pH: 7.50, pCO2: 5.8, pO2: 5.2, HCO3: 34, BE: 10, Lac: 1.0, K: 3.0, Glu: 5.5, Ketones: 0.2 }; break;
+        case "hyperkalemia": vbg = { pH: 7.35, pCO2: 5.0, pO2: 4.8, HCO3: 20, BE: -4, Lac: 1.5, K: 7.5, Glu: 6.0, Ketones: 0.2 }; break;
         case "hyponatremia": vbg = { pH: 7.40, pCO2: 5.3, pO2: 5.0, HCO3: 24, BE: 0, Lac: 1.2, K: 4.0, Na: 115, Glu: 5.5, Ketones: 0.2 }; break;
-        case "gi_bleed": vbg = { pH: 7.32, pCO2: 4.8, pO2: 4.2, HCO3: 20, BE: -4, Lac: 3.5, K: 4.1, Glu: 6.5, Ketones: 1.5 }; break; 
+        case "gi_bleed": vbg = { pH: 7.32, pCO2: 4.8, pO2: 4.2, HCO3: 18, BE: -7, Lac: 3.5, K: 4.1, Glu: 6.5, Ketones: 1.5 }; break; 
         case "hypercalcemia": vbg = { pH: 7.42, pCO2: 5.3, pO2: 5.0, HCO3: 24, BE: 0, Lac: 1.2, K: 4.0, Ca: 1.75, Glu: 5.5, Ketones: 0.2 }; break;   // Ca is IONISED (the gas measures it): about half a total Ca of 3.5
-        case "hypothermia": vbg = { pH: 7.30, pCO2: 5.0, pO2: 4.0, HCO3: 22, BE: -2, Lac: 2.5, K: 3.5, Glu: 4.5, Ketones: 0.3 }; break;
-        case "co_poisoning": vbg = { pH: 7.35, pCO2: 5.0, pO2: 4.5, HCO3: 18, BE: -6, Lac: 4.0, K: 4.0, Glu: 6.0, Ketones: 0.2 }; break;
+        case "hypothermia": vbg = { pH: 7.30, pCO2: 5.0, pO2: 4.0, HCO3: 18, BE: -7, Lac: 2.5, K: 3.5, Glu: 4.5, Ketones: 0.3 }; break;
+        case "co_poisoning": vbg = { pH: 7.35, pCO2: 5.0, pO2: 4.5, HCO3: 20, BE: -4, Lac: 4.0, K: 4.0, Glu: 6.0, Ketones: 0.2 }; break;
         default: break;
     }
     return vbg;
@@ -334,7 +334,7 @@ window.gasDriftLimits = (age) => {
     return { sys: 65, rr: 12 };
 };
 window.calculateDynamicVbg = (startVbg, currentVitals, activeInterventions, timeSeconds, trendDirection = null, since = null, age = null) => {
-    if (!startVbg) return { pH: 7.4, pCO2: 5.0, pO2: 12.0, HCO3: 24, Lac: 1.0, K: 4.0, Glu: 5.5, Ketones: 0.2 };
+    if (!startVbg) return { pH: 7.4, pCO2: 5.0, pO2: 5.0, HCO3: 24, Lac: 1.0, K: 4.0, Glu: 5.5, Ketones: 0.2 };
     let vbg = { ...startVbg };
     // A facilitator-triggered improvement/deterioration is an explicit clinical state change. Apply it
     // to the runtime VBG baseline so the next repeat gas changes even before time-based physiology accrues.
@@ -373,14 +373,15 @@ window.calculateDynamicVbg = (startVbg, currentVitals, activeInterventions, time
 // steer) ARE the gas's pH and K+, so the result on the monitor follows treatment. Everything else
 // comes from the scenario's gas as before (calculateDynamicVbg), and the pH also carries that
 // model's own time drift (hypoventilation, ventilation, shock) on top of the patient's pH.
-window.liveVbg = (scenario, vitals, activeInterventions, timeSeconds) => {
-    const s = scenario || {};
-    const start = s.vbg || (s.investigations && s.investigations.vbg) || (window.generateVbg ? window.generateVbg('normal') : null);
-    const v = vitals || {};
-    const ai = activeInterventions instanceof Set ? activeInterventions : new Set(activeInterventions || []);
+// How long each cause of a changing gas (slow breathing, assisted ventilation, shock, insulin) has been
+// present, in minutes. The engine calls this every second of the run (data/engine.js), so the gas clock
+// starts when the cause starts: before (full check, 2 Jan 2027) it started at the first gas request, so a
+// gas taken ten minutes into a shocked state looked like one taken at its onset.
+window.trackGasCauses = (s, v, ai, now) => {
+    s = s || {}; v = v || {};
+    ai = ai instanceof Set ? ai : new Set(ai || []);
     // When each cause was first seen, per scenario run (reset by a new scenario or a clock that
     // has gone back).
-    const now = Number(timeSeconds) || 0;
     const G = window.__gasSince = window.__gasSince || { id: null, last: 0, t: {} };
     if (G.id !== (s.id || null) || now < G.last - 5) { G.id = s.id || null; G.t = {}; }
     G.last = now;
@@ -389,6 +390,16 @@ window.liveVbg = (scenario, vitals, activeInterventions, timeSeconds) => {
     const on = { hypo: v.rr < lim.rr && !vent, vent, shock: v.spO2 < 85 || v.bpSys < lim.sys, insulin: ai.has('InsulinInfusion') || ai.has('InsulinDextrose') };
     const since = {};
     Object.keys(on).forEach(c => { if (on[c]) { if (!Number.isFinite(G.t[c])) G.t[c] = now; since[c] = (now - G.t[c]) / 60; } else { delete G.t[c]; } });
+    return since;
+};
+
+window.liveVbg = (scenario, vitals, activeInterventions, timeSeconds) => {
+    const s = scenario || {};
+    const start = s.vbg || (s.investigations && s.investigations.vbg) || (window.generateVbg ? window.generateVbg('normal') : null);
+    const v = vitals || {};
+    const ai = activeInterventions instanceof Set ? activeInterventions : new Set(activeInterventions || []);
+    const now = Number(timeSeconds) || 0;
+    const since = window.trackGasCauses(s, v, ai, now);
     const gas = window.calculateDynamicVbg(start, v, ai, now, null, now > 0 ? since : null, s.patientAge);
     const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
     if (Number.isFinite(v.ph)) {

@@ -107,7 +107,9 @@
     // the first-line treatment of each, so the facilitator does not have to press the event off as well.
     // Events with no single treatment (a disconnection, an embolus, the machine faults) are ended by hand.
     var ANAES_TREAT = { mh: ['Dantrolene'], aware: ['Propofol', 'Midazolam'], nmb: ['Roc'], cough: ['Propofol', 'Roc', 'Sux'],
-        laryngo: ['Sux', 'Propofol', 'Roc'], cico: ['FONA'], anaph: ['AdrenalineIVSmall', 'AdrenalinePush'], brady: ['Atropine', 'Glycopyrronium'], endo: ['TubeWithdraw'], block: ['Suction', 'Bronchoscopy'] };
+        laryngo: ['Sux', 'Propofol', 'Roc'], cico: ['FONA'], anaph: ['AdrenalineIVSmall', 'AdrenalinePush'], brady: ['Atropine', 'Glycopyrronium'],
+        // Bronchospasm had no entry, so nothing the team gave ever ended it (start-up review, 2 Jan 2027): the QRH 3-4 bronchodilators.
+        bronch: ['Nebs', 'SalbutamolIV', 'MagSulph', 'Ketamine', 'Aminophylline', 'AdrenalineIVSmall'], endo: ['TubeWithdraw'], block: ['Suction', 'Bronchoscopy'] };
     // What the log says a drug was given as in an anaesthetic scenario (Jake, 23 Dec 2026: the handbook's doses in
     // the anaesthetic sims only; every other scenario keeps its own wording). Read on 23 Dec 2026 in the
     // Association of Anaesthetists' Quick Reference Handbook (June 2023 PDF) and, for the two reversal drugs, the BNF.
@@ -119,7 +121,17 @@
             Ephedrine: 'IV Ephedrine bolus administered (adult 3-12 mg, QRH 2-4).',
             Calcium: 'IV Calcium Gluconate administered (adult: 20 mL of 10%, QRH 3-2).',
             CalciumChloride: 'IV Calcium Chloride administered (adult: 10 mL of 10%, QRH 3-2).',
-            Sugammadex: 'IV Sugammadex administered (routine reversal 2-4 mg/kg; 16 mg/kg is for immediate reversal of rocuronium: BNF). Blockade reversed, spontaneous ventilation returning.'
+            Sugammadex: 'IV Sugammadex administered (routine reversal 2-4 mg/kg; 16 mg/kg is for immediate reversal of rocuronium: BNF). Blockade reversed, spontaneous ventilation returning.',
+            // (full check, 2 Jan 2027: these three logged the emergency department wording in the anaesthetic scenarios)
+            AdrenalineIVSmall: 'IV Adrenaline given as a small bolus (adult 10-100 micrograms, emergency only: QRH 2-4, 2-6).',
+            Dantrolene: 'IV Dantrolene administered (2-3 mg/kg at once, adult about 200 mg; then 1 mg/kg every 5 minutes until ETCO2 is below 6 kPa and temperature below 38.5: QRH 3-8).',
+            Lipid: '20% lipid emulsion given (1.5 mL/kg over 2-3 minutes, then 15 mL/kg/h; repeat the bolus at 5 and 10 minutes; maximum 12 mL/kg: QRH 3-10).'
+        },
+        'an-anaph': { AdrenalineIVSmall: 'IV Adrenaline 50 micrograms (0.5 ml of 1:10 000) administered for anaphylaxis. Repeat as needed; consider an infusion after three boluses (QRH 3-1).' },
+        'an-last': { AdrenalineIVSmall: 'IV Adrenaline in a small dose (1 microgram/kg or less: QRH 3-10).' },
+        'an-aware': {
+            Propofol: 'IV Propofol administered (1 mg/kg, adult 50-100 mg: QRH 2-5).',
+            Alfentanil: 'IV Alfentanil administered (10 micrograms/kg, adult 0.5-1 mg: QRH 2-5).'
         },
         'an-laryngo': {
             Propofol: 'IV Propofol administered (laryngospasm: 0.25-0.5 mg/kg, QRH 3-6).',

@@ -30,7 +30,7 @@ test.describe('Defibrillation and drug rules', () => {
     expect(await eng(page, 'return E.recommendedShockEnergy()')).toBe(150);
   });
 
-  test('Quick Sim starts on "no change, I decide" (start-up review decision 2); library scenarios keep the model', async ({ page }) => {
+  test('Quick Sim starts on "no change, I decide" (start-up review decision 2); library scenarios keep the model, with refibrillation off since 2 Jan 2027', async ({ page }) => {
     expect(await st(page, 'S.defibSettings')).toEqual({ shockResponse: 'never', rOnT: 'never', refib: 'off' });
   });
 

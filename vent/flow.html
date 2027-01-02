@@ -3696,17 +3696,27 @@ function setLinkState(linked, reason, kind) {
 
 /* every device event (settings, modes, alarms, tests) goes to the facilitator's log */
 let lastReport = {text:'', at:0}, reportWindow = {start:0, n:0};
+const alarmSeen = {};
 let REMOTE = false;   /* true while carrying out a facilitator's command: its log lines are the facilitator's */
 function ventReport(t, p) {
   if (!fb.db || !fb.code || !LIVE.linked) return;
   const text = String(t || '').slice(0, 160);
   const now = Date.now();
   if (text === lastReport.text && now - lastReport.at < 3000 && !REMOTE) return;   /* an alarm that flickers */
+  /* One alarm condition is one log line (full check, 2 Jan 2027): a pressure alarm that is raised again on every
+     breath filled the facilitator's log and the debrief count (31 "alarms" from one bronchospasm). It is logged
+     again only after it has been quiet for a minute. */
+  const isAlarm = Object.keys(ALARMS).some(id => ALARMS[id].t === t);
+  if (isAlarm && !REMOTE) {
+    const last = alarmSeen[text] || 0;
+    alarmSeen[text] = now;
+    if (now - last < 60000) return;
+  }
   if (now - reportWindow.start > 60000) reportWindow = {start:now, n:0};
   if (++reportWindow.n > 40) return;                                       /* never flood the log */
   lastReport = {text, at:now};
   try {
-    const payload = {text, p:String(p || 'info').slice(0, 8), alarm:Object.keys(ALARMS).some(id => ALARMS[id].t === t)};
+    const payload = {text, p:String(p || 'info').slice(0, 8), alarm:isAlarm};
     if (REMOTE) payload.by = 'facilitator';
     fb.db.ref('sessions/' + fb.code + '/deviceEvents').push({
       type:'VENT_LOG', payload, ts:now, from:fb.presenceId, device:EMBEDDED ? 'monitor-vent' : 'standalone-vent'
