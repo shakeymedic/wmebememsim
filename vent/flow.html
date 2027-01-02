@@ -1179,7 +1179,16 @@ const aplActive = () => V.mode === 'MAN' || V.standby || !V.power;
 /* the pressure a squeeze of the bag reaches above the circuit's: up to the APL setting, nothing with the valve open */
 function bagDP() {
   if (V.apl <= 0) return 0.5;
-  return Math.max(0, Math.min(V.apl, BAG_SQUEEZE) - baseP());
+  let dp = Math.max(0, Math.min(V.apl, BAG_SQUEEZE) - baseP());
+  /* Hands-free bagging gives a sensible breath, about 7 ml/kg, not everything the APL setting allows (manual sims
+     review, 2 Jan 2027: at APL 30 it gave 1,100 to 1,200 ml a breath and washed the CO2 out). A squeeze by hand
+     still reaches the APL setting. The weight is the one typed for the patient, else the ideal body weight. */
+  if (G.abSq) {
+    const C = P && P.pr && P.pr.C > 0 ? P.pr.C : 0.05;
+    const wt = Math.min(Number(LIVE.config && LIVE.config.lung && LIVE.config.lung.wt) > 0 ? Number(LIVE.config.lung.wt) : calcIBW(), 86);
+    dp = Math.min(dp, wt * 0.007 / C);
+  }
+  return dp;
 }
 /* the Y-piece on the circuit plug: a sealed breathing system, a few millilitres per cmH2O (the system test) */
 function sealedLung() { return {...P.base, C:0.004, R:4, tau:0.016, effort:0, sedated:true, vtBase:0.005}; }

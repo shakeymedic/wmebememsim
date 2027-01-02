@@ -934,7 +934,11 @@
             }
             // Anaesthetic scenarios log the handbook's dose (data/ventprofiles.js ANAES_DOSE); adults only.
             if (ageBandOf(scenario) === 'adult' && scenario.ageRange !== 'Paediatric' && window.VENT_PROFILES && window.VENT_PROFILES.anaesDose) {
-                const anaesLog = window.VENT_PROFILES.anaesDose(scenario.id, key);
+                // The wording follows the event that is running, not only the scenario (manual sims review, 2 Jan 2027:
+                // an anaphylaxis started in the Anaesthetic Quick Sim lost the QRH 3-1 adrenaline line).
+                const vNow = (stateRef.current || {}).vent;
+                const anaphNow = !!(vNow && (vNow.probs || []).indexOf('anaph') !== -1);
+                const anaesLog = (anaphNow && window.VENT_PROFILES.anaesDose(scenario.id, key) && window.VENT_PROFILES.anaesDose('VENT_an-anaph_', key)) || window.VENT_PROFILES.anaesDose(scenario.id, key);
                 if (anaesLog) logMsg = anaesLog;
             }
             // RCUK anaphylaxis (adults and children): no improvement in breathing or circulation
@@ -1103,7 +1107,11 @@
             const looksAnaphylactic = isAnaphylaxisScenario(scenario);
             // 1 mg IV adrenaline in a patient WITH a pulse is an overdose (handled below), never an improvement:
             // RCUK 2021, IV adrenaline in anaphylaxis is for experienced specialists, in small titrated doses.
-            if (looksAnaphylactic && ANAPHYLAXIS_ADRENALINE.indexOf(key) !== -1 && !(key === 'AdrenalineIV' && !isArrest)) {
+            // Not on the anaesthetic machines: there the event model decides the response (a second bolus or an infusion
+            // ends the anaphylaxis), and "repeat IM adrenaline" is the emergency department's line, which appeared
+            // after every small bolus even with no anaphylaxis running (manual sims review, 2 Jan 2027).
+            const onAnaesMachine = !!(window.VENT_PROFILES && window.VENT_PROFILES.isAnaes && (stateRef.current || {}).vent && window.VENT_PROFILES.isAnaes(stateRef.current.vent.model));
+            if (looksAnaphylactic && !onAnaesMachine && ANAPHYLAXIS_ADRENALINE.indexOf(key) !== -1 && !(key === 'AdrenalineIV' && !isArrest)) {
                 // RCUK: improvement after the FIRST correct dose of IM adrenaline is the expected
                 // clinical course, and the 5-minute repeat is the next step if it does not come.
                 announce = true;

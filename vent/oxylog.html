@@ -2535,7 +2535,9 @@ function deviceDefaults() {
   V.sex = LIVE.sex === 'Female' ? 'Female' : 'Male';
   V.set.height = V.sex === 'Female' ? 162 : 174;
   /* an intubated patient: (S)CMV+ at typical post-intubation settings, as in the trainer */
-  if (P.pr.sedated) { V.mode = 'SCMV'; V.set.trig = 0; Object.assign(V.set, {vt:Math.round(calcIBW() * 8 / 10) * 10, rate:18, ie:0.5, peep:5, o2:100}); }
+  if (P.pr.sedated) { V.mode = 'SCMV'; V.set.trig = 0; Object.assign(V.set, {vt:Math.round(calcIBW() * 8 / 10) * 10, rate:P.id === 'normal' ? 12 : 18, ie:0.5, peep:5, o2:100}); }
+  /* (normal lungs start at the device's own default rate of 12, which its minute-volume alarm limits are set for: at 18 the
+     ventilator alarmed 'High minute volume' on its own start settings and washed the CO2 out; manual sims review, 2 Jan 2027) */
   E = null; D = null; active.clear(); inactive.clear(); history.length = 0; helpFor = null; cursor = -1;
   for (const k in M) M[k] = null;
   Object.assign(B, {phase:'exp', t:0, br:null, starts:[], types:[], apnoeaVent:false, missLog:[], tiMaxLog:[], autoLog:[], fightLog:[], lowVtCount:0, highVtCount:0, lossPeepT:0, highPeepCount:0, highPT:0, vols:[], apvP:10, vsP:10, ovl:null, Vee:0, vEndInsp:0, nBreaths:0, vlimit:false, apvLim:false});
