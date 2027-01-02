@@ -643,9 +643,13 @@
             // the oxygen, CO2 and any event went on, so a lost-airway patient was at 50% after a paused discussion.
             // Before the first START the ventilator still breathes for the patient.
             if (state.pausedAt !== null && state.pausedAt !== undefined) return;
+            // The same after a reload and Resume (manual sims review, 2 Jan 2027): the saved session does not keep
+            // pausedAt, so a run that had started (its clock is past zero) and is not running is held too. Before,
+            // the screen said "paused after reload" while the ventilated patient went on changing.
+            if (Number(state.time) > 0) return;
             const id = setInterval(() => dispatch({ type: 'TICK_VENT' }), 1000);
             return () => clearInterval(id);
-        }, [isMonitorMode, state.isRunning, state.isFinished, ventActive, state.pausedAt]);
+        }, [isMonitorMode, state.isRunning, state.isFinished, ventActive, state.pausedAt, Number(state.time) > 0]);
         // The debrief's ventilator record: what the ventilator breathing for the patient measured and
         // was set to, every 15 s of real time (data/ventsim.js reads it).
         useEffect(() => {

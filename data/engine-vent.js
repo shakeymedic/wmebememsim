@@ -233,8 +233,10 @@
         // alveolar ventilation, as it is in life. The trainer's curve above barely moved (a doubled rate took the
         // ETCO2 from 5.0 to 4.5 kPa and it could not go below 3.9), so over-ventilation looked harmless. The
         // patient's usual CO2 is met at the ventilation an anaesthetised or sedated adult needs (about 0.72 of the
-        // awake figure: 7 ml/kg at 12 a minute; 0.9 on the ICU and transport ventilators, whose start settings are
-        // larger). Below half the usual ventilation the store rule further down carries the same law on.
+        // awake figure: 7 ml/kg at 12 a minute). On the ICU and transport ventilators the figure is 0.9: a sedated
+        // patient in the emergency department or ICU is not under general anaesthesia, which lowers CO2 production
+        // by roughly a fifth, and those ventilators' own defaults (8 ml/kg at 12 a minute) then give a normal CO2.
+        // The two figures are the simulator's own, not measurements. Below half the usual ventilation the store rule further down carries the same law on.
         // Awake patients on a mask (NIV, CPAP) keep the curve, which was chosen for them.
         if (cfg.breathing === false || lung.sedated) target = clamp(lung.paco2 * (anaes ? 0.72 : 0.9) / Math.max(r, 0.5), 2.0, 16);
         target = Math.min(target, lung.paco2 + 4) * (lung.vco2 || 1);   // CO2 production scales it (the trainer's rule)

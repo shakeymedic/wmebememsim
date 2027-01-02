@@ -288,9 +288,11 @@
         // airways (more resistance), and blood flowing past unventilated lung. That true shunt (plug)
         // is mixed in by engine-vent.js: more oxygen cannot reach it, and PEEP only partly reopens it.
         if (probs.indexOf('plug') !== -1) { setC(out.C * 0.6); setR(Math.min(80, out.R + 10)); out.plug = PLUG_SHUNT; }
-        // Breath stacking: expiratory flow limitation, so the lungs take four times as long to empty.
+        // Breath stacking: expiratory flow limitation, so the lungs take six times as long to empty.
         // Each breath starts before the last has gone out: intrinsic PEEP builds, worse at a high rate.
-        if (probs.indexOf('trap') !== -1) out.trapX = 4;
+        // (Six, not four, since 2 Jan 2027: the ventilators now start normal lungs at 12 a minute, not 18, and
+        // at 12 the button has to trap as much as it did at 18.)
+        if (probs.indexOf('trap') !== -1) out.trapX = 6;
         // A tube too far down (usually the right main bronchus): one lung takes every breath (half
         // the compliance, a narrower airway) while blood still flows past the other, unventilated
         // lung. That true shunt (oneLung) is mixed in by engine-vent.js, like the mucus plug's.
