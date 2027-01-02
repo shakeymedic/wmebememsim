@@ -159,3 +159,18 @@ test('Decision 9 (draft): Defib Sim puts the defib on the patient screen before 
   await expect(screen.getByTestId('waiting-for-start')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('Decision 10 (draft): Anaesthetic Quick Sim puts the one-press events above the machine section, once', async ({ page }) => {
+  const errors = trackErrors(page);
+  await openController(page);
+  await page.getByRole('button', { name: 'Anaesthetics / ICU', exact: true }).click();
+  await page.locator('[data-quick-device="flow"]').click();
+  await page.getByRole('button', { name: /^Start/ }).last().click();
+  const up = page.getByTestId('anaes-events-up');
+  await expect(up).toBeVisible();
+  await expect(page.getByTestId('mc-events')).toHaveCount(1);
+  const yEvents = (await up.boundingBox()).y;
+  const yMachine = (await page.locator('[data-section="vent"], #section-vent').first().boundingBox() || { y: 1e9 }).y;
+  expect(yEvents).toBeLessThan(yMachine);
+  expect(errors).toEqual([]);
+});

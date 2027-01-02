@@ -1362,6 +1362,10 @@
         // the steering row (flex order), instead of below ARREST, ROSC and WETFLAG; DOM order is unchanged.
         const devFirst = !!(rawScenario && rawScenario.ventSim);
         const anaesFirst = devFirst && !!(window.VENT_PROFILES && window.VENT_PROFILES.isAnaes && window.VENT_PROFILES.isAnaes(window.VENT_PROFILES.modelOf(rawScenario.ventSim.device)));
+        // Decision 10 (start-up review 2 Jan 2027, draft): in Anaesthetic Quick Sim the one-press events, which
+        // the Quick Sim is built around, get their own section straight under the obs instead of sitting
+        // inside the machine section 1 to 1.5 screens down. To drop it, set eventsUp to false.
+        const eventsUp = anaesFirst && !!rawScenario.ventSim.quick && !!(window.VentControls && window.VentControls.MachineEvents);
         const phoneResusOpen = phoneResusMore || !!arrestPanelOpen || !!defibPanelOpen || !!(state.nibp && state.nibp.mode === 'auto');
         const compactTiles = narrowPanel || shortScreen;
         // The vital tiles. The core six (HR, BP, SpO2, RR, Temp, ETCO2) are the big tiles in the
@@ -2303,6 +2307,11 @@
                             </Section>
                         )}
 
+                        {eventsUp && (
+                        <div className="order-[-2] flex-none" data-testid="anaes-events-up">
+                            <window.VentControls.MachineEvents sim={sim} cfg={ventCfg} addLogEntry={addLogEntry} />
+                        </div>
+                        )}
                         {/* ---- ANAESTHESIA: gases, MAC and spirometry on the patient monitor (data/screens/anaescontrol.js). ---- */}
                         {window.AnaesControls && (
                         <Section id="anaes" title="Anaesthesia" summary={window.AnaesControls.summaryOf(state)} defaultOpen={anaesFirst} remember={!quickSim} className={anaesFirst ? 'order-[-2]' : ''}>
@@ -2398,7 +2407,7 @@
                                     <div className="text-amber-300" data-testid="vent-not-connected">{VP.isAnaes(VP.modelOf(ventCfg.model)) ? 'No anaesthetic machine is connected, so events and settings do not change the obs yet' : 'No ventilator is connected, so settings do not change the obs yet'}. Show it on the room monitor, or join a tablet as a patient screen and tick its Ventilator box in Screens.</div>
                                 )}
                                 {/* the one-press events work on the patient with or without a machine connected (23 Dec 2026 review) */}
-                                {ventMirrors.length === 0 && VP.isAnaes(VP.modelOf(ventCfg.model)) && window.VentControls && window.VentControls.MachineEvents && (
+                                {ventMirrors.length === 0 && !eventsUp && VP.isAnaes(VP.modelOf(ventCfg.model)) && window.VentControls && window.VentControls.MachineEvents && (
                                     <div data-testid="vent-events-nomachine"><window.VentControls.MachineEvents sim={sim} cfg={ventCfg} addLogEntry={addLogEntry} /></div>
                                 )}
                                 {ventMirrors.map((m, mi) => {
@@ -2429,7 +2438,7 @@
                                             )}
                                             <div className="text-slate-400">{m.sex}, {m.height} cm, IBW {ibw} kg{' \u00b7 '}Tests: {m.tests}{m.win && m.win !== 'standby' ? ` \u00b7 Window open: ${m.win}` : ''}</div>
                                             {m.lim && !m.lv && <details><summary className="cursor-pointer text-slate-400">Alarm limits</summary><div>{m.lim}</div></details>}
-                                            {window.VentControls && <window.VentControls.VentRemotePanel sim={sim} m={m} cfg={ventCfg} addLogEntry={addLogEntry} first={!ventMirrors.slice(0, mi).some(x => VP.isAnaes(VP.modelOf(x.model)))} />}
+                                            {window.VentControls && <window.VentControls.VentRemotePanel sim={sim} m={m} cfg={ventCfg} addLogEntry={addLogEntry} first={!eventsUp && !ventMirrors.slice(0, mi).some(x => VP.isAnaes(VP.modelOf(x.model)))} />}
                                         </div>
                                     );
                                 })}

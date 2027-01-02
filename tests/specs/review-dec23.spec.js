@@ -96,8 +96,8 @@ test('the one-press events are there before any machine is connected', async ({ 
   await page.getByRole('button', { name: 'Anaesthetics / ICU', exact: true }).click();
   await page.locator('[data-quick-device="flow"]').click();
   await page.getByRole('button', { name: /^Start/ }).last().click();
-  await expandSection(page, 'vent');
-  const ev = page.getByTestId('vent-events-nomachine').getByTestId('mc-events');
+  // Anaesthetic Quick Sim: the events have their own section under the obs (start-up review decision 10)
+  const ev = page.getByTestId('anaes-events-up').getByTestId('mc-events');
   await expect(ev).toContainText('Events (one press)');
   await ev.getByRole('button', { name: /Malignant hyperthermia/ }).click();
   await expect.poll(() => page.evaluate(() => JSON.stringify(window.__simEngine.state.vent && window.__simEngine.state.vent.probs))).toContain('mh');
