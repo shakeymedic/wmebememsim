@@ -2216,7 +2216,10 @@
             // State the mode explicitly at scenario start so an untouched toggle is never a surprise.
             const d = describeDeterioration();
             const mode = stateRef.current.deteriorationMode;
-            addLogEntry(mode === 'auto' && d.declared
+            // After a pause this is a resume: the mode was stated at the first START and is not repeated
+            // (manual sims review, 2 Jan 2027; the log reducer writes "Simulation Resumed").
+            const resumed = (stateRef.current.log || []).some(l => l && l.msg === 'Simulation Started');
+            if (!resumed) addLogEntry(mode === 'auto' && d.declared
                 ? `Deterioration mode: AUTO (scenario declares ${d.type}, rate ${d.rate}) — the patient will deteriorate on their own unless treated. Switch to MANUAL for full manual control.`
                 : 'Deterioration mode: MANUAL — the obs will only change when you change them, or when a drug/trend you start changes them.', 'system');
             dispatch({ type: 'START_SIM' });

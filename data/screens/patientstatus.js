@@ -104,6 +104,11 @@
             headline = (paralysed ? 'Paralysed and apnoeic: NOT being ventilated' : 'Apnoeic: NOT being ventilated')
                 + (vent && (manual || highFlow) && reaches ? ` (the ${ventName} is ${ventWhy})` : '');
             tone = 'red';
+        } else if (ventilating && manual && apnoeic && vent.phys && Number.isFinite(Number(vent.phys.r)) && Number(vent.phys.r) < 0.15) {
+            // Man/Spon with the bag being squeezed but next to nothing reaching the lungs (an open APL valve, a big
+            // leak): "ventilated" would be wrong (start-up review, 2 Jan 2027, AN13).
+            headline = `${tube ? airwayWord + ': b' : 'B'}ag being squeezed on the ${ventName} but almost nothing is going in (check the APL valve)`;
+            tone = 'red';
         } else if (ventilating && manual && !apnoeic) {
             headline = `${tube ? airwayWord + ', b' : 'B'}reathing for themselves on the ${ventName} in Man/Spon`;
             tone = 'cyan';

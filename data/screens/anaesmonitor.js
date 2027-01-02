@@ -114,6 +114,11 @@
         const showN2o = shown.fin2o > 0.5 || shown.etn2o > 0.5 || a.carrier === 'n2o';
         const showAgent = shown.fiag > 0.04 || shown.etag > 0.04 || a.vap > 0;
         const co2On = !!etco2Enabled && meas && Number.isFinite(Number(etco2));
+        // No expired breath reaching the sampler (a disconnection): the machine shows no end-tidal values, so
+        // neither does this monitor: end-tidal oxygen, nitrous oxide, agent and MAC read '--' (start-up review,
+        // 2 Jan 2027: MAC 0.9 stood beside an end-tidal CO2 of 0). Judged from no CO2 and no measured breath.
+        const noExp = co2On && Number(etco2) < 0.3 && !breath;
+        const et = meas && !noExp;
         const gasRow = (key, name, unit, fi, et, dp, colour, testid) => (
             <div className={`grid grid-cols-[1.3fr_1fr_1fr] items-baseline gap-x-2 px-1 rounded ${bad[key] ? (bad[key] === 'hi' ? 'bg-red-900/70 animate-pulse' : 'bg-amber-900/60') : ''}`} data-testid={`am-row-${testid}`}>
                 <span className="font-bold text-sm md:text-base lg:text-lg" style={{ color: colour }}>{name}<span className="ml-1 text-[10px] text-slate-500 font-normal">{unit}</span></span>
@@ -134,13 +139,13 @@
                     <div className="grid grid-cols-[1.3fr_1fr_1fr] gap-x-2 px-1 text-[10px] uppercase tracking-widest text-slate-500 font-bold">
                         <span>Gases</span><span className="text-right">Fi</span><span className="text-right">Et</span>
                     </div>
-                    {gasRow('o2', 'O2', '%', fx(shown.fio2, 0), meas ? fx(shown.eto2, 0) : '--', 0, '#f1f5f9', 'o2')}
+                    {gasRow('o2', 'O2', '%', fx(shown.fio2, 0), et ? fx(shown.eto2, 0) : '--', 0, '#f1f5f9', 'o2')}
                     {gasRow('co2', 'CO2', 'kPa', meas ? fx(shown.fico2, 1) : '--', co2On ? fx(etco2, 1) : '--', 1, '#c084fc', 'co2')}
-                    {showN2o && gasRow('n2o', 'N2O', '%', fx(shown.fin2o, 0), meas ? fx(shown.etn2o, 0) : '--', 0, '#93c5fd', 'n2o')}
-                    {showAgent && gasRow('ag', agent.short, '%', fx(shown.fiag, 1), meas ? fx(shown.etag, 1) : '--', 1, agent.colour, 'ag')}
+                    {showN2o && gasRow('n2o', 'N2O', '%', fx(shown.fin2o, 0), et ? fx(shown.etn2o, 0) : '--', 0, '#93c5fd', 'n2o')}
+                    {showAgent && gasRow('ag', agent.short, '%', fx(shown.fiag, 1), et ? fx(shown.etag, 1) : '--', 1, agent.colour, 'ag')}
                     <div className={`flex items-baseline justify-between px-1 rounded ${bad.mac ? 'bg-amber-900/60' : ''}`} data-testid="am-row-mac">
                         <span className="font-bold text-sm md:text-base lg:text-lg text-slate-200">MAC<span className="ml-1 text-[10px] text-slate-500 font-normal">age {Math.round(age)}</span></span>
-                        <span className="font-mono font-bold text-2xl md:text-3xl lg:text-4xl text-white" data-testid="am-mac">{meas && (showAgent || showN2o) ? fx(mac, 1) : '--'}</span>
+                        <span className="font-mono font-bold text-2xl md:text-3xl lg:text-4xl text-white" data-testid="am-mac">{et && (showAgent || showN2o) ? fx(mac, 1) : '--'}</span>
                     </div>
                 </div>
                 <Curves breath={breath} />
