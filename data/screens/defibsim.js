@@ -179,7 +179,7 @@
                 {!state.isRunning && !state.isFinished && (
                     <div role="status" data-testid="defib-clock-stopped" className="flex items-center gap-2 px-3 py-2 rounded border border-amber-600 bg-amber-950/40 text-amber-200 text-xs">
                         <Lucide icon="clock" className="w-4 h-4 flex-none"/>
-                        {(state.pausedAt === null || state.pausedAt === undefined)
+                        {(state.pausedAt === null || state.pausedAt === undefined) && !(Number(state.time) > 0)
                             ? <span><b>The clock has not started.</b> Log times stay at {fmt(state.time)} until it does. Press START, or it starts by itself at the learner's first action on the defib.</span>
                             : <span><b>Paused.</b> Presses are still logged, all at {fmt(state.time)}, until you press START.</span>}
                     </div>

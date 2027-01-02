@@ -434,7 +434,11 @@
         const clockSeconds = quickSim ? (Number(state.sessionTime) || 0) : time;
         // Not started yet (as opposed to paused by the facilitator, or finished): the controller
         // says so plainly until START is pressed.
-        const notStarted = !isRunning && !state.isFinished && (state.pausedAt === null || state.pausedAt === undefined);
+        // Decision 6 (start-up review 2 Jan 2027, draft): a run restored after a reload has a clock above
+        // zero but no pausedAt (the engine does not keep it), so it is "paused after reload", not set-up.
+        // To drop it, delete `&& !restoredPaused` below and the restoredPaused badge wording.
+        const restoredPaused = !isRunning && !state.isFinished && (state.pausedAt === null || state.pausedAt === undefined) && Number(state.time) > 0;
+        const notStarted = !isRunning && !state.isFinished && (state.pausedAt === null || state.pausedAt === undefined) && !restoredPaused;
         const etco2Shape = etco2Pathology || 'normal';
         const setEtco2Shape = (shape) => sim.dispatch({ type: 'SET_ETCO2_PATHOLOGY', payload: shape });
         
@@ -1617,7 +1621,7 @@
                         {setUpButton('max-md:hidden')}
                         {showSetup && PS && PS.PatientSetup && <PS.PatientSetup sim={sim} addLogEntry={addLogEntry} onClose={() => setShowSetup(false)} />}
                         {!isRunning && !notStarted && !state.isFinished && (
-                            <span data-testid="paused-badge" role="status" className="max-md:hidden h-8 px-2 flex items-center rounded border border-slate-500 bg-slate-900 text-slate-200 text-[11px] font-bold uppercase tracking-wider">Paused</span>
+                            <span data-testid="paused-badge" role="status" className="max-md:hidden h-8 px-2 flex items-center rounded border border-slate-500 bg-slate-900 text-slate-200 text-[11px] font-bold uppercase tracking-wider">{restoredPaused ? 'Paused after reload · press START to carry on' : 'Paused'}</span>
                         )}
                     </div>
 

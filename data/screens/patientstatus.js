@@ -629,7 +629,8 @@
         const pic = usePictureOnMonitor(sim, log);
         const side = useSidePicture(sim, log);
         const [showSetup, setShowSetup] = useState(false);
-        const notStarted = !state.isRunning && !state.isFinished && (state.pausedAt === null || state.pausedAt === undefined);
+        // Decision 6 (draft): a run restored after a reload (clock above zero) is not "not started".
+        const notStarted = !state.isRunning && !state.isFinished && (state.pausedAt === null || state.pausedAt === undefined) && !(Number(state.time) > 0);
         const model = a.model;
         const ventShown = !!state.ventPanelOpen;
         const setModel = (m) => {

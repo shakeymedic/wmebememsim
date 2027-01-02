@@ -93,3 +93,17 @@ test('Decision 3 (draft): in a Quick Sim arrest, one tap on Adrenaline logs it',
   await expect(bar.getByTestId('arrest-bar-adrenaline')).toContainText('1 ·');
   expect(errors).toEqual([]);
 });
+
+test('Decision 6 (draft): a Quick Sim resumed after a reload says it is paused, not set-up', async ({ page }) => {
+  const errors = trackErrors(page);
+  await openController(page);
+  await startQuickSim(page, { folded: true });
+  await page.locator('[data-testid="controller-toolbar"]').getByRole('button', { name: 'START' }).click();
+  await expect.poll(() => page.evaluate(() => { try { return JSON.parse(localStorage.getItem('wmebem_sim_state')).time || 0; } catch (e) { return 0; } }), { timeout: 15000 }).toBeGreaterThan(0);
+  await page.reload();
+  await page.getByRole('button', { name: 'Resume', exact: true }).click();
+  await expect(page.getByTestId('paused-badge')).toContainText('Paused after reload');
+  await expect(page.locator('[data-testid="not-started"]:visible')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Set up the patient' })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
