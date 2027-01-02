@@ -2155,7 +2155,7 @@
                                          {(() => {
                                              const ds = state.defibSettings || {};
                                              const r = ds.shockResponse || 'model';
-                                             const conv = r === 'model' ? 'realistic model' : r === 'auto' ? 'auto' : r === 'never' ? 'never converts' : `converts on shock ${r}`;
+                                             const conv = r === 'model' ? 'realistic model' : r === 'auto' ? 'auto' : r === 'never' ? (quickSim ? 'no change until you choose: ROSC, or Next shock converts to' : 'never converts') : `converts on shock ${r}`;
                                              return `${conv}${ds.cvEnergy && ds.cvEnergy !== 'default' ? ` \u00b7 cardioversion at ${ds.cvEnergy} J` : ''}${state.queuedRhythm ? ` \u00b7 next shock \u2192 ${RG.shortFor(state.queuedRhythm)}` : ''}`;
                                          })()}
                                          <span className="text-sky-400 underline ml-1">change (Full view)</span>

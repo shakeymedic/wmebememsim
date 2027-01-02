@@ -435,7 +435,11 @@
             // mode, the patient goes live when the facilitator presses START.
             const handleQuickSim = (opts) => {
                 try {
-                    const scenario = window.buildQuickSimScenario(opts || {});
+                    // Decision 2 (start-up review 2 Jan 2027, draft): in Quick Sim a shock never changes the
+                    // rhythm by itself and VF does not come back by itself; the facilitator chooses (ROSC, or
+                    // "Next shock converts to"). The realistic model gave ROSC nobody had chosen. To drop this
+                    // choice, delete the defibSettings line below.
+                    const scenario = { ...window.buildQuickSimScenario(opts || {}), defibSettings: { shockResponse: 'never', refib: 'off' } };
                     setGeneratedScenario(scenario);
                     engine.dispatch({ type: 'LOAD_SCENARIO', payload: scenario });
                     if (opts && opts.monitored) startMonitored({});
