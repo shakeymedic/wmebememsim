@@ -50,9 +50,13 @@ test('the VBG prints on white paper with flags, limits, sample type and FiO2', a
   await page.evaluate(() => window.__simEngine.applyIntervention && window.__simEngine.applyIntervention('Oxygen'));
   const onO2 = await page.evaluate(() => window.__simEngine.state.activeInterventions.has('Oxygen'));
   if (onO2) {
-    await monitor.getByTestId('inv-result-close').click();
-    await monitor.getByRole('button', { name: 'VBG', exact: true }).click();
-    await expect(monitor.getByTestId('inv-result').getByTestId('gas-fio2')).toHaveText('–');
+    // The oxygen reaches the monitor over the sync link, so a gas opened straight away can still be
+    // the room-air one: reopen the printout until the synced state has arrived.
+    await expect(async () => {
+      await monitor.getByTestId('inv-result-close').click();
+      await monitor.getByRole('button', { name: 'VBG', exact: true }).click();
+      await expect(monitor.getByTestId('inv-result').getByTestId('gas-fio2')).toHaveText('–', { timeout: 1500 });
+    }).toPass({ timeout: 15000 });
   }
   if (process.env.GAS_SHOT) await monitor.waitForTimeout(800), await monitor.screenshot({ path: process.env.GAS_SHOT });
   expect(errors).toEqual([]);
