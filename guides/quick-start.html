@@ -21,7 +21,7 @@
 </header>
 <main>
 <h1>Quick Start Guide</h1>
-<p class="byline">EM Evidence Sim · for instructors running scenarios · updated 10 October 2026</p>
+<p class="byline">EM Evidence Sim · for instructors running scenarios · updated 2 January 2027</p>
 
 <h2 id="what-you-need">What you need</h2>
 <p>You can run a simulation with one laptop and one screen the team can see. Everything runs in a web browser at <a href="https://emsimulator.com">emsimulator.com</a>; there is nothing to install.</p>
@@ -54,10 +54,10 @@
 <thead><tr><th>Card</th><th>Use it for</th><th>How to start</th></tr></thead>
 <tbody>
 <tr><td><strong>Scenario library</strong></td><td>A ready-written scenario (anaphylaxis, sepsis, trauma, paediatrics and more)</td><td>Pick a category, press <strong>Load</strong>, read the brief, press <strong>Start Scenario</strong>, then <strong>START</strong></td></tr>
-<tr><td><strong>Quick Sim</strong></td><td>A blank patient you control by hand, for ad-hoc bedside teaching</td><td>Set age, weight and starting rhythm, press <strong>Start Quick Sim</strong>, then <strong>START</strong></td></tr>
+<tr><td><strong>Quick Sim</strong></td><td>A blank patient you control by hand, for ad-hoc bedside teaching. It has no drug list: note what the team gives in the log (press <strong>/</strong>)</td><td>Set age, weight and starting rhythm, leave <strong>The patient is already on the monitor</strong> ticked unless the team should put it on, press <strong>Start Quick Sim</strong>, then <strong>START</strong></td></tr>
 <tr><td><strong>Defib Sim</strong></td><td>Defibrillation, cardioversion and pacing skills on the defib tablet</td><td>Pick Education or Assessment, pick a scenario, press <strong>Start Defib Sim</strong>, then <strong>START</strong> (or it starts at the learner's first press on the defib)</td></tr>
 <tr><td><strong>Ventilator Sim</strong></td><td>Ventilator skills on the transport ventilator: nine scenarios covering NIV, CPAP, invasive ventilation, troubleshooting, mucus plugging and transfer</td><td>Pick Education or Assessment, pick a scenario, press <strong>Start Ventilator Sim</strong>, then <strong>START</strong></td></tr>
-<tr><td><strong>Anaesthetics / ICU</strong></td><td>The anaesthetic machine for anaesthetic emergencies for novice anaesthetists (Quick Reference Handbook), and the ICU ventilator for ICU ventilation</td><td>Pick the machine, Education or Assessment and a scenario, press <strong>Start anaesthetic machine scenario</strong> (or <strong>Start ICU ventilator scenario</strong>), then <strong>START</strong></td></tr>
+<tr><td><strong>Anaesthetics / ICU</strong></td><td>The anaesthetic machine for anaesthetic emergencies for novice anaesthetists (Quick Reference Handbook), and the ICU ventilator for ICU ventilation</td><td>It opens on <strong>Anaesthetic Quick Sim</strong>: a patient already anaesthetised on the machine. Fill in any patient values you want, pick the machine, press <strong>Start Anaesthetic Quick Sim</strong>, join the machine's tablet from <strong>Screens</strong>, then <strong>START</strong>. For a written emergency or the ICU ventilator, press <strong>Scenarios</strong> instead and pick one</td></tr>
 <tr><td><strong>Random scenario</strong></td><td>A generated patient from a category and acuity you choose</td><td>Press <strong>Generate Scenario</strong>, then start it</td></tr>
 <tr><td><strong>My scenarios</strong></td><td>Scenarios you have written or imported, saved to your account (sign in to save)</td><td>Load one from <strong>Saved</strong>, or write one in <strong>Builder</strong>, then start it</td></tr>
 </tbody>
@@ -83,8 +83,8 @@
 <tbody>
 <tr><td>Puts on ECG, sats, cuff and temperature probe</td><td><strong>Attach</strong> on the Monitoring &amp; access bar. Until then the room monitor shows no numbers</td></tr>
 <tr><td>Asks for a blood pressure</td><td><strong>Cycle NIBP Now</strong>. The room monitor only shows a new BP when the cuff cycles. When you change the BP, choose <strong>Change, don't send</strong> (they see it at the next cycle) or <strong>Change and cycle cuff now</strong></td></tr>
-<tr><td>Gives a drug or does a procedure</td><td>Find it in the search box or the tabs (Common, Drugs, Airway…) and tap it</td></tr>
-<tr><td>Does something that should change a vital sign</td><td>Tap that vital's tile, type the new value, choose <strong>Now</strong>, 30 s, 2 min or 5 min, then <strong>Confirm</strong> (BP starts on Now and has its own two buttons)</td></tr>
+<tr><td>Gives a drug or does a procedure</td><td>Open the <strong>Interventions &amp; log</strong> column on the right (or press <strong>/</strong>), then find it in the search box or the tabs (Common, Drugs, Airway…) and tap it. In Quick Sim, type it as a note in the log</td></tr>
+<tr><td>Does something that should change a vital sign</td><td>Tap that vital's tile, type the new value, choose <strong>Now</strong>, 30 s, 2 min or 5 min, then <strong>Set</strong> (for example <strong>Set Heart rate</strong>; BP starts on Now and has its own two buttons)</td></tr>
 <tr><td>Lets the patient arrest</td><td><strong>ARREST ▾</strong> and choose the rhythm</td></tr>
 <tr><td>Gets the patient back</td><td><strong>ROSC ▾</strong></td></tr>
 </tbody>
@@ -93,9 +93,9 @@
 <ul>
 <li><strong>PAUSE / START</strong> (or the space bar) stops and starts the clock.</li>
 <li><strong>Back</strong> pauses the scenario and returns to the setup screen. Press <strong>Return to scenario</strong> there to carry on where you left off.</li>
-<li><strong>Patient condition</strong> shows whether the patient gets worse on their own (AUTO) or only when you change things (MANUAL). <strong>Better</strong> and <strong>Worse</strong> nudge the whole patient.</li>
-<li><strong>Event log</strong> (bottom right) records everything with a time. Type a note and press <strong>Add note</strong>, or tap the flag beside any entry to discuss it later.</li>
-<li><strong>Simple / Full</strong> (top bar): Simple hides the advanced controls. Use Full when you need them.</li>
+<li>The <strong>AUTO / MANUAL</strong> button between <strong>Worse</strong> and <strong>Better</strong> (in a scenario) shows whether the patient gets worse on their own (AUTO) or only when you change things (MANUAL). <strong>Better</strong> and <strong>Worse</strong> nudge the heart rate, blood pressure and SpO2.</li>
+<li><strong>Event log</strong> (in the right-hand column: open it from the folded strip on the right) records everything with a time. Type a note and press <strong>Add note</strong>, or tap the flag beside any entry to discuss it later.</li>
+<li><strong>Simple / Full</strong> (top bar): Simple hides the advanced controls inside the sections (invasive monitoring, the shock model, presets, drug timings). Use Full when you need them.</li>
 </ul>
 
 <h2 id="step-5">Step 5: Finish and debrief</h2>

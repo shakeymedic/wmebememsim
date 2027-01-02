@@ -266,12 +266,16 @@
             if (linked) { el.classList.add('hidden'); render(); return; }
             el.classList.remove('hidden');
             const refocus = el.contains(document.activeElement) ? document.activeElement : null;
-            const lost = kind === 'lost' || (kind === undefined && everLinked);
+            // 'waiting': the session exists and is reachable, it just has no patient yet (before START, or
+            // while the controller reloads). It used to read NOT LINKED / LOST CONTACT in red (review 2 Jan 2027).
+            const waiting = kind === 'waiting';
+            const lost = !waiting && (kind === 'lost' || (kind === undefined && everLinked));
+            el.classList.toggle('link-waiting', waiting);
             const fallback = lost
                 ? 'The link to the controller has dropped. The numbers below are no longer live.'
                 : 'No session has been supplied to this page, so there is no patient.';
             el.textContent = '';
-            const b = document.createElement('b'); b.textContent = lost ? 'LOST CONTACT WITH THE CONTROLLER' : 'NOT LINKED TO SESSION';
+            const b = document.createElement('b'); b.textContent = waiting ? 'LINKED: WAITING FOR THE PATIENT' : lost ? 'LOST CONTACT WITH THE CONTROLLER' : 'NOT LINKED TO SESSION';
             const span = document.createElement('span'); span.style.fontWeight = 'normal'; span.style.fontSize = '12px'; span.textContent = reason || fallback;
             el.append(b, document.createElement('br'), span);
             // No code: the join form, at once. A code that has not linked (mistyped, or an old
@@ -445,7 +449,7 @@
             fb.db.ref('sessions/' + code + '/live').on('value', snap => {
                 const v = snap.val();
                 if (!v || !v.vitals) {
-                    setLinkState(false, 'Session ' + code + ' has no patient yet. Start the scenario on the controller, or check the code.', fb.linked ? 'lost' : 'never');
+                    setLinkState(false, 'Session ' + code + ' has no patient yet. It appears when the controller presses START. If nothing comes, check the code.', 'waiting');
                     return;
                 }
                 fb.linked = true;

@@ -41,8 +41,12 @@ async function openController(page) {
 
 // Quick Sim starts with its rhythms-and-log column folded away (the obs column fills the screen). Most
 // tests use that column, so this opens it unless { folded: true } is passed. Phones never fold it.
-async function startQuickSim(page, { folded = false } = {}) {
+// The Quick Sim form now starts the patient on the monitor by default (review 2 Jan 2027). The older specs
+// were written for a patient with nothing attached, so this helper unticks it unless asked not to.
+async function startQuickSim(page, { folded = false, monitored = false } = {}) {
   await page.getByRole('button', { name: 'Quick Sim', exact: true }).click();
+  const tick = page.getByTestId('qs-monitored');
+  if ((await tick.isChecked()) !== monitored) await tick.setChecked(monitored);
   await page.getByRole('button', { name: 'Start Quick Sim' }).click();
   if (!folded) await openRightColumn(page);
   else await page.locator('[data-testid="right-fold-bar"] button').first().waitFor({ state: 'attached' });

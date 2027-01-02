@@ -300,7 +300,7 @@
                                             {!s.n ? 'Numbering…' : s.connected ? <>Connected{s.display ? <>, showing {DISPLAY[s.display] || s.display}</> : null}</> : 'Not connected. If it comes back it keeps its number.'}
                                         </div>
                                     </div>
-                                    <div role="group" aria-label={`What ${label.toLowerCase()} shows`} className="flex gap-1">
+                                    <div role="group" aria-label={`What ${label.toLowerCase()} shows`} className="flex flex-wrap gap-1 min-w-0">
                                         {S.PARTS.map(p => {
                                             const isOn = parts.includes(p);
                                             const last = isOn && parts.length === 1;

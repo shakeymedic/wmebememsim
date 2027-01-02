@@ -296,7 +296,8 @@
             const feedbackCode = (urlParams.get('feedback') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
             // A new visit first asks what this device is for (controller or patient screen). A
             // reload in the same browser tab goes straight back to the controller.
-            const initialMode = urlParams.get('mode') === 'monitor' ? 'monitor' : (() => {
+            // ?mode=monitor with no code used to render a blank page: send it to the code entry instead.
+            const initialMode = urlParams.get('mode') === 'monitor' ? (urlParams.get('session') ? 'monitor' : 'join') : (() => {
                 try { if (sessionStorage.getItem('wmebem_device_role') === 'controller') return 'setup'; } catch (e) {}
                 return 'welcome';
             })();
@@ -437,6 +438,7 @@
                     const scenario = window.buildQuickSimScenario(opts || {});
                     setGeneratedScenario(scenario);
                     engine.dispatch({ type: 'LOAD_SCENARIO', payload: scenario });
+                    if (opts && opts.monitored) startMonitored({});
                     setView('livesim');
                 } catch (err) {
                     console.error('Quick Sim failed to start:', err);
@@ -498,7 +500,10 @@
                 if (!saved || !saved.scenario) return;
                 // The scenario is still loaded in this tab (Back from the live screen): go straight
                 // back to it. Restoring the 5-second snapshot instead lost the latest shocks and log.
-                if (saved.live) { setView('livesim'); return; }
+                if (saved.live) {
+                    if (engine.state.scenario) { setView('livesim'); return; }
+                    setResumeData(null); return;
+                }
                 try {
                     // Snapshots only ever held {id, title} before, so rebuild the full scenario from
                     // the live definitions before anything tries to render it.
@@ -525,8 +530,10 @@
                     setResumeData({ scenario: engine.state.scenario, live: true });
                     return;
                 }
+                // Always overwrite: a stale {live:true} left from an earlier Back used to survive and
+                // 'Return to scenario' then opened a controller with no patient (review 2 Jan 2027).
                 const saved = window.SimSnapshot.load(sessionID);
-                if (saved) setResumeData(saved);
+                setResumeData(saved || null);
             }, [view]);
 
             // --- RENDER ---

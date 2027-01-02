@@ -1264,6 +1264,14 @@
             const t = setTimeout(() => setFlashing(false), 4000);
             return () => clearTimeout(t);
         }, [mine.n, mine.role]);
+        // A wrong but valid-looking code used to wait here for ever with "Nothing needs doing here"
+        // (review 2 Jan 2027). After 10 s with no number, say so and offer to type the code again.
+        const [slowToNumber, setSlowToNumber] = useState(false);
+        useEffect(() => {
+            if (mine.n) { setSlowToNumber(false); return; }
+            const t = setTimeout(() => setSlowToNumber(true), 10000);
+            return () => clearTimeout(t);
+        }, [mine.n, sessionID]);
         if (!sessionID) return null;
         const syncStatus = sim.state.syncStatus || { state: 'connecting', message: 'Connecting to live session…' };
         const syncProblem = ['unavailable', 'disconnected', 'error', 'degraded'].includes(syncStatus.state);
@@ -1284,7 +1292,12 @@
                     {mine.n && !syncProblem && !settingUp && <div className="text-sm text-slate-300" data-testid="waiting-for-scenario">Connected. The patient appears here when the controller starts a scenario.</div>}
                     <div className="bg-slate-900 px-4 py-2 rounded border border-slate-800 font-bold text-sky-500">SESSION: {sessionID}</div>
                     <div className="text-sm text-slate-400" data-testid="waiting-screen-role">This screen: <b className="text-slate-200">{S.ROLES[role].title}</b>{mine.n ? '' : ' (until the controller numbers it)'}</div>
-                    <div className="text-xs text-slate-400 max-w-md">The controller chooses what this screen shows, in <b>Screens</b>. Nothing needs doing here.</div>
+                    {!mine.n && slowToNumber && !syncProblem
+                        ? <div className="max-w-md text-sm text-amber-200 space-y-2" data-testid="waiting-check-code">
+                              <div>Not numbered yet. Check that <b className="font-mono">{sessionID}</b> is the code on the controller's start screen (or its <b>Screens</b> window), and that the controller is open.</div>
+                              <a href="/?mode=monitor" className="inline-block min-h-[44px] leading-[44px] px-4 rounded border border-amber-500 text-amber-100 font-bold">Type a different code</a>
+                          </div>
+                        : <div className="text-xs text-slate-400 max-w-md">The controller chooses what this screen shows, in <b>Screens</b>. Nothing needs doing here.</div>}
                     {syncProblem && <div role="alert" className="max-w-md px-4 text-center text-sm text-red-300">{syncStatus.message || 'Check the Firebase connection and session permissions.'}{window.DeviceLinkControl && <div><window.DeviceLinkControl compact /></div>}</div>}
                     {!syncProblem && !sim.state.isFinished && picture}
                     {overlay && <ScreenNumberOverlay n={mine.n} role={role} solid />}

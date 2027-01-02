@@ -1,0 +1,81 @@
+// Basic start-up committee review (2 Jan 2027): a first-timer going from the start screen to a running sim.
+// Double-click on START, shortcuts behind open windows, Quick Sim monitoring tick and bad input, the
+// anaesthetic Quick Sim blood pressure check, and the patient screen with no code or a wrong code.
+const { test } = require('@playwright/test');
+const { useFakeFirebase, trackErrors, openController, startQuickSim, expect } = require('./helpers');
+
+test.beforeEach(async ({ context }) => { await useFakeFirebase(context); });
+
+const S = (page) => page.evaluate(() => window.__simEngine.state);
+
+test('Quick Sim starts on the monitor by default, says START is next, and a double-click on START keeps it running', async ({ page }) => {
+  const errors = trackErrors(page);
+  await openController(page);
+  await page.getByRole('button', { name: 'Quick Sim', exact: true }).click();
+  await expect(page.getByTestId('qs-monitored')).toBeChecked();
+  await expect(page.getByTestId('qs-start-hint')).toContainText('START');
+  await page.getByRole('button', { name: 'Start Quick Sim' }).click();
+  await expect.poll(async () => (await S(page)).log.some(l => /starts on standard monitoring/.test(l.msg))).toBe(true);
+  await expect(page.getByText('Normal results unless you change them').first()).toBeAttached();
+  await page.locator('[data-testid="controller-toolbar"]').getByRole('button', { name: 'START' }).dblclick();
+  await page.waitForTimeout(1200);
+  expect((await S(page)).isRunning).toBe(true);
+  // A single click on PAUSE still pauses
+  await page.locator('[data-testid="controller-toolbar"]').getByRole('button', { name: 'PAUSE' }).click();
+  await expect.poll(async () => (await S(page)).isRunning).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('Quick Sim: the monitoring tick can be left off, and text the age box cannot read blocks the start', async ({ page }) => {
+  const errors = trackErrors(page);
+  await openController(page);
+  await page.getByRole('button', { name: 'Quick Sim', exact: true }).click();
+  const age = page.getByLabel('Age (years)');
+  await age.fill('');
+  await age.pressSequentially('4-');
+  await expect(page.getByText('Type the age as a number of years.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start Quick Sim' })).toBeDisabled();
+  await age.fill('30');
+  await expect(page.getByRole('button', { name: 'Start Quick Sim' })).toBeEnabled();
+  await page.getByRole('button', { name: 'All options' }).click();
+  await startQuickSim(page, { monitored: false });
+  await page.waitForTimeout(500);
+  expect((await S(page)).log.some(l => /starts on standard monitoring/.test(l.msg))).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('keyboard shortcuts do nothing behind the End sheet', async ({ page }) => {
+  const errors = trackErrors(page);
+  await openController(page);
+  await startQuickSim(page, { folded: true });
+  await page.locator('body').click({ position: { x: 5, y: 5 } });
+  await page.getByTestId('end-menu').click();
+  const before = (await S(page)).log.length;
+  await page.keyboard.press('-');
+  await page.waitForTimeout(400);
+  expect((await S(page)).log.length).toBe(before);
+  expect(errors).toEqual([]);
+});
+
+test('Anaesthetic Quick Sim will not start with the diastolic above the systolic', async ({ page }) => {
+  const errors = trackErrors(page);
+  await openController(page);
+  await page.getByRole('button', { name: 'Anaesthetics / ICU', exact: true }).click();
+  await page.locator('[data-quick-field="bpSys"]').fill('80');
+  await page.locator('[data-quick-field="bpDia"]').fill('120');
+  await expect(page.getByTestId('an-quick-bp-clash')).toBeVisible();
+  await expect(page.getByTestId('an-quick-start')).toBeDisabled();
+  await page.locator('[data-quick-field="bpDia"]').fill('50');
+  await expect(page.getByTestId('an-quick-start')).toBeEnabled();
+  expect(errors).toEqual([]);
+});
+
+test('a patient screen with no code asks for one, and a code nobody answers says to check it', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/index.html?mode=monitor');
+  await expect(page.getByText('Type the session code shown on the controller')).toBeVisible();
+  await page.goto('/index.html?mode=monitor&session=ZZZZZZ');
+  await expect(page.getByTestId('waiting-check-code')).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole('link', { name: 'Type a different code' })).toBeVisible();
+  expect(errors).toEqual([]);
+});

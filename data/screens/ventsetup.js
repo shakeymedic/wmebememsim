@@ -4,7 +4,7 @@
     // =============================================================================================
     // VENTILATOR SIM: the start-screen tab. Pick a scenario and Education or Assessment. The
     // candidate uses the ventilator on the room monitor tablet (shown there from the start) or on
-    // its own tablet (Screens -> Join by QR code -> Ventilator); the facilitator runs it from the controller's
+    // its own tablet (join as a patient screen, tick Ventilator in Screens); the facilitator runs it from the controller's
     // Ventilator section. Everything else (engine, session, monitor, debrief) is shared.
     // devices: the machines this card offers, the first being the default: ['t1'] (the transport ventilator,
     // the Ventilator Sim card) or ['a350', 'c6'] (the anaesthetic machine and the
@@ -27,7 +27,9 @@
         const PT_FIELDS = [['age', 'Age', 'years', 16, 110, 40], ['weight', 'Weight', 'kg', 40, 250, 75], ['hr', 'Heart rate', '/min', 30, 200, 68], ['bpSys', 'Systolic BP', 'mmHg', 50, 220, 108],
             ['bpDia', 'Diastolic BP', 'mmHg', 20, 140, 62], ['spO2', 'SpO2', '%', 70, 100, 99], ['temp', 'Temperature', '\u00b0C', 32, 41, 36.4]];
         const ptBad = (f) => { const v = pt[f[0]]; if (v === '') return false; const n = Number(v); return !Number.isFinite(n) || n < f[3] || n > f[4]; };
-        const ptInvalid = PT_FIELDS.some(ptBad);
+        // Diastolic at or above systolic used to be changed quietly at the start (80/120 became 80/50).
+        const bpClash = (() => { const sy = Number(pt.bpSys === '' ? 108 : pt.bpSys), di = Number(pt.bpDia === '' ? 62 : pt.bpDia); return Number.isFinite(sy) && Number.isFinite(di) && di >= sy; })();
+        const ptInvalid = PT_FIELDS.some(ptBad) || bpClash;
         const quickDevice = quickDevices.indexOf(device) !== -1 ? device : quickDevices[0];
         // The anaesthetic emergencies (for novice anaesthetists) come first.
         const listFor = (d) => VS.forDevice(d).slice().sort((a, b) => (b.group === 'Anaesthetic emergencies') - (a.group === 'Anaesthetic emergencies'));
@@ -77,7 +79,7 @@
                     {device === 'oxylog' && <p className="text-xs text-slate-400 mb-1">A second transport ventilator, of the type with a small screen, a key for each mode, one rotary knob and four control knobs for tidal volume, rate, maximum pressure and oxygen. Its modes, ranges and start-up values follow the manufacturer's published instructions for use; the position of the keys, the colours, the alarm wording and the device check are the simulator's. For training only; it is not a manufacturer's software.</p>}
                     {device === 'c6' && <p className="text-xs text-slate-400 mb-1">A recreation of an intensive care ventilator: a widescreen touch display with the controls along the bottom, volume- and pressure-controlled modes, ASV and NIV. For training only; it is not a manufacturer's software.</p>}
                     {device !== 't1' && device !== 'oxylog' && <p className="text-xs text-slate-400 mb-1">The <b>Anaesthetic emergencies</b> follow the Association of Anaesthetists' Quick Reference Handbook (QRH, June 2023 edition): the guideline number is in each name (one, the patient who does not wake, has no guideline). The scenario text, patients and effect sizes are the simulator's and should be checked by the facilitator.</p>}
-                    <p className="text-xs text-slate-400">The candidate uses the {devName} on the room monitor tablet (it opens there; they can flip to the obs and back) or on its own tablet (<b>Screens</b> → <b>Join by QR code</b> → Ventilator). You run it from the controller's <b>{anaesDev ? 'Anaesthetic machine' : 'Ventilator'}</b> section: problems, lungs, and full remote control of the device. The ventilator drives SpO2, CO2 and the breathing rate.</p>
+                    <p className="text-xs text-slate-400">The candidate uses the {devName} on the room monitor tablet (it opens there; they can flip to the obs and back) or on its own tablet (join it as a patient screen, then tick <b>Ventilator</b> for it in <b>Screens</b>). You run it from the controller's <b>{anaesDev ? 'Anaesthetic machine' : 'Ventilator'}</b> section: problems, lungs, and full remote control of the device. The ventilator drives SpO2, CO2 and the breathing rate.</p>
                 </div>
                 {hasQuick && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" role="group" aria-label="What to run">
@@ -135,7 +137,8 @@
                                         <input type="number" inputMode="decimal" data-quick-field={f[0]} value={pt[f[0]]} placeholder={String(f[5])} min={f[3]} max={f[4]} step={f[0] === 'temp' ? 0.1 : 1}
                                                onChange={(e) => setField(f[0], e.target.value)} aria-invalid={ptBad(f)}
                                                className={`min-h-[44px] rounded border bg-slate-900 px-2 text-white text-base ${ptBad(f) ? 'border-red-500' : 'border-slate-700'}`} />
-                                        {ptBad(f) && <span className="text-[11px] text-red-400">{f[3]} to {f[4]}</span>}
+                                        {ptBad(f) && <span className="text-[11px] text-red-400">{f[3]} to {f[4]}{f[0] === 'age' ? ' (the anaesthetic patient is an adult)' : ''}</span>}
+                                        {!ptBad(f) && f[0] === 'bpDia' && bpClash && <span className="text-[11px] text-red-400" data-testid="an-quick-bp-clash">Must be below the systolic</span>}
                                     </label>
                                 ))}
                             </div>
@@ -143,6 +146,7 @@
                         <div className="bg-slate-900 border border-slate-700 rounded p-3 text-xs text-slate-300 space-y-1">
                             <div><b className="text-white">Starts with:</b> the patient intubated, paralysed and on the ventilator, sevoflurane at about 1 MAC in oxygen and air, monitoring and capnography on. The machine has passed its check and the case is running.</div>
                             <div><b className="text-white">While it runs:</b> change any number from the controller, or press an event in the Anaesthetic machine section (disconnection, malignant hyperthermia, awareness, the relaxant wearing off and more). The treatments are listed first under Interventions; giving the first-line one ends its event.</div>
+                            <div><b className="text-white">Before you press START:</b> the machine runs on a patient screen, so join a tablet (or open a screen on this computer) from <b>Screens</b>. Until a screen shows the machine, the events do not change the obs.</div>
                         </div>
                         <button type="button" data-testid="an-quick-start" disabled={ptInvalid} onClick={() => onStart({ scenario: quickId, mode, device: quickDevice, patient: pt })}
                                 className={`w-full py-4 text-lg font-bold rounded text-white shadow-lg shadow-sky-900/20 ${ptInvalid ? 'bg-slate-700 opacity-60' : 'bg-sky-600 hover:bg-sky-500'}`}>Start Anaesthetic Quick Sim</button>
@@ -183,7 +187,7 @@
                 </div>
                 {sel && (
                     <div className="bg-slate-900 border border-slate-700 rounded p-3 text-xs text-slate-300 space-y-1">
-                        <div><b className="text-white">Patient:</b> {sel.age}-year-old {sel.sex.toLowerCase()}, {VP.profiles[sel.profile].name.toLowerCase()} lungs, {sel.airway === 'tube' ? 'intubated' : 'not intubated (mask)'}{sel.breathing === false ? ', sedated and paralysed' : ''}.</div>
+                        <div><b className="text-white">Patient:</b> {sel.age}-year-old {sel.sex.toLowerCase()}, {(n => (/[a-z]/.test(n) ? n.toLowerCase() : n).replace(/\s*lungs?$/i, ''))(VP.profiles[sel.profile].name)} lungs, {sel.airway === 'tube' ? 'intubated' : 'not intubated (mask)'}{sel.breathing === false ? ', sedated and paralysed' : ''}.</div>
                         {sel.problems.length > 0 && <div><b className="text-white">Problems to inject:</b> {sel.problems.map(label).join(', ')}.</div>}
                     </div>
                 )}

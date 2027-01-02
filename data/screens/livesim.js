@@ -351,7 +351,12 @@
             return () => { gone = true; document.removeEventListener('visibilitychange', req); document.removeEventListener('pointerdown', req); try { if (lock) lock.release(); } catch (e) {} };
         }, []);
         const { INTERVENTIONS, Button, Lucide, Card, VitalDisplay, ECGMonitor, HumanFactorBadge, formatProfileTemplate, Modal, Section, MenuButton, ViewModeToggle } = window;
-        const { state, start, pause, applyIntervention, addLogEntry, manualUpdateVital, triggerArrest, triggerROSC, startTrend, speak, revealInvestigation, clearInvestigation, triggerNIBP, toggleNIBPMode, initCharge, deliverShock } = sim;
+        const { state, start: simStart, pause: simPause, applyIntervention, addLogEntry, manualUpdateVital, triggerArrest, triggerROSC, startTrend, speak, revealInvestigation, clearInvestigation, triggerNIBP, toggleNIBPMode, initCharge, deliverShock } = sim;
+        // START and PAUSE share one spot, so the second click of a double-click on START used to
+        // land on PAUSE and the run stopped at 00:00 (committee review 2 Jan 2027). A click that is
+        // the second of a double-click (event.detail > 1) does not pause; a single click always does.
+        const start = () => simStart();
+        const pause = (e) => { if (e && e.detail > 1) return; return simPause(); };
         // WAVE 8 / FINDINGS 3 + 4. Two-way sensor toggles and the two honest fast paths. Fall back to
         // the plain intervention path if an older engine is loaded, so the panel is never dead.
         const toggleSensor = sim.toggleSensor || ((id) => {
@@ -776,6 +781,9 @@
                 // Arrest View is a layout on the team's monitor, not a window here, so it does not block.
                 const modalOpen = showJoin || modalVital || showDrugCalc || showTimerModal || invModal || showNIBPModal || showLogModal || showRhythmModal || showKeyHelp || showFlagsModal || showArrestMenu || showROSCMenu || showSetup || showMarkSheet || showNotes || showVolume || showWetflagModal;
                 if (modalOpen) return;
+                // Any other open window or menu (the End sheet, Prompts, Issue, Tools ...): a key there
+                // must not trend or end the sim behind it (review 2 Jan 2027).
+                if (document.querySelector('[role="dialog"], [role="menu"]')) return;
                 if (e.key === ' ') {
                     if (active?.matches?.('button, a, [role="button"]')) return;
                     e.preventDefault(); isRunning ? pause() : start();
@@ -1307,7 +1315,7 @@
         // The closed "Investigation results" section says which results the facilitator has changed.
         const invChangedSummary = (sc) => {
             const ch = Object.keys((sc && sc.invChanged) || {});
-            return ch.length ? `Changed: ${ch.join(', ')}` : "Scenario's own results";
+            return ch.length ? `Changed: ${ch.join(', ')}` : ((sc && sc.quickSim) ? 'Normal results unless you change them' : "Scenario's own results");
         };
         // Course images (restricted course scenarios, e.g. ETC): sent from the mark sheet or from the
         // result chooser. The copy on the session is removed when this screen closes.
@@ -1581,16 +1589,16 @@
                     mistaken for a running scenario. */}
                 <div data-testid="controller-toolbar" data-setup={notStarted ? 'true' : undefined} className={`flex flex-wrap justify-between items-center gap-y-2 p-2 rounded mb-2 border ${notStarted ? 'bg-amber-950/70 border-amber-500 ring-2 ring-amber-400/70' : 'bg-slate-800 border-slate-700'}`}>
                     <div className="flex flex-wrap gap-2 items-center relative z-20">
-                        <Button variant="secondary" ariaLabel="Back" onClick={onBack} className="h-8 !px-2 whitespace-nowrap"><Lucide icon="arrow-left"/><span className="max-xl:hidden ml-1">Back</span></Button>
+                        <Button variant="secondary" ariaLabel="Back" onClick={onBack} className="tap44 relative h-8 !px-2 whitespace-nowrap"><Lucide icon="arrow-left"/><span className="max-xl:hidden ml-1">Back</span></Button>
                         {/* Neutral, not red (red is the patient's colour); opens the End sheet. */}
                         <Button variant="secondary" onClick={confirmFinish} data-testid="end-menu" ariaLabel="Finish" title="End the simulation (debrief, or feedback on the monitor)"
-                                aria-haspopup="dialog" className="h-8 px-2 font-bold whitespace-nowrap border border-slate-500"><Lucide icon="square"/> Finish<Lucide icon="chevron-down" className="w-3 h-3 ml-0.5"/></Button>
+                                aria-haspopup="dialog" className="tap44 relative h-8 px-2 font-bold whitespace-nowrap border border-slate-500"><Lucide icon="square"/> Finish<Lucide icon="chevron-down" className="w-3 h-3 ml-0.5"/></Button>
                         {hasMarkSheet && <Button variant="outline" onClick={() => setShowMarkSheet(true)} className="h-8 px-2 whitespace-nowrap text-fuchsia-300 border-fuchsia-600/60"><Lucide icon="clipboard-check"/> Mark sheet</Button>}
                         {hasNotes && <Button variant="outline" onClick={() => setShowNotes(true)} data-testid="open-patient-notes" ariaLabel="Patient notes" title="The ambulance record, triage note, EPR summary and the sim details" className="h-8 px-2 whitespace-nowrap text-sky-200 border-sky-600/60"><Lucide icon="file-text"/><span className="ml-1">Notes</span></Button>}
                         {/* Timed prompts and system issues (data/screens/runaids.js). */}
                         {window.RunAids && <window.RunAids.ToolbarTools sim={sim} addLogEntry={addLogEntry} />}
                         {/* START/PAUSE lives beside the phone obs on small screens. */}
-                        {!isRunning ? ( <Button variant="success" onClick={start} className={`h-8 px-4 font-bold max-md:hidden ${notStarted ? 'ring-2 ring-amber-400' : ''}`}><Lucide icon="play"/> START</Button> ) : ( <Button variant="warning" onClick={pause} className="h-8 px-4 max-md:hidden !bg-amber-400 hover:!bg-amber-300 !text-black font-bold"><Lucide icon="pause"/> PAUSE</Button> )}
+                        {!isRunning ? ( <Button variant="success" onClick={start} className={`tap44 relative h-8 px-4 font-bold max-md:hidden ${notStarted ? 'ring-2 ring-amber-400' : ''}`}><Lucide icon="play"/> START</Button> ) : ( <Button variant="warning" onClick={pause} className="tap44 relative h-8 px-4 max-md:hidden !bg-amber-400 hover:!bg-amber-300 !text-black font-bold"><Lucide icon="pause"/> PAUSE</Button> )}
                         {notStarted && <NotStartedBadge className="max-md:hidden" />}
                         {/* UNDO sits at the end of this row for 8 seconds after a tile press: never over a control. */}
                         {undoable && (
@@ -1625,7 +1633,7 @@
                             const tip = [
                                 syncStatus.message || (syncStatus.state === 'connected' ? (onDevice ? 'Linked on this device only (no internet): screens in this browser on this device.' : 'Live session sync is active.') : 'Connecting to the live session.'),
                                 n === 0
-                                    ? 'No patient screen is linked. Use Screens to open one, or Join by QR code.'
+                                    ? 'No patient screen is linked. Use Screens to open one here, or scan its QR code on a tablet.'
                                     : screens.map(c => `${c.display || 'patient monitor'} (last seen ${Math.max(0, Math.round((Date.now() - Number(c.ts)) / 1000))}s ago)`).join('\n')
                             ].join('\n');
                             const tone = syncProblem ? 'border-red-500 bg-red-950/60 text-red-300'
@@ -2348,7 +2356,7 @@
                                     </div>
                                 )}
                                 {ventMirrors.length === 0 && (
-                                    <div className="text-slate-500">{VP.isAnaes(VP.modelOf(ventCfg.model)) ? 'No anaesthetic machine is connected' : 'No ventilator is connected'}. Show it on the room monitor, or join a tablet with the Ventilator QR code (Screens &gt; Join by QR code).</div>
+                                    <div className="text-amber-300" data-testid="vent-not-connected">{VP.isAnaes(VP.modelOf(ventCfg.model)) ? 'No anaesthetic machine is connected, so events and settings do not change the obs yet' : 'No ventilator is connected, so settings do not change the obs yet'}. Show it on the room monitor, or join a tablet as a patient screen and tick its Ventilator box in Screens.</div>
                                 )}
                                 {/* the one-press events work on the patient with or without a machine connected (23 Dec 2026 review) */}
                                 {ventMirrors.length === 0 && VP.isAnaes(VP.modelOf(ventCfg.model)) && window.VentControls && window.VentControls.MachineEvents && (
@@ -2969,17 +2977,21 @@
                                         <b className="text-slate-200">Your value wins.</b> A later rhythm change will <b>not</b> overwrite an HR you set here — it keeps your number and says so in the log. Only ARREST and ROSC reset it, because those define a new baseline. Set HR here again at any time to change it.
                                     </div>
                                 )}
+                                {/* Kept in view at the bottom: on a 768 px laptop the Set buttons used to start below the
+                                    window edge (review 2 Jan 2027). */}
+                                <div className="sticky bottom-0 z-10 -mx-6 px-6 pt-2 pb-3 bg-slate-800 border-t border-slate-700 space-y-2" data-testid="vital-confirm-bar">
                                 {vitalModalError && <div className="bg-red-900/30 border border-red-600 rounded p-2 text-red-200 text-xs font-bold text-center">{vitalModalError}</div>}
                                 {modalVital === 'bp' && trendDuration === 0 && sensors.nibp ? (
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-4">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                         <Button onClick={() => confirmVitalUpdate(false)} variant="success" disabled={!!vitalModalError} className={`h-14 text-sm font-bold leading-tight ${vitalModalError ? 'opacity-40 cursor-not-allowed' : ''}`}>Change, don't send</Button>
                                         <Button onClick={() => confirmVitalUpdate(true)} variant="primary" disabled={!!vitalModalError} className={`h-14 text-sm font-bold leading-tight ${vitalModalError ? 'opacity-40 cursor-not-allowed' : ''}`}>Change and cycle cuff now</Button>
                                         <p className="sm:col-span-2 text-[10px] text-slate-400 leading-relaxed">“Change, don't send” changes the patient now; the monitor shows it at the next cuff cycle. “Cycle cuff now” changes it and starts a measurement: the cuff inflates for about 5 s, then the new reading appears.</p>
                                     </div>
                                 ) : (
-                                    <Button onClick={() => confirmVitalUpdate(false)} variant="success" disabled={!!vitalModalError} className={`w-full mt-4 h-12 text-lg font-bold ${vitalModalError ? 'opacity-40 cursor-not-allowed' : ''}`}>{trendDuration === 0 ? `Set ${modalVital === 'bp' ? 'BP' : (VITAL_NAMES[modalVital] || modalVital)}` : 'Start the change'}</Button>
+                                    <Button onClick={() => confirmVitalUpdate(false)} variant="success" disabled={!!vitalModalError} className={`w-full h-12 text-lg font-bold ${vitalModalError ? 'opacity-40 cursor-not-allowed' : ''}`}>{trendDuration === 0 ? `Set ${modalVital === 'bp' ? 'BP' : (VITAL_NAMES[modalVital] || modalVital)}` : 'Start the change'}</Button>
                                 )}
                                 <Button onClick={()=>setModalVital(null)} variant="outline" className="w-full">Cancel</Button>
+                                </div>
                             </div>
                         </div>
                     </Modal>
@@ -3144,7 +3156,7 @@
 
                 {showJoin && window.ScreensPanel && (
                     <Modal label="Patient screens" onClose={() => setShowJoin(false)}>
-                        <div className="bg-slate-800 p-5 rounded-lg border border-slate-600 w-full max-w-3xl shadow-2xl max-h-[90vh] overflow-y-auto">
+                        <div className="bg-slate-800 p-3 sm:p-5 rounded-lg border border-slate-600 w-full max-w-3xl min-w-0 shadow-2xl max-h-[90vh] overflow-y-auto">
                             <div className="flex justify-between items-center mb-3">
                                 <h3 className="text-lg font-bold text-white uppercase tracking-wider">Patient screens</h3>
                                 <button aria-label="Close screens" onClick={() => setShowJoin(false)} className="text-slate-400 hover:text-white"><Lucide icon="x" className="w-5 h-5"/></button>

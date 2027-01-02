@@ -16,6 +16,14 @@
         const link = React.useContext(ScreenLinkContext);
         // Closed until wanted: screens can be connected now or at any time during a scenario.
         const [open, setOpen] = useState(false);
+        // The panel opens below the card, which on a 768 px laptop or a phone is below the fold, so the
+        // button looked as if it did nothing (review 2 Jan 2027): bring the panel into view on opening.
+        const panelRef = useRef(null);
+        useEffect(() => {
+            if (open && panelRef.current && panelRef.current.scrollIntoView) {
+                try { panelRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+            }
+        }, [open]);
         const summary = screensSummary(link);
         const count = link ? link.screens.filter(s => s.connected && s.n).length : 0;
 
@@ -38,7 +46,7 @@
                 {window.RunAids && <window.RunAids.NetworkCheck sessionID={sessionID} />}
                 {open && (
                     <>
-                        <h2 id="setup-heading" className="text-lg font-bold text-white">Patient screens</h2>
+                        <h2 id="setup-heading" ref={panelRef} className="text-lg font-bold text-white scroll-mt-4">Patient screens</h2>
                         <ScreensPanel sessionID={sessionID} />
                         <div className="flex flex-wrap items-center gap-2 border-t border-slate-800 pt-3 justify-end">
                             <Button onClick={onJoinClick} variant="outline" className="h-9 text-xs whitespace-nowrap">Use this device as a patient screen</Button>
@@ -82,6 +90,14 @@
         // are strings rather than numbers.
         const [qsAge, setQsAge] = useState('40');
         const [qsWeight, setQsWeight] = useState('');
+        // A number box reports '' for text it cannot read ("e", "4-"); without this the sim quietly
+        // started a 40-year-old (review 2 Jan 2027).
+        const [qsAgeBad, setQsAgeBad] = useState(false);
+        // Quick Sim is mostly run with the facilitator driving the obs; starting with nothing attached left
+        // the team's monitor on "No sensor detected", which first-timers took for a failed link (review
+        // 2 Jan 2027). Ticked by default here; untick when putting the monitoring on is the team's task.
+        const [qsMonitored, setQsMonitored] = useState(true);
+        const [qsWeightBad, setQsWeightBad] = useState(false);
         const [qsSex, setQsSex] = useState('Male');
         const [qsName, setQsName] = useState('');
         const [qsRhythm, setQsRhythm] = useState('Sinus Rhythm');
@@ -529,8 +545,8 @@
         // ---- QUICK SIM validation + launch --------------------------------------------------
         // Reuses validateBuilderField (the SAME validator the Builder and the live vitals-control
         // modal use) so an out-of-range age or weight is rejected identically everywhere.
-        const qsAgeError = qsAge === '' ? null : validateBuilderField('age', qsAge);
-        const qsWeightError = qsWeight === '' ? null : validateBuilderField('weight', qsWeight);
+        const qsAgeError = qsAgeBad ? 'Type the age as a number of years.' : (qsAge === '' ? null : validateBuilderField('age', qsAge));
+        const qsWeightError = qsWeightBad ? 'Type the weight as a number of kg, or leave it empty.' : (qsWeight === '' ? null : validateBuilderField('weight', qsWeight));
         const qsInvalid = !!(qsAgeError || qsWeightError);
         const qsResolvedAge = qsAge === '' ? 40 : Number(qsAge);
         const qsAutoWeight = (!qsWeight && qsResolvedAge < 18) ? estimateWeight(qsResolvedAge) : null;
@@ -544,6 +560,7 @@
                 sex: qsSex,
                 name: qsName,
                 rhythm: qsRhythm,
+                monitored: qsMonitored,
                 showWetflag: false   // the WETFLAG option is not offered for Quick Sim; a tick left on another tab must not leak in
             });
         };
@@ -827,12 +844,12 @@
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                                 <div>
                                     <label className="text-[10px] text-slate-400 uppercase">Age (years)</label>
-                                    <input aria-label="Age (years)" type="number" min={BUILDER_LIMITS.age.min} max={BUILDER_LIMITS.age.max} value={qsAge} onChange={e => setQsAge(e.target.value)} placeholder="40" className={fieldClass(qsAgeError)}/>
+                                    <input aria-label="Age (years)" type="number" min={BUILDER_LIMITS.age.min} max={BUILDER_LIMITS.age.max} value={qsAge} onChange={e => { setQsAge(e.target.value); setQsAgeBad(!!(e.target.validity && e.target.validity.badInput)); }} placeholder="40" className={fieldClass(qsAgeError)}/>
                                     <FieldError msg={qsAgeError}/>
                                 </div>
                                 <div>
                                     <label className="text-[10px] text-slate-400 uppercase">Weight (kg)</label>
-                                    <input aria-label="Weight (kg)" type="number" min={BUILDER_LIMITS.weight.min} max={BUILDER_LIMITS.weight.max} step="0.1" value={qsWeight} onChange={e => setQsWeight(e.target.value)} placeholder={qsAutoWeight ? `auto ${qsAutoWeight}` : 'optional'} className={fieldClass(qsWeightError)}/>
+                                    <input aria-label="Weight (kg)" type="number" min={BUILDER_LIMITS.weight.min} max={BUILDER_LIMITS.weight.max} step="0.1" value={qsWeight} onChange={e => { setQsWeight(e.target.value); setQsWeightBad(!!(e.target.validity && e.target.validity.badInput)); }} placeholder={qsAutoWeight ? `auto ${qsAutoWeight}` : 'optional'} className={fieldClass(qsWeightError)}/>
                                     <FieldError msg={qsWeightError}/>
                                 </div>
                                 <div>
@@ -866,7 +883,13 @@
                                 );
                             })()}
 
+                            <label className="flex items-start gap-3 bg-slate-800 border border-slate-700 rounded-lg p-3 cursor-pointer">
+                                <input type="checkbox" data-testid="qs-monitored" checked={qsMonitored} onChange={e => setQsMonitored(e.target.checked)} className="mt-1 w-5 h-5 accent-sky-500" />
+                                <span><span className="block text-sm font-bold text-white">The patient is already on the monitor</span>
+                                    <span className="block text-xs text-slate-400">ECG, SpO2, NIBP and temperature attached from the start, so the team's screen shows the obs. Untick it when putting the monitoring on is part of the team's task.</span></span>
+                            </label>
                             <Button onClick={launchQuickSim} disabled={qsInvalid} className={`w-full py-4 text-lg shadow-lg shadow-sky-900/20 ${qsInvalid ? 'opacity-40 cursor-not-allowed' : ''}`}>Start Quick Sim</Button>
+                            <p className="text-xs text-slate-400 text-center -mt-2" data-testid="qs-start-hint">This opens the controller. The patient appears on the team's screens and the clock runs when you press <b>START</b> there, so you can connect the screens first.</p>
                             {qsInvalid && <p className="text-xs text-red-400 text-center">Fix the highlighted fields to start.</p>}
                         </div>
                     )}
