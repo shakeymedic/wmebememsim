@@ -146,7 +146,7 @@ window.INTERVENTIONS = {
     'Defib': { label: 'Defibrillation (Shock)', route: 'transthoracic', effect: { changeRhythm: 'defib' }, category: 'Circulation', log: 'Shock Delivered.', type: 'bolus', duration: 5, expects: ['PacingPads'] },
     'Cardioversion': { label: 'Sync Cardioversion', route: 'transthoracic', effect: { changeRhythm: 'sync' }, category: 'Circulation', log: 'Synchronised DC Shock delivered.', type: 'bolus', duration: 5, expects: ['PacingPads'] },
     'Pacing': { label: 'External Pacing', route: 'transcutaneous', effect: { HR: 'pace', BP: 15 }, category: 'Circulation', log: 'External Pacing initiated.', type: 'continuous', duration: 10, expects: ['PacingPads'] },
-    'Lucas': { label: 'Mechanical CPR device', route: 'mechanical', effect: { BP: 30, cpr: true }, category: 'Circulation', log: 'Mechanical Chest Compression device applied.', type: 'continuous', duration: 30 },
+    'Lucas': { label: 'Mechanical CPR device', route: 'mechanical', effect: { cpr: true }, category: 'Circulation', log: 'Mechanical Chest Compression device applied.', type: 'continuous', duration: 30 },
 
     // --- DRUGS ---
     // Morphine: onset 5-10 min IV, peak 15-20 min, duration 3-4 h. Previously instant.
@@ -227,7 +227,7 @@ window.INTERVENTIONS = {
     'Desferrioxamine': { label: 'Desferrioxamine', route: 'IV infusion', effect: {}, category: 'Drugs', log: 'IV Desferrioxamine infusion started.', type: 'continuous', duration: 0, expects: ['IV Access'] },
     'Fomepizole': { label: 'Fomepizole', route: 'IV', effect: {}, category: 'Drugs', log: 'IV Fomepizole administered.', type: 'bolus', duration: 30, expects: ['IV Access'] },
     // Temp is a modelled vital now: dantrolene cools over 15-60 min and holds.
-    'Dantrolene': { label: 'Dantrolene', route: 'IV', effect: { Temp: -1.5, HR: -8 }, category: 'Drugs', log: 'IV Dantrolene administered.', type: 'bolus', duration: 30, pk: { onset: 300, peak: 1800, offset: 0, maxDoses: 4 }, expects: ['IV Access'] },
+    'Dantrolene': { label: 'Dantrolene (2-3 mg/kg)', route: 'IV', effect: { HR: -8 }, category: 'Drugs', log: 'IV Dantrolene 2-3 mg/kg administered (adult about 200 mg). Repeat 1 mg/kg every 5 min until ETCO2 is under 6 kPa and temperature under 38.5 C. Dantrolene stops the heat production: cool actively as well.', type: 'bolus', duration: 30, pk: { onset: 300, peak: 1800, offset: 0, maxDoses: 4 }, expects: ['IV Access'] },
     'Pralidoxime': { label: 'Pralidoxime', route: 'IV', effect: {}, category: 'Drugs', log: 'IV Pralidoxime administered.', type: 'bolus', duration: 30, expects: ['IV Access'] },
     'Charcoal': { label: 'Activated Charcoal', route: 'PO', effect: {}, category: 'Drugs', log: 'Activated Charcoal administered.', type: 'bolus', duration: 10 },
     'Lactulose': { label: 'Lactulose', route: 'PO', effect: {}, category: 'Drugs', log: 'Lactulose administered.', type: 'bolus', duration: 10 },
@@ -301,7 +301,7 @@ window.INTERVENTIONS = {
     // now actually achieved. DRIVE_RAMP_SECONDS in engine.js is also reduced, 300s -> 120s.
     'Warming': { label: 'Active Warming', route: 'external', effect: { Temp: 3 }, category: 'Procedures', log: 'Active warming started (forced-air warming / warmed fluids). Warms at ~1.5 \u00b0C/h towards 36.8 \u00b0C.', type: 'continuous', duration: 600, pk: { onset: 60, peak: 10800, offset: 3600 }, drive: { vital: 'temp', ratePerHour: 1.5, target: 36.8 } },
     'Cooling': { label: 'Active Cooling', route: 'external', effect: { Temp: -3 }, category: 'Procedures', log: 'Active cooling started. Above 39 \u00b0C it cools at about 0.1 \u00b0C a minute (aim: below 39 \u00b0C within 30 minutes); below that at ~2.0 \u00b0C/h towards 36.8 \u00b0C.', type: 'continuous', duration: 600, pk: { onset: 60, peak: 7200, offset: 3600 }, drive: { vital: 'temp', ratePerHour: -2.0, target: 36.8, fastAbove: 39, fastRatePerHour: -6.0 } },
-    'CPR': { label: 'Start CPR', route: 'manual', effect: { BP: 40, cpr: true }, category: 'Procedures', log: 'Chest compressions started.', type: 'continuous', duration: 5 },
+    'CPR': { label: 'Start CPR', route: 'manual', effect: { cpr: true }, category: 'Procedures', log: 'Chest compressions started.', type: 'continuous', duration: 5 },
     'Splinting': { label: 'Splint / Immobilise', route: 'external', effect: {}, category: 'Procedures', log: 'Limb splinted / immobilised.', type: 'continuous', duration: 60 },
     // Shown on the controller's patient picture (data/screens/injuries.js) on the injured leg.
     'TractionSplint': { label: 'Traction Splint', route: 'external', effect: {}, category: 'Procedures', log: 'Traction splint applied.', type: 'continuous', duration: 120 },
@@ -356,8 +356,8 @@ window.INTERVENTIONS = {
     'LorazepamIM': { label: 'Lorazepam IM', route: 'IM', effect: { gcs: -3, RR: -3 }, category: 'Drugs', log: 'IM Lorazepam administered. Absorption is SLOW and ERRATIC (10-30 min).', type: 'bolus', duration: 300, pk: { onset: 600, peak: 1800, offset: 14400, maxDoses: 2 } },
     'DiazepamIV': { label: 'Diazepam IV (10 mg)', route: 'IV', effect: { gcs: -4, RR: -4, BP: -5 }, category: 'Drugs', log: 'IV Diazepam 10 mg administered. Fast CNS entry but redistributes — seizures may recur.', type: 'bolus', duration: 60, pk: { onset: 30, peak: 180, offset: 3600, maxDoses: 2 }, expects: ['IV Access'] },
     'DiazepamPR': { label: 'Diazepam PR (rectal)', route: 'rectal', effect: { gcs: -4, RR: -3 }, category: 'Drugs', log: 'Rectal Diazepam administered. Therapeutic levels in 5-10 min.', type: 'bolus', duration: 120, pk: { onset: 120, peak: 600, offset: 5400, maxDoses: 2 } },
-    'Levetiracetam': { label: 'Levetiracetam (60 mg/kg infusion)', route: 'IV infusion over 10 min', effect: {}, category: 'Drugs', log: 'IV Levetiracetam (60 mg/kg) infusion started — second-line anticonvulsant (NICE NG217).', type: 'bolus', duration: 600, pk: { onset: 300, peak: 900, offset: 0, maxDoses: 1 }, expects: ['IV Access'] },
-    'Phenytoin': { label: 'Phenytoin (20 mg/kg infusion)', route: 'IV infusion over >=20 min', effect: { BP: -10, HR: -10 }, category: 'Drugs', log: 'IV Phenytoin (20 mg/kg) infusion started over >=20 min. Cardiac monitoring mandatory.', type: 'bolus', duration: 1200, pk: { onset: 300, peak: 1200, offset: 3000, maxDoses: 1 }, expects: ['IV Access'] },
+    'Levetiracetam': { label: 'Levetiracetam (60 mg/kg, max 4.5 g)', route: 'IV infusion over 10 min', effect: {}, category: 'Drugs', log: 'IV Levetiracetam (60 mg/kg) infusion started — second-line anticonvulsant (NICE NG217).', type: 'bolus', duration: 600, pk: { onset: 300, peak: 900, offset: 0, maxDoses: 1 }, expects: ['IV Access'] },
+    'Phenytoin': { label: 'Phenytoin (20 mg/kg; child max 1.5 g)', route: 'IV infusion over >=20 min', effect: { BP: -10, HR: -10 }, category: 'Drugs', log: 'IV Phenytoin (20 mg/kg) infusion started over >=20 min. Cardiac monitoring mandatory.', type: 'bolus', duration: 1200, pk: { onset: 300, peak: 1200, offset: 3000, maxDoses: 1 }, expects: ['IV Access'] },
     'Flumazenil': { label: 'Flumazenil', route: 'IV', effect: { gcs: 6, RR: 5 }, category: 'Drugs', log: 'IV Flumazenil administered. CAUTION: seizure risk; shorter-acting than the benzodiazepine.', type: 'bolus', duration: 60, pk: { onset: 60, peak: 420, offset: 2700, maxDoses: 2 }, expects: ['IV Access'] },
     // --- SEDATION / ANALGESIA BY ROUTE
     // Peak 240s -> 180s. IM ketamine for acute behavioural disturbance is specified

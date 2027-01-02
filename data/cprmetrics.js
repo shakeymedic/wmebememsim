@@ -60,8 +60,10 @@
         let pulseless = 0, compressions = 0, handsOff = 0;
         const pauses = [], stretches = [];
         let firstCompressionsAt = null;
-        arrests.forEach(a => {
-            let started = false, pauseStart = null, stretchStart = null;
+        arrests.forEach((a, arrestNo) => {
+            // In a second or later arrest the wait before compressions restart is hands-off time
+            // ("time to first compressions" only covers the first arrest), so nothing goes uncounted.
+            let started = arrestNo > 0, pauseStart = null, stretchStart = null;
             a.segs.forEach(s => {
                 const d = s.t1 - s.t0;
                 pulseless += d;
