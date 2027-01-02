@@ -447,6 +447,10 @@
         const [viewMode, setViewMode] = window.useViewMode();
         const simple = viewMode !== 'full';
         const [customLog, setCustomLog] = useState("");
+        // The box "/" jumps to, and the trend buttons for the "-" and "+" keys (kept in refs so the
+        // key handler always calls this render's copy).
+        const quickBoxRef = useRef(null);
+        const trendRef = useRef({});
         const [searchTerm, setSearchTerm] = useState("");
         const [speechText, setSpeechText] = useState(""); 
         const [showVolume, setShowVolume] = useState(false);
@@ -781,6 +785,15 @@
                 if (e.key === 't' || e.key === 'T') setShowTimerModal(v => !v);
                 if (e.key === 'w' || e.key === 'W') toggleWetflagRef.current();
                 if (e.key === '?') setShowKeyHelp(v => !v);
+                // "/" jumps to the box: the intervention search in a scenario, the log note in Quick Sim.
+                // "-" and "+" (or "=") are Trend Worse and Better, logged exactly as the buttons are.
+                if (e.key === '/') {
+                    e.preventDefault();
+                    setRightFolded(false);
+                    setTimeout(() => { const el = quickBoxRef.current; if (el) { el.focus(); el.select?.(); } }, 60);
+                }
+                if (e.key === '-' || e.key === '_') { e.preventDefault(); trendRef.current.worse?.(); }
+                if (e.key === '=' || e.key === '+') { e.preventDefault(); trendRef.current.better?.(); }
             };
             window.addEventListener('keydown', handler);
             return () => window.removeEventListener('keydown', handler);
@@ -1377,6 +1390,7 @@
         const resusSummary = `${RG.labelFor(state.rhythm)} \u00b7 ${defib.shockCount || 0} shock${(defib.shockCount || 0) === 1 ? '' : 's'}${cprInProgress ? ' \u00b7 CPR on' : ''}`;
         const trendBetter = () => { sim.dispatch({type: 'TRIGGER_IMPROVE'}); addLogEntry("Patient Improving (Trend)", "success"); };
         const trendWorse = () => { sim.dispatch({type: 'TRIGGER_DETERIORATE'}); addLogEntry("Patient Deteriorating (Trend)", "danger"); };
+        trendRef.current = { worse: trendWorse, better: trendBetter };
         // Auto/Manual and Trend Better/Worse: ONE set of controls, shown in one place only: a row of
         // large buttons straight under the obs (Worse on the left, Better on the right, AUTO between),
         // the most-used steering controls, so they are full-size touch targets (44 px or more).
@@ -2521,7 +2535,7 @@
                         </div>
 
                         <div className={`bg-slate-900 p-3 border-t border-slate-700 flex flex-wrap gap-2 ${phoneLog ? '' : 'max-md:hidden'}`}>
-                            <input type="text" className="bg-slate-800 border border-slate-600 rounded px-4 h-10 text-sm flex-1 min-w-[10rem] text-white focus:border-amber-500 outline-none" placeholder="Add a note to the log" value={customLog} onChange={e=>setCustomLog(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') submitCustomLog(false); }} />
+                            <input type="text" ref={quickSim ? quickBoxRef : undefined} aria-label="Add a note to the log" className="bg-slate-800 border border-slate-600 rounded px-4 h-10 text-sm flex-1 min-w-[10rem] text-white focus:border-amber-500 outline-none" placeholder="Add a note to the log" value={customLog} onChange={e=>setCustomLog(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') submitCustomLog(false); }} />
                             <Button onClick={() => submitCustomLog(true)} disabled={!customLog.trim()} variant="secondary" className="h-10 w-24 max-md:w-auto max-md:px-2 shrink-0 text-amber-500 border-amber-500/30"><Lucide icon="flag" className="w-4 h-4 mr-1"/> Flag</Button>
                             <Button onClick={() => submitCustomLog(false)} disabled={!customLog.trim()} variant="secondary" className="h-10 w-24 max-md:w-auto max-md:px-2 shrink-0">Add Log</Button>
                         </div>
@@ -2542,14 +2556,19 @@
                         {/* Search only. Trend Better/Worse live with the deterioration setting
                             (Patient condition), and notes are added in the event log below. */}
                         <div className="bg-slate-900 p-2 border-b border-slate-700">
-                            <input type="text" aria-label="Search interventions" className="w-full bg-slate-800 border border-slate-600 rounded px-4 h-11 text-base text-white focus:border-sky-500 outline-none" placeholder="Search (name or route, e.g. IM)" value={searchTerm} onChange={e=>setSearchTerm(e.target.value)} />
+                            <input type="text" ref={quickSim ? undefined : quickBoxRef} aria-label="Search interventions" className="w-full bg-slate-800 border border-slate-600 rounded px-4 h-11 text-base text-white focus:border-sky-500 outline-none" placeholder="Log what the team did: type, then Enter (e.g. adren, IM)   /" value={searchTerm} onChange={e=>setSearchTerm(e.target.value)}
+                                onKeyDown={e => {
+                                    // Enter gives the top match, as a tap on it would; Escape clears the box.
+                                    if (e.key === 'Enter' && searchResults.length) { e.preventDefault(); applyIntervention(searchResults[0]); setSearchTerm(""); setSearchResults([]); }
+                                    if (e.key === 'Escape') { setSearchTerm(""); setSearchResults([]); e.currentTarget.blur(); }
+                                }} />
                         </div>
 
                         {/* Wraps at every width: as a horizontal scroller, Investigations, Voice and
                             Assessment were off-screen at 1024 px with no cue that the row scrolled. */}
                         <div className="flex flex-wrap bg-slate-900 border-b border-slate-700">
                              {['Common', 'Drugs', 'Airway', 'Breathing', 'Circulation', 'Procedures', 'Investigations', 'Voice', 'Assessment'].map(cat => (
-                                 <button key={cat} onClick={() => setActiveTab(cat)} className={`px-2 md:px-4 py-2 md:py-3 text-[10px] md:text-xs font-bold uppercase tracking-wider transition-colors whitespace-nowrap ${activeTab === cat ? 'bg-slate-800 text-sky-400 border-t-2 border-sky-400' : 'text-slate-400 hover:text-slate-300'} ${cat === 'Assessment' ? 'md:ml-auto border-l border-slate-700 text-amber-400' : ''}`}>{cat}</button>
+                                 <button key={cat} onClick={() => setActiveTab(cat)} className={`px-2 md:px-4 min-h-[44px] text-[13px] font-bold uppercase tracking-wide transition-colors whitespace-nowrap ${activeTab === cat ? 'bg-slate-800 text-sky-400 border-t-2 border-sky-400' : 'text-slate-400 hover:text-slate-300'} ${cat === 'Assessment' ? 'md:ml-auto border-l border-slate-700 text-amber-400' : ''}`}>{cat}</button>
                              ))}
                         </div>
                         
@@ -3173,7 +3192,7 @@
                                 <button aria-label="Close keyboard shortcuts" onClick={() => setShowKeyHelp(false)} className="text-slate-400 hover:text-white"><Lucide icon="x" className="w-5 h-5"/></button>
                             </div>
                             <div className="space-y-2">
-                                {[['Space', 'Play / Pause sim'], ['F', 'Finish sim'], ['D', 'Toggle Drug Calculator'], ['T', 'Toggle Timer Alerts'], ['W', 'Show / hide WETFLAG on the monitor'], ['?', 'Show this help']].map(([key, desc]) => (
+                                {[['Space', 'Play / Pause sim'], ['F', 'Finish sim'], ['D', 'Toggle Drug Calculator'], ['T', 'Toggle Timer Alerts'], ['W', 'Show / hide WETFLAG on the monitor'], ['/', 'Log what the team did (search box, or the log note in Quick Sim)'], ['-', 'Trend worse (logged)'], ['+', 'Trend better (logged)'], ['?', 'Show this help']].map(([key, desc]) => (
                                     <div key={key} className="flex items-center justify-between p-2 bg-slate-900 rounded border border-slate-700">
                                         <kbd className="bg-slate-700 border border-slate-500 text-white text-xs font-mono px-3 py-1 rounded">{key}</kbd>
                                         <span className="text-slate-300 text-sm">{desc}</span>
