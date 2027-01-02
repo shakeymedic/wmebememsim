@@ -817,6 +817,12 @@
             const RG = window.RHYTHMS;
             return !!(RG && RG.isPulseless(rhythm) && RG.displayRate(rhythm, vitals.hr) === null);
         })() || !!(state.noise && state.noise.leadoff && !sSpo2);   // lead off and no pleth to count from
+        // A pulseless patient gives the probe no pulse to read, and an arrested patient takes no breaths: the SpO2
+        // and RR tiles read '---' like the HR, not a large "0" (start-up review, 2 Jan 2027). A rate that is being
+        // given (bagging, a ventilator) still shows.
+        const noPulse = !!(window.RHYTHMS && window.RHYTHMS.isPulseless(rhythm));
+        const spo2NoCount = noPulse && !(Number(vitals.spO2) > 0);
+        const rrNoCount = noPulse && !(Number(vitals.rr) > 0);
         // A badly damped arterial line reads wrong, exactly as a real one does: underdamped
         // overestimates systolic, overdamped underestimates it; the mean stays the same.
         const abpShown = (() => {
@@ -1028,10 +1034,10 @@
                             const rows = [];
                             rows.push(row('hr', 'HR', 'bpm', 'text-green-500', sEcg ? (hrNoCount ? '---' : formatVitalValue(hrShown)) : null, sEcg && (hrNoCount || hrShown > thresholds.hr.high || hrShown < thresholds.hr.low),
                                 sSpo2 ? <span className="ml-auto self-start pt-1 flex flex-col items-end leading-tight" data-testid="theatre-pulse"><span className="text-xs lg:text-sm font-bold text-blue-400">Pulse</span><span className="font-mono font-bold text-blue-400 text-[clamp(1rem,min(3vw,5vh),2.5rem)] leading-none">{pulseless || !Number.isFinite(vitals.hr) ? '--' : formatVitalValue(vitals.hr)}</span></span> : null));
-                            rows.push(row('spo2', <span>SpO<sub>2</sub></span>, '%', 'text-blue-400', sSpo2 ? formatVitalValue(vitals.spO2) : null, sSpo2 && vitals.spO2 < thresholds.spO2));
+                            rows.push(row('spo2', <span>SpO<sub>2</sub></span>, '%', 'text-blue-400', sSpo2 ? (spo2NoCount ? '---' : formatVitalValue(vitals.spO2)) : null, sSpo2 && vitals.spO2 < thresholds.spO2));
                             if (hasArtLine) rows.push(row('abp', 'ABP', 'mmHg', 'text-red-500', `${formatVitalValue(abpShown.sys)}/${formatVitalValue(abpShown.dia)}`, abpShown.sys < (thresholds.bpSys || 90),
                                 <span className="font-mono font-bold text-red-500 text-[clamp(1rem,min(3vw,5vh),2.5rem)] leading-none">({mean(abpShown.sys, abpShown.dia) ?? '--'})</span>));
-                            rows.push(row('rr', 'RR', '/min', 'text-yellow-500', (sEcg || etco2Enabled) ? formatVitalValue(vitals.rr) : null, (sEcg || etco2Enabled) && (vitals.rr > thresholds.rr.high || vitals.rr < thresholds.rr.low)));
+                            rows.push(row('rr', 'RR', '/min', 'text-yellow-500', (sEcg || etco2Enabled) ? (rrNoCount ? '---' : formatVitalValue(vitals.rr)) : null, (sEcg || etco2Enabled) && (vitals.rr > thresholds.rr.high || vitals.rr < thresholds.rr.low)));
                             if (etco2Enabled) rows.push(row('etco2', <span>etCO<sub>2</sub></span>, 'kPa', 'text-purple-400', formatVitalValue(vitals.etco2, 1), vitals.etco2 < 4.0 || vitals.etco2 > 6.5));
                             return <div data-testid="theatre-numerics" className="absolute inset-y-0 right-0 w-[34%] md:w-[28%] z-10 flex flex-col bg-black">{rows}</div>;
                         })()}
@@ -1125,13 +1131,13 @@
                             )}
                         </div>
 
-                        <VitalDisplay label="SpO2" value={vitals.spO2} prev={prevVitals.spO2} unit="%" alert={vitals.spO2 < thresholds.spO2} visible={sSpo2} isMonitor={true} hideTrends={true} dense={denseTiles} />
+                        <VitalDisplay label="SpO2" value={vitals.spO2} prev={prevVitals.spO2} unit="%" alert={vitals.spO2 < thresholds.spO2} visible={sSpo2} isMonitor={true} hideTrends={true} dense={denseTiles} noCount={spo2NoCount} />
 
                         {hasArtLine && (
                             <VitalDisplay label="ABP" value={abpShown.sys} value2={abpShown.dia} unit="mmHg" alert={abpShown.sys < (thresholds.bpSys || 90)} visible={true} isMonitor={true} hideTrends={true} dense={denseTiles} />
                         )}
 
-                        <VitalDisplay label="Resp Rate" value={vitals.rr} prev={prevVitals.rr} unit="/min" alert={vitals.rr > thresholds.rr.high || vitals.rr < thresholds.rr.low} visible={sEcg || !!etco2Enabled} isMonitor={true} hideTrends={true} dense={denseTiles} />
+                        <VitalDisplay label="Resp Rate" value={vitals.rr} prev={prevVitals.rr} unit="/min" alert={vitals.rr > thresholds.rr.high || vitals.rr < thresholds.rr.low} visible={sEcg || !!etco2Enabled} isMonitor={true} hideTrends={true} dense={denseTiles} noCount={rrNoCount} />
 
                         {etco2Enabled && (
                             <VitalDisplay label="ETCO2" value={vitals.etco2} prev={prevVitals.etco2} unit="kPa" alert={vitals.etco2 < 4.0 || vitals.etco2 > 6.5} visible={etco2Enabled} isMonitor={true} hideTrends={true} dense={denseTiles} />

@@ -544,7 +544,7 @@
             case 'CLEAR_SESSION': return { ...initialLogState };
             case 'LOAD_SCENARIO': return { ...initialLogState };
             case 'RESTORE_SESSION': return { log: action.payload.log || [], history: action.payload.history || [] };
-            case 'START_SIM': return { ...state, log: [...state.log, { time: new Date().toLocaleTimeString('en-GB'), simTime: clockText(sessionSeconds(cs)), msg: "Simulation Started", type: 'system', timeSeconds: sessionSeconds(cs) }] };
+            case 'START_SIM': return { ...state, log: [...state.log, { time: new Date().toLocaleTimeString('en-GB'), simTime: clockText(sessionSeconds(cs)), msg: state.log.some(l => l && (l.msg === "Simulation Started")) ? "Simulation Resumed" : "Simulation Started", type: 'system', timeSeconds: sessionSeconds(cs) }] };
             case 'PAUSE_SIM': return { ...state, log: [...state.log, { time: new Date().toLocaleTimeString('en-GB'), simTime: clockText(sessionSeconds(cs)), msg: "Simulation Paused", type: 'system', timeSeconds: sessionSeconds(cs) }] };
             case 'ADD_LOG': 
                 const timestamp = new Date().toLocaleTimeString('en-GB'); 
@@ -561,6 +561,15 @@
                     if (l.dose !== action.payload || l.withdrawn) continue;
                     const marked = state.log.slice();
                     marked[i] = { ...l, msg: `${l.msg} (taken back)`, withdrawn: true };
+                    // The warnings logged with that dose (given WITHOUT..., a dose or sequence deviation) go with it,
+                    // so a mis-tap leaves no flagged deviation in the debrief (manual sims review, 2 Jan 2027).
+                    // They are the entries for the same action written in the same second as the dose.
+                    for (let j = Math.max(0, i - 4); j < Math.min(marked.length, i + 5); j++) {
+                        const w = marked[j];
+                        if (j === i || !w || w.withdrawn || w.dose || !w.deviation || w.deviation.action !== action.payload) continue;
+                        if (Math.abs(Number(w.timeSeconds) - Number(l.timeSeconds)) > 1) continue;
+                        marked[j] = { ...w, msg: `${w.msg} (taken back)`, withdrawn: true, flagged: false, deviation: null };
+                    }
                     return { ...state, log: marked };
                 }
                 return state;
