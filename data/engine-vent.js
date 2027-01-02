@@ -265,8 +265,13 @@
             // (while the relaxant is wearing off the patient's own breaths keep the CO2 from climbing, however much they fight)
             var rCO2 = tubeOut || r < 0.02 ? 0 : hasProb(cfg, 'nmb') ? Math.max(r, 0.72) : r;
             var made = (lung.vco2 || 1) * (1 + f.mh);
+            // Malignant hyperthermia (full check, 2 Jan 2027): the unexplained rise in end-tidal CO2 is the early
+            // sign, and at the speed above it was only 0.5 kPa in the first three minutes, so a team saw a
+            // tachycardia alone. The extra CO2 now counts twice towards the speed of the climb (about 1 kPa at
+            // three minutes, 2.5 at five); where it is heading is unchanged. The simulator's own size.
+            var madeFast = made + (lung.vco2 || 1) * f.mh;
             var steady = rCO2 >= 0.5 ? target : Math.min(16, target * 0.5 / Math.max(rCO2, 0.01));
-            var climb = (0.6 / 60) * Math.max(anaes ? 0.25 : 0.5, made - Math.min(1, rCO2 / (anaes ? 0.7 : 1)));
+            var climb = (0.6 / 60) * Math.max(anaes ? 0.25 : 0.5, madeFast - Math.min(1, rCO2 / (anaes ? 0.7 : 1)));
             paco2 = clamp(p.paco2 + (steady > p.paco2 ? Math.min((steady - p.paco2) / 90, climb) : (steady - p.paco2) / 120), 2, 16);
         } else paco2 = p.paco2 + (target - p.paco2) / CO2_TAU;
         var conn = Number(ph.conn) > 0;

@@ -2676,7 +2676,7 @@ window.enrichScenario = (s) => {
     // or DKA scenario must not show a VBG glucose that disagrees with its BM). An authored VBG wins.
     const authoredObs = { ...((s.vitalsMod && typeof s.vitalsMod === 'object') ? s.vitalsMod : {}), ...((s.vitals && typeof s.vitals === 'object') ? s.vitals : {}) };
     const authoredBm = (authoredObs.bm === undefined || authoredObs.bm === null || authoredObs.bm === '') ? NaN : Number(authoredObs.bm);
-    if (!s.vbg && Number.isFinite(authoredBm)) baseVbg = { ...(baseVbg || { pH: 7.4, Lac: 1.0, K: 4.0, Glu: 5.5, pCO2: 5.0, pO2: 12.0, BE: 0, HCO3: 24 }), Glu: authoredBm };
+    if (!s.vbg && Number.isFinite(authoredBm)) baseVbg = { ...(baseVbg || { pH: 7.4, Lac: 1.0, K: 4.0, Glu: 5.5, pCO2: 5.0, pO2: 5.0, BE: 0, HCO3: 24 }), Glu: authoredBm };
     // No authored ECG: a sinus rhythm named from the authored heart rate (tachycardia/bradycardia),
     // using a representative age. generatePatientFromTemplate renames it for the actual patient.
     const representativeAge = (() => {
@@ -2731,6 +2731,9 @@ window.enrichScenario = (s) => {
             if ((s.recommendedActions || []).concat(s.stabilisers || []).some(k => airwayKeys.includes(k)))
                 links.push({ label: 'DAS Intubation 2025', url: 'https://das.uk.com/new-das-2025-intubation-guidelines/' });
         }
+        // Anaphylaxis has its own RCUK guideline (full check, 2 Jan 2027): before, the only link was adult ALS.
+        if (/anaphylaxis/i.test(title + ' ' + (s.presentingComplaint || '')))
+            links.unshift({ label: 'RCUK Anaphylaxis guidance (2021)', url: 'https://www.resus.org.uk/library/additional-guidance/guidance-anaphylaxis/emergency-treatment' });
         if (s.category === 'Trauma') links.push({ label: 'NICE Trauma (NG39)', url: 'https://www.nice.org.uk/guidance/ng39' });
         if (s.category === 'Toxicology') links.push({ label: 'TOXBASE', url: 'https://www.toxbase.org/' });
         if (title.includes('Sepsis')) links.push({ label: 'Sepsis Trust Tools', url: 'https://sepsistrust.org/professional-resources/clinical-tools/' });
@@ -2797,7 +2800,7 @@ window.enrichScenario = (s) => {
             ct: s.ct || (generateCT ? { findings: generateCT(baseCT) } : { findings: "CT Head: No acute intracranial abnormality." }),
             ecg: sourceEcg || { ...fallbackEcg },
             chestXray: sourceChestXray || { findings: "CXR: Lung fields clear. No cardiomegaly." },
-            vbg: baseVbg || { pH: 7.4, Lac: 1.0, K: 4.0, Glu: 5.5, pCO2: 5.0, pO2: 12.0, BE: 0, HCO3: 24 }
+            vbg: baseVbg || { pH: 7.4, Lac: 1.0, K: 4.0, Glu: 5.5, pCO2: 5.0, pO2: 5.0, BE: 0, HCO3: 24 }
         };
         // Results a restricted/custom scenario authors itself (`investigations: { ecg, cxr, ct, … }`)
         // win over the generated ones. `cxr` is accepted for `chestXray`; the VBG is resolved above.

@@ -142,3 +142,31 @@ test('a tension pneumothorax builds over a minute instead of arriving in one sec
   expect(stepTo(w, vent, phys, shown, 2).sys).toBeGreaterThan(-5);
   expect(stepTo(w, vent, phys, shown, 90).sys).toBeLessThan(-30);
 });
+test('malignant hyperthermia: the end-tidal CO2 rise shows within three minutes', () => {
+  const w = ventEngine();
+  const shown = { spO2: 98, etco2: 4.9, bpSys: 120 }, phys = { on: 1, conn: 1, fio2: 0.5, peep: 5, r: 0.72, rr: 12, inv: 1 };
+  const quiet = { profile: 'normal', breathing: false, model: 'a350' };
+  // settle first, then start the event and carry on from the settled state
+  let prev = null, res = null;
+  const run = (vent, s) => { for (let t = 0; t < s; t++) { res = w.VENT_ENGINE.step(prev, { phys, mon: {} }, { vent, vitals: { gcs: 3 }, rhythm: 'Sinus Rhythm' }, shown); prev = res.ventPhys; } return prev.paco2; };
+  const before = run(quiet, 600);
+  const at3 = run({ ...quiet, probs: ['mh'] }, 180);
+  const at5 = run({ ...quiet, probs: ['mh'] }, 120);
+  expect(at3 - before).toBeGreaterThan(0.8);               // was about 0.5: only a tachycardia to see
+  expect(at3 - before).toBeLessThan(1.6);
+  expect(at5 - before).toBeGreaterThan(1.8);
+  expect(at5 - before).toBeLessThan(3.5);
+});
+test('anaphylaxis scenarios link the RCUK anaphylaxis guidance; a gas with no authored values is venous', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => Array.isArray(window.ALL_SCENARIOS) && window.ALL_SCENARIOS.length > 200);
+  const r = await page.evaluate(() => {
+    const by = id => window.ALL_SCENARIOS.find(s => s.id === id);
+    return { ana: by('AM026').learningLinks[0].label, child: by('PA004').learningLinks.map(l => l.label), other: by('AM001').learningLinks.map(l => l.label).join('|'),
+             po2: by('AM026').vbg.pO2, none: window.calculateDynamicVbg(null, {}, new Set(), 0).pO2 };
+  });
+  expect(r.ana).toContain('Anaphylaxis');
+  expect(r.child.some(l => /Anaphylaxis/.test(l))).toBe(true);
+  expect(r.other).not.toContain('Anaphylaxis');
+  expect(r.po2).toBe(5); expect(r.none).toBe(5);
+});

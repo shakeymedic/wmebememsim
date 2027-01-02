@@ -334,7 +334,7 @@ window.gasDriftLimits = (age) => {
     return { sys: 65, rr: 12 };
 };
 window.calculateDynamicVbg = (startVbg, currentVitals, activeInterventions, timeSeconds, trendDirection = null, since = null, age = null) => {
-    if (!startVbg) return { pH: 7.4, pCO2: 5.0, pO2: 12.0, HCO3: 24, Lac: 1.0, K: 4.0, Glu: 5.5, Ketones: 0.2 };
+    if (!startVbg) return { pH: 7.4, pCO2: 5.0, pO2: 5.0, HCO3: 24, Lac: 1.0, K: 4.0, Glu: 5.5, Ketones: 0.2 };
     let vbg = { ...startVbg };
     // A facilitator-triggered improvement/deterioration is an explicit clinical state change. Apply it
     // to the runtime VBG baseline so the next repeat gas changes even before time-based physiology accrues.
