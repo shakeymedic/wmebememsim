@@ -708,6 +708,18 @@
             sim.dispatch({ type: 'UPDATE_INTERVENTION_STATE', payload: { add: ['IV Access'] } });
             addLogEntry('IV/IO access assumed for the arrest (Quick Sim)', 'system');
         }, [qsPulseless]);
+        // Shock outcome "no change until you choose" (Jake, 2 Jan 2027, with the committee's conditions): after each
+        // shock the facilitator gets one tap: No change, ROSC (or sinus rhythm with a pulse) or another rhythm.
+        // It goes away on a choice, on any rhythm change, or after the next shock replaces it.
+        const [shockAsk, setShockAsk] = useState(null);
+        const shockCountNow = (state.defib && state.defib.shockCount) || 0;
+        const shockCountRef = useRef(shockCountNow);
+        useEffect(() => {
+            const before = shockCountRef.current; shockCountRef.current = shockCountNow;
+            if (shockCountNow > before && ((state.defibSettings || {}).shockResponse === 'never') && !state.queuedRhythm)
+                setShockAsk({ n: shockCountNow, rhythm: state.rhythm });
+        }, [shockCountNow]);
+        useEffect(() => { if (shockAsk && state.rhythm !== shockAsk.rhythm) setShockAsk(null); }, [state.rhythm]);
         const askBeforeDefib = () => {
             const screens = remoteClients.filter(c => /^screen:/.test(String(c.role || '')));
             // Asked also when a defib tablet is linked: the only patient screen still swaps to the defib.
@@ -2117,6 +2129,18 @@
                         </div>
                         {/* Decision 3 (draft): the Quick Sim arrest drugs sit just under ARREST / ROSC, so ARREST keeps its place on a 768 px laptop. */}
                         {quickSim && pulseless && <div className="flex-none" data-testid="quicksim-arrest-bar">{quickArrestDrugs}</div>}
+                        {shockAsk && (
+                            <div className="flex-none rounded border border-amber-500 bg-amber-950/50 p-2" data-testid="after-shock">
+                                <div className="text-[11px] text-amber-100 font-bold mb-1">Shock {shockAsk.n} delivered. What happens now? <span className="font-normal text-amber-200/80">(Shock outcome: no change until you choose)</span></div>
+                                <div className="flex flex-wrap gap-2">
+                                    <Button variant="secondary" className="h-10 text-xs" data-testid="after-shock-none" onClick={() => { addLogEntry(`Rhythm unchanged after shock ${shockAsk.n} (facilitator's choice)`, 'action'); setShockAsk(null); }}>No change</Button>
+                                    {pulseless
+                                        ? <Button variant="success" className="h-10 text-xs" data-testid="after-shock-rosc" onClick={() => { setShockAsk(null); setShowROSCMenu(true); setShowArrestMenu(false); }}>ROSC…</Button>
+                                        : <Button variant="success" className="h-10 text-xs" data-testid="after-shock-sinus" onClick={() => { setShockAsk(null); changeRhythm('Sinus Rhythm', `facilitator's choice after shock ${shockAsk.n}`); }}>Sinus rhythm</Button>}
+                                    <Button variant="outline" className="h-10 text-xs" data-testid="after-shock-other" onClick={() => { setShockAsk(null); setShowRhythmModal(true); }}>Another rhythm…</Button>
+                                </div>
+                            </div>
+                        )}
                         
                         {/* PHONE ONLY: ARREST and ROSC stay on screen; the rest of this section folds behind
                             one button (it opens by itself while the arrest view or defib is up, or auto NIBP is on,
@@ -2246,17 +2270,17 @@
                                  {/* (Moved up beside SHOCK: manual sims review, so the facilitator sees what a shock will do.) */}
                                  {/* Simple view: the shock outcome settings below are hidden; one line says
                                      what is set and opens them. */}
-                                 {simple && (
-                                     <button type="button" data-testid="shock-settings-simple" onClick={() => setViewMode('full')}
+                                 {(
+                                     <button type="button" data-testid="shock-settings-simple" onClick={() => simple ? setViewMode('full') : null}
                                              className="mt-2 w-full text-left bg-black/50 border border-amber-700/50 p-2 rounded text-[10px] text-slate-300 hover:text-white">
-                                         <span className="text-slate-400 uppercase font-bold">Shock response</span>{' '}
+                                         <span className="text-slate-400 uppercase font-bold">Shock outcome:</span>{' '}
                                          {(() => {
                                              const ds = state.defibSettings || {};
                                              const r = ds.shockResponse || 'model';
-                                             const conv = r === 'model' ? 'realistic model' : r === 'auto' ? 'auto' : r === 'never' ? (quickSim ? 'no change until you choose: ROSC, or Next shock converts to' : 'never converts') : `converts on shock ${r}`;
+                                             const conv = window.shockOutcomeText ? window.shockOutcomeText(r) : r;
                                              return `${conv}${ds.cvEnergy && ds.cvEnergy !== 'default' ? ` \u00b7 cardioversion at ${ds.cvEnergy} J` : ''}${state.queuedRhythm ? ` \u00b7 next shock \u2192 ${RG.shortFor(state.queuedRhythm)}` : ''}`;
                                          })()}
-                                         <span className="text-sky-400 underline ml-1">change (Full view)</span>
+                                         {simple ? <span className="text-sky-400 underline ml-1">change (Full view)</span> : <span className="text-slate-500 ml-1">(change below)</span>}
                                      </button>
                                  )}
                                  <div className="grid grid-cols-3 gap-2 mt-2">
@@ -2289,9 +2313,9 @@
 
                                  {/* How shocks and rhythm checks resolve (engine: state.defibSettings). */}
                                  <div className="mt-2 bg-black/50 p-2 rounded space-y-1">
-                                     <div className="text-slate-400 text-[10px] uppercase font-bold">Shock response</div>
+                                     <div className="text-slate-400 text-[10px] uppercase font-bold">Shock outcome</div>
                                      {[
-                                         ['shockResponse', 'Converts', [['model', 'Realistic model (energy, CPR, drugs)'], ['auto', 'Auto (arrest: 3rd adequate shock, cardioversion: 1st)'], ['1', '1st adequate shock'], ['2', '2nd adequate shock'], ['3', '3rd adequate shock'], ['4', '4th adequate shock'], ['5', '5th adequate shock'], ['never', 'Never (refractory)']]],
+                                         ['shockResponse', 'Shock outcome', [['never', 'No change until you choose'], ['model', 'Realistic model (chance: energy, CPR, drugs)'], ['auto', 'Auto (arrest: 3rd adequate shock, cardioversion: 1st)'], ['1', '1st adequate shock'], ['2', '2nd adequate shock'], ['3', '3rd adequate shock'], ['4', '4th adequate shock'], ['5', '5th adequate shock']]],
                                          ['rOnT', 'Unsync shock with a pulse', [['never', 'No effect (flagged)'], ['sometimes', 'Sometimes causes VF (1 in 3)'], ['always', 'Always causes VF']]],
                                          ['refib', 'After ROSC', [['model', 'Realistic model'], ['once', 'VF recurs once (30-90 s)'], ['off', 'Stays in ROSC']]],
                                          ['cvEnergy', 'Cardioversion succeeds at', [['default', 'Default (75 J adult, 1 J/kg child)']].concat(RG.ADULT_ENERGY_STEPS.map(j => [String(j), `${j} J or more`]))]

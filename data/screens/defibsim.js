@@ -135,7 +135,7 @@
         const dset = state.defibSettings || {};
         const sr = dset.shockResponse || 'model';
         const shockSummary = [
-            steps.length > 0 && step && !step.done ? 'custom sequence decides' : (sr === 'model' ? 'Realistic model' : sr === 'auto' ? 'Auto' : sr === 'never' ? 'Never converts' : `Converts on shock ${sr}`),
+            steps.length > 0 && step && !step.done ? 'custom sequence decides' : (window.shockOutcomeText ? window.shockOutcomeText(sr) : sr),
             dset.cvEnergy && dset.cvEnergy !== 'default' ? `cardioversion at ${dset.cvEnergy} J` : null,
             state.queuedRhythm ? `next shock \u2192 ${RG.shortFor(state.queuedRhythm)}` : null
         ].filter(Boolean).join(' \u00b7 ');
@@ -288,13 +288,13 @@
                             </Section>
                         )}
 
-                        <Section id="defibShock" tone="card" title="Shock response" summary={shockSummary} defaultOpen={false}>
+                        <Section id="defibShock" tone="card" title="Shock outcome" summary={shockSummary} defaultOpen={false}>
                             {steps.length > 0 && step && !step.done
                                 ? <p className="text-[11px] text-sky-300 mb-2">The custom sequence decides what a shock does until it completes.</p>
                                 : null}
                             <div className="space-y-1">
                                 {[
-                                    ['shockResponse', 'Converts', [['auto', 'Auto (scenario default)'], ['model', 'Realistic model (energy, CPR, drugs)'], ['1', '1st adequate shock'], ['2', '2nd adequate shock'], ['3', '3rd adequate shock'], ['4', '4th adequate shock'], ['5', '5th adequate shock'], ['never', 'Never (refractory)']]],
+                                    ['shockResponse', 'Shock outcome', [['auto', 'Auto (scenario default)'], ['model', 'Realistic model (chance: energy, CPR, drugs)'], ['1', '1st adequate shock'], ['2', '2nd adequate shock'], ['3', '3rd adequate shock'], ['4', '4th adequate shock'], ['5', '5th adequate shock'], ['never', 'No change until you choose']]],
                                     ['rOnT', 'Unsync shock with a pulse', [['always', 'Always causes VF'], ['sometimes', 'Sometimes causes VF (1 in 3)'], ['never', 'No effect (flagged)']]],
                                     ['refib', 'After ROSC', [['off', 'Stays in ROSC'], ['once', 'VF recurs once (30-90 s)'], ['model', 'Realistic model']]],
                                     ['cvEnergy', 'Cardioversion succeeds at', [['default', 'Default (75 J adult, 1 J/kg child)']].concat(RG.ADULT_ENERGY_STEPS.map(j => [String(j), `${j} J or more`]))]

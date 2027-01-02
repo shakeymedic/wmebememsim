@@ -4,7 +4,13 @@
     // over it) under its own key for 24 hours; the start screen offers "Reopen the last debrief".
     // To drop it, delete window.LastDebrief, its save() in finish() and the card in setup.js.
     const LAST_DEBRIEF_KEY = 'emsim.lastDebrief';
-    window.LastDebrief = {
+    // One name and one wording for the shock setting (state.defibSettings.shockResponse), used on the
+// controller in both views, in Defib Sim and on the Quick Sim start screen (manual sims review: it had three names).
+window.shockOutcomeText = (r) => r === 'never' ? 'no change until you choose'
+    : r === 'model' || !r ? 'realistic model (chance)'
+    : r === 'auto' ? 'auto (arrest: 3rd adequate shock, cardioversion: 1st)'
+    : `converts on adequate shock ${r}`;
+window.LastDebrief = {
         save(code, state) {
             try {
                 const base = window.SimSnapshot && window.SimSnapshot.load(code);

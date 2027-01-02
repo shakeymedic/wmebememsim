@@ -239,3 +239,32 @@ test('Manual review: a pulseless tile in the rhythm grid starts an arrest like A
   await expect.poll(async () => (await S(page)).arrest && (await S(page)).arrest.since !== null).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test('Shock outcome "no change until you choose": one name, shown in both views, and a one-tap choice after each shock', async ({ page }) => {
+  const errors = trackErrors(page);
+  await openController(page);
+  await startQuickSim(page);
+  await page.locator('[data-testid="controller-toolbar"]').getByRole('button', { name: 'START' }).click();
+  await page.evaluate(() => window.__simEngine.triggerArrest('VF'));
+  await page.getByRole('button', { name: /^Defib$/ }).first().click();
+  await expect(page.getByTestId('shock-settings-simple')).toContainText('Shock outcome: no change until you choose');
+  await page.evaluate(() => window.__simEngine.deliverShock(150, 'test'));
+  const ask = page.getByTestId('after-shock');
+  await expect(ask).toBeVisible();
+  await ask.getByTestId('after-shock-none').click();
+  await expect(ask).toHaveCount(0);
+  await expect.poll(async () => (await S(page)).log.some(l => /Rhythm unchanged after shock 1 \(facilitator's choice\)/.test(l.msg))).toBe(true);
+  expect((await S(page)).rhythm).toMatch(/VF/);
+  // a second shock offers it again; picking another rhythm opens the rhythm list
+  await page.waitForTimeout(5500);
+  await page.evaluate(() => window.__simEngine.deliverShock(150, 'test'));
+  await expect(ask).toContainText('Shock 2');
+  await ask.getByTestId('after-shock-other').click();
+  await expect(ask).toHaveCount(0);
+  await page.keyboard.press('Escape');                       // the rhythm list opened; close it
+  // Full view keeps the rule beside SHOCK
+  await page.getByTestId('shock-settings-simple').click();
+  await expect(page.getByTestId('shock-settings-simple')).toContainText('no change until you choose');
+  await expect(page.locator('label', { hasText: 'Shock outcome' }).locator('select')).toHaveValue('never');
+  expect(errors).toEqual([]);
+});
