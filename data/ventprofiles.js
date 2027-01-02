@@ -265,10 +265,20 @@
         if (num('m') !== null) out.vco2 = num('m') / 100;
         if (num('o') !== null) out.s0 = num('o') / 100;
         if (num('e') !== null) out.rrBase = num('e');
-        // A small patient has a smaller dead space and a smaller tidal volume of their own (full check, 2 Jan 2027):
-        // before, a 40 to 50 kg adult on the machine's own 7 ml/kg start settings was judged against a 70 kg
-        // adult's lungs and became hypercapnic with nothing done. Scaled in proportion to weight below 60 kg.
-        if (num('wt') !== null && num('wt') > 0 && num('wt') < 60) { var wf = num('wt') / 70; out.vd = out.vd * wf; out.vtBase = out.vtBase * wf; }
+        // The patient's weight (Anaesthetic Quick Sim). The lungs are sized to it: dead space, the patient's own tidal
+        // volume and compliance in proportion to weight (70 kg is the profile as written), so the machine's own
+        // start settings (7 ml/kg) give the same pressures and the same CO2 at any weight. Above 86 kg the lungs
+        // stop growing (600 ml is the largest start volume; lungs follow height, not weight). The patient's usual
+        // alveolar ventilation (vaScale, used by the ventilator pages) follows the same factor, and a small child
+        // makes more CO2 for their weight, which is why the start rate is 20 below 30 kg and 30 below 10 kg.
+        // (Manual sims review, 2 Jan 2027: before, only the dead space was scaled and only below 60 kg, so a 45 kg
+        // adult climbed to 7.6 kPa and a 120 kg adult fell to 2.2 to 3.6 kPa with nothing pressed.)
+        out.wf = 1; out.vaScale = 1;
+        if (num('wt') !== null && num('wt') > 0) {
+            var wt = num('wt'), wf = Math.min(wt, 86) / 70;
+            out.wf = wf; out.vaScale = wf * (wt < 10 ? 2.5 : wt < 30 ? 20 / 12 : 1);
+            out.vd = out.vd * wf; out.vtBase = out.vtBase * wf; setC(out.C * wf);
+        }
         var probs = probList(c.probs);
         // (22 Dec 2026: severe enough to reach the pressure limit in volume control and to halve the breath in pressure control)
         if (probs.indexOf('bronch') !== -1) setR(Math.min(80, Math.max(50, out.R * 6)));

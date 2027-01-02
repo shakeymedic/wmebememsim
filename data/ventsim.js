@@ -360,6 +360,10 @@
         // for the machine switched off instead (opts.cold), so the candidate checks and starts it: only where the
         // patient is intubated (run = 1); a patient on the face mask (run = 2) always starts under way.
         if (startLung.run && ((device !== 'a350' && device !== 'flow' && device !== 'aisys' && device !== 'primus' && device !== 'prima') || (opts.cold && startLung.run === 1))) delete startLung.run;
+        // No weight typed and a female patient: the machine starts at 7 ml/kg of her ideal body weight (54 kg at the
+        // machine's default height of 162 cm), so the lungs are sized to that too (manual sims review, 2 Jan 2027:
+        // before, she was judged against a 70 kg adult's lungs and climbed to 7.4 kPa with nothing pressed).
+        if (startLung.run && !(Number(startLung.wt) > 0) && (pt.sex === 'Female' || pt.sex === 'Male' ? pt.sex : sc.sex) === 'Female') startLung.wt = 54;
         var mode = opts.mode === 'assessment' ? 'assessment' : 'education';
         var intubated = sc.airway === 'tube';
         // Machine switched off with a tube in: the obs hold steady because someone is squeezing a bag. Say so.
