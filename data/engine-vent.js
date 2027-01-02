@@ -198,7 +198,8 @@
             // 2.3 litre reservoir (half as much again in malignant hyperthermia). At normal ventilation the
             // alveolar fraction settles about 6% below the inspired; breaths that barely clear the dead space
             // cannot keep up, and the saturation falls even on a high oxygen setting.
-            var vaOwn = num(lung.rrBase, 16) * (num(lung.vtBase, 0.5) - num(lung.vd, 0.15));
+            // (lungs sized to a given weight are counted as the 70 kg adult's here: oxygen use and the reservoir shrink with them)
+            var vaOwn = num(lung.rrBase, 16) * (num(lung.vtBase, 0.5) - num(lung.vd, 0.15)) / (lung.wf || 1);
             var vaL = rO2 * (vaOwn > 0.5 ? vaOwn : 5.6);
             fa = clamp(fa + (vaL * (fio2 - fa) - 0.25 * (1 + 0.5 * f.mh)) / 2.3 / 60, 0.02, 1);
             pao2 = Math.max(1.5, fa * 95 * (1 - shunt));

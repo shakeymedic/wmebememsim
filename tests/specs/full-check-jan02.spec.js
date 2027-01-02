@@ -69,7 +69,7 @@ test('ventilator: ARDS tidal volume target, small-adult lungs, aspiration scenar
     const small = VP.lungFor({ profile: 'normal', lung: { wt: 40 } }), big = VP.lungFor({ profile: 'normal', lung: { wt: 80 } });
     // alveolar ventilation on the machine's own start settings (7 ml/kg, 12 a minute) against the patient's own
     const rel = (l, wt) => (12 * (wt * 0.007 - l.vd)) / (l.rrBase * (l.vtBase - l.vd));
-    return { vtMax: VS.byId('ards').targets.vtMax, rSmall: rel(small, 40), rBig: rel(big, 70), asp: VS.byId('an-asp').lung.o,
+    return { vtMax: VS.byId('ards').targets.vtMax, rSmall: rel(small, 40), rBig: rel(big, 80), asp: VS.byId('an-asp').lung.o,
       aspName: VS.byId('an-asp').name };
   });
   expect(r.vtMax).toBeLessThan(7);

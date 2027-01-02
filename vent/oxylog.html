@@ -2421,7 +2421,7 @@ function makePatient(config) {
   const id = config && VP.profiles[config.profile] ? config.profile : 'normal';
   P = {id, pr:{...pr}, base:pr, vco2:1, passive:false, ...airwayOf(config), fightFrac:0, paco2:pr.paco2, hco3:pr.hco3, spo2:null, spo2T:88, pao2:8, hr:pr.hr, rr:pr.rrBase, simMin:0, onNivMin:0, fatigue:0, improve:0,
        fit:'good', disc:false, cough:false, kink:false, apnoea:false, o2fail:false, mains:true, batt:100, deteriorate:false, circLeak:false,
-       abgs:[], missFrac:0, tiMaxFrac:0, autoFrac:0, dpAvg:0, vtAvg:pr.vtBase, VAbase:(pr.vtBase - pr.vd) * pr.rrBase};
+       abgs:[], missFrac:0, tiMaxFrac:0, autoFrac:0, dpAvg:0, vtAvg:pr.vtBase, VAbase:(pr.vtBase - pr.vd) * pr.rrBase / (pr.wf || 1) * (pr.vaScale || 1)};
   calcSpo2(pr.fio2Pre, 0);
   P.spo2 = null;
 }
@@ -2442,7 +2442,8 @@ function applyConfig(config) {
   P.vco2 = pr.vco2 || 1;
   /* alveolar ventilation at rest is the profile's own (the facilitator's rate changes what the patient does, not their baseline) */
   const own = VP.profiles[P.id];
-  P.VAbase = (own.vtBase - own.vd) * own.rrBase;
+  /* sized to the patient's weight where one was given (VP.lungFor: vaScale) */
+  P.VAbase = (own.vtBase - own.vd) * own.rrBase * (pr.vaScale || 1);
   if (profileChanged) { P.paco2 = pr.paco2; P.hco3 = pr.hco3; P.vtAvg = pr.vtBase; }
   /* The facilitator set the patient's own breathing rate (the Spontaneous rate slider, or an RR typed on
      the controller while this ventilator breathes for the patient): the patient breathes at it now, so the

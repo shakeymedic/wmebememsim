@@ -74,3 +74,44 @@ test('an out-of-range patient value stops the start, and the written scenarios a
   await expect(page.locator('[data-vent-scenario="an-mh"]')).toBeVisible();
   await expect(page.locator('[data-vent-scenario="an-quick"]')).toHaveCount(0);
 });
+
+// Manual sims review, 2 Jan 2027: on the machine's own start settings only a 70 kg patient kept a normal ETCO2
+// (45 kg climbed to 7.6 kPa with an alarm, 120 kg fell to 2.2 to 3.6 kPa). The lungs and the patient's usual
+// ventilation are now sized to the weight, so every weight starts near the ventilation an anaesthetised patient
+// needs (0.72 of the awake figure) and stays there with nothing pressed.
+async function startQuickW(page, weight, device) {
+  const code = await openController(page);
+  await page.getByRole('button', { name: 'Anaesthetics / ICU', exact: true }).click();
+  await expect(page.getByTestId('an-quick-form')).toBeVisible();
+  await page.locator(`[data-quick-device="${device}"]`).click();
+  if (typeof weight === 'number') await page.locator('[data-quick-field="weight"]').fill(String(weight));
+  else await page.getByTestId('an-quick-form').getByRole('button', { name: 'Female', exact: true }).click();
+  await page.getByTestId('an-quick-start').click();
+  await expect.poll(() => live(page, code, '/vent/lung/run')).toBe(1);
+  return code;
+}
+for (const device of ['a350', 'flow']) {
+  for (const weight of [40, 45, 59, 60, 70, 95, 120, 'blank female']) {
+    test(`machine ${device}, ${weight} kg: the start settings keep the ETCO2 normal with nothing pressed`, async ({ page, context }) => {
+      test.setTimeout(120000);
+      const errors = trackErrors(page);
+      const code = await startQuickW(page, weight, device);
+      const dev = await context.newPage();
+      await dev.goto(`/vent/${device}.html?session=${code}`);
+      await expect.poll(() => dev.evaluate(() => window.__vent && window.__vent.ventStateNow().state), { timeout: 30000 }).toBe('ventilating');
+      // the machine starting the case starts the clock
+      await expect(page.getByRole('button', { name: 'PAUSE', exact: true })).toBeVisible({ timeout: 20000 });
+      // the relative alveolar ventilation the machine reports: the ETCO2 settles at usual x 0.72 / this
+      await dev.waitForTimeout(15000);
+      const r = await dev.evaluate(() => window.__vent.ventStateNow().phys.r);
+      const et = await page.evaluate(() => window.__simEngine.state.vitals.etco2);
+      const alarms = await dev.evaluate(() => window.__vent.alarmIds());
+      expect(r).toBeGreaterThan(0.62);
+      expect(r).toBeLessThan(0.86);
+      expect(et).toBeGreaterThan(4.2);
+      expect(et).toBeLessThan(5.8);
+      expect(alarms).toEqual([]);
+      expect(errors).toEqual([]);
+    });
+  }
+}
