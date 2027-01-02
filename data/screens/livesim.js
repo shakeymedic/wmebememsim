@@ -1512,6 +1512,19 @@
                                 </button>
                             </div>
         );
+        // Decision 3 (draft): Quick Sim already has CPR, Defib and ROSC in its status row and ARREST menu, so
+        // its arrest row is just the two arrest drugs, kept low so ARREST stays on a 768 px laptop screen.
+        const quickDrugBtn = 'tap44 relative min-h-[36px] rounded font-bold uppercase text-xs tracking-wide flex items-center justify-center gap-2 border active:scale-95 transition-transform px-2 bg-slate-700 border-slate-400 text-white';
+        const quickArrestDrugs = (
+                            <div className="grid grid-cols-2 gap-1" data-testid="arrest-bar">
+                                <button type="button" onClick={() => giveTile('AdrenalineIV')} data-testid="arrest-bar-adrenaline" title={(INTERVENTIONS.AdrenalineIV || {}).label} className={quickDrugBtn}>
+                                    <span>Adrenaline</span>{subLine(adrLast !== null ? `${arrestRec.adrenaline.length} · ${ago(adrLast)} ago` : 'none yet')}
+                                </button>
+                                <button type="button" onClick={() => giveTile('Amiodarone')} data-testid="arrest-bar-amiodarone" title={(INTERVENTIONS.Amiodarone || {}).label} className={quickDrugBtn}>
+                                    <span>Amiodarone</span>{subLine(amioLast !== null ? `${arrestRec.amiodarone.length} · ${ago(amioLast)} ago` : 'none yet')}
+                                </button>
+                            </div>
+        );
         const conditionSection = (extraClass = '') => (
                         <div data-section="condition" className={`flex-none ${extraClass}`}>{pulseless ? arrestBar : conditionButtons}{!pulseless && window.SimStages && <window.SimStages.StagePanel sim={sim} />}</div>
         );
@@ -1821,9 +1834,9 @@
                         {!quickSim && conditionSection()}
                         {quickSim && rightFolded && !pulseless && <div className={`flex-none ${devFirst ? 'order-[-3]' : ''}`}>{trendOnlyButtons}</div>}
                         {/* Decision 3 (start-up review 2 Jan 2027, draft): in a Quick Sim arrest the scenario arrest
-                            bar (CPR, Defib, Adrenaline, Amiodarone, ROSC) shows too, so the team's drugs are logged
+                            drugs (Adrenaline, Amiodarone) get one-tap buttons, so the team's drugs are logged
                             with one tap instead of typed as notes. To drop it, delete this line. */}
-                        {quickSim && pulseless && <div className={`flex-none ${devFirst ? 'order-[-3]' : ''}`} data-testid="quicksim-arrest-bar">{arrestBar}</div>}
+                        {quickSim && pulseless && <div className={`flex-none ${devFirst ? 'order-[-3]' : ''}`} data-testid="quicksim-arrest-bar">{quickArrestDrugs}</div>}
 
                          {/* The scenario brief card is replaced in Quick Sim by a one-line factual
                              patient strip. No brief, no diagnosis, no human-factors challenge — none
