@@ -94,6 +94,19 @@
             else if (refib === 'once' && !(cur.defib && cur.defib.refibDone)) scheduleFixedRefib(convertedTo);
         };
 
+        // A shock into a patient with a pulse who is awake, with no sedative or anaesthetic given: flagged, not
+        // blocked (full check, 2 Jan 2027; RCUK tachycardia algorithm: synchronised cardioversion "under sedation
+        // or anaesthesia" in the conscious patient). Run for unsynchronised AND synchronised shocks (manual sims
+        // review, 2 Jan 2027: it never ran on the synchronised path, where it matters most).
+        function flagConsciousShock(cur, sync) {
+            if (RG.isPulseless(cur.rhythm) || !(Number(cur.vitals && cur.vitals.gcs) >= 9)) return;
+            const SED = ['RSI', 'Propofol', 'Midazolam', 'Ketamine', 'Etomidate', 'Thiopentone', 'KetamineIM', 'MidazolamIM', 'MidazolamIN', 'MidazolamBuccal', 'DiazepamIV', 'Lorazepam'];
+            const counts = cur.interventionCounts || {};
+            const sedated = SED.some(k => Number(counts[k]) > 0 || (cur.activeInterventions && cur.activeInterventions.has && cur.activeInterventions.has(k)));
+            if (!sedated) addLogEntry(`Shock delivered to a conscious patient (GCS ${cur.vitals.gcs}) with no sedation or anaesthesia recorded.`, 'warning', true,
+                { action: sync ? 'Cardioversion' : 'Defib', label: sync ? 'Synchronised Cardioversion' : 'Defibrillation', missing: ['sedation or anaesthesia first'] });
+        }
+
         // The ONE place a shock outcome is decided.
         function applyShockOutcome(cur, opts = {}) {
             const joules = Number.isFinite(Number(opts.energy)) ? Math.round(Number(opts.energy)) : recommendedShockEnergy();
@@ -122,16 +135,7 @@
                     { action: 'Defib', label: 'Defibrillation', missing: [`correct energy (${dev.expected}J)`] });
             }
 
-            // A shock into a patient with a pulse who is awake, with no sedative or anaesthetic given: flagged, not
-            // blocked (full check, 2 Jan 2027; RCUK tachycardia algorithm: synchronised cardioversion "under sedation
-            // or anaesthesia" in the conscious patient).
-            if (!RG.isPulseless(cur.rhythm) && Number(cur.vitals && cur.vitals.gcs) >= 9) {
-                const SED = ['RSI', 'Propofol', 'Midazolam', 'Ketamine', 'Etomidate', 'Thiopentone', 'KetamineIM', 'MidazolamIM', 'MidazolamIN', 'MidazolamBuccal', 'DiazepamIV', 'Lorazepam'];
-                const counts = cur.interventionCounts || {};
-                const sedated = SED.some(k => Number(counts[k]) > 0 || (cur.activeInterventions && cur.activeInterventions.has && cur.activeInterventions.has(k)));
-                if (!sedated) addLogEntry(`Shock delivered to a conscious patient (GCS ${cur.vitals.gcs}) with no sedation or anaesthesia recorded.`, 'warning', true,
-                    { action: sync ? 'Cardioversion' : 'Defib', label: sync ? 'Synchronised Cardioversion' : 'Defibrillation', missing: ['sedation or anaesthesia first'] });
-            }
+            flagConsciousShock(cur, sync);
 
             const shockable = RG.isShockable(cur.rhythm);
 
@@ -215,6 +219,10 @@
                     const target = roscTargetFor(cur, fromRhythm);
                     triggerROSC(target, 'defibrillation', { energy: joules, sync: false });
                     afterShockRosc(cur, fromRhythm, target);
+                } else if (required === null) {
+                    // "No change, I decide": the shock is not judged. Neutral wording, no "unsuccessful" or "escalate".
+                    changeRhythm(cur.rhythm, 'defibrillation', { energy: joules, sync: false, note: 'rhythm unchanged: the facilitator decides the rhythm' });
+                    addLogEntry('Rhythm unchanged after the shock (the facilitator decides the rhythm). Resume compressions immediately, 2-minute cycle.', 'info');
                 } else {
                     changeRhythm(cur.rhythm, 'defibrillation', { energy: joules, sync: false, note: 'no change — resume CPR' });
                     addLogEntry('No change after shock. Resume compressions immediately, 2-minute cycle, consider escalating energy.', 'warning');
@@ -304,6 +312,21 @@
                 return;
             }
 
+            flagConsciousShock(cur, true);
+
+            // "Next shock converts to": the facilitator's queued rhythm is honoured by a synchronised shock too, under
+            // every shock setting including "no change, I decide" (manual sims review, 2 Jan 2027: it was ignored here,
+            // so a cardioversion could never be made to work without leaving the shock setting).
+            if (cur.queuedRhythm) {
+                const q = RG.canonical(cur.queuedRhythm);
+                dispatch({ type: 'SET_DEFIB_STATE', payload: nextDefib });
+                dispatch({ type: 'SET_QUEUED_RHYTHM', payload: null });
+                if (RG.isPulseless(q)) dispatch({ type: 'UPDATE_VITALS', payload: arrestVitals(cur.baseVitals), releaseManual: RESET_HOLD_KEYS });
+                changeRhythm(q, 'cardioversion (facilitator override)', { energy: joules, sync: true });
+                if (RG.isPulseless(q)) dispatch({ type: 'SET_FLASH', payload: 'red' });
+                return;
+            }
+
             // The rhythm FIRST (it brings the new rhythm's rate band), then any obs the scenario names.
             // In the other order the rhythm change, which reads the pre-shock state, put the
             // tachycardic rate back: "Sinus Rhythm" at 190/min.
@@ -326,13 +349,14 @@
                 const adequate = cvMin ? joules >= cvMin : RG.adequateShock(joules, defibWeight(), cur.scenario?.patientAge, 'cardiovert');
                 if (!adequate) {
                     dispatch({ type: 'SET_DEFIB_STATE', payload: nextDefib });
-                    changeRhythm(cur.rhythm, 'cardioversion', { energy: joules, sync: true, note: cvMin ? 'unsuccessful — escalate the energy' : 'energy too low to cardiovert' });
+                    changeRhythm(cur.rhythm, 'cardioversion', { energy: joules, sync: true, note: shockPolicy(cur) === 'never' && !cvMin ? 'rhythm unchanged: the facilitator decides the rhythm' : cvMin ? 'unsuccessful — escalate the energy' : 'energy too low to cardiovert' });
                     return;
                 }
                 nextDefib.episodeShocks = (d.episodeShocks || 0) + 1;
                 dispatch({ type: 'SET_DEFIB_STATE', payload: nextDefib });
                 const required = shockPolicy(cur) === 'model' ? 1 : shocksRequired(cur, false);
                 if (required !== null && nextDefib.episodeShocks >= required) convertToSinus();
+                else if (required === null) changeRhythm(cur.rhythm, 'cardioversion', { energy: joules, sync: true, note: 'rhythm unchanged: the facilitator decides the rhythm' });
                 else changeRhythm(cur.rhythm, 'cardioversion', { energy: joules, sync: true, note: 'unsuccessful — escalate energy, check sedation and synchronisation' });
                 return;
             }
@@ -362,7 +386,8 @@
                 addLogEntry(`${label} given in ${RG.labelFor(rid)} — no direct rhythm effect expected for this combination.`, 'info');
                 return;
             }
-            if (rule.shockBonus) {
+            // (only the realistic model uses a banked chance; under the other shock settings nothing is said about it)
+            if (rule.shockBonus && shockPolicy(cur) === 'model') {
                 const d = cur.defib || {};
                 dispatch({ type: 'SET_DEFIB_STATE', payload: { shockBonus: Math.min(0.15, (Number(d.shockBonus) || 0) + rule.shockBonus) } });
                 addLogEntry(`${label} on board — improves the chance that the NEXT shock is successful (${Math.round(rule.shockBonus * 100)}% added).`, 'info');
