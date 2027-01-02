@@ -106,7 +106,7 @@
     // The controller's interventions that end an event when they are given (data/engine.js applyIntervention):
     // the first-line treatment of each, so the facilitator does not have to press the event off as well.
     // Events with no single treatment (a disconnection, an embolus, the machine faults) are ended by hand.
-    var ANAES_TREAT = { mh: ['Dantrolene'], aware: ['Propofol', 'Midazolam'], nmb: ['Roc'], cough: ['Propofol', 'Roc', 'Sux'],
+    var ANAES_TREAT = { mh: ['Dantrolene'], aware: ['Propofol', 'Midazolam', 'Ketamine'], nmb: ['Roc'], cough: ['Propofol', 'Roc', 'Sux'],
         laryngo: ['Sux', 'Propofol', 'Roc'], cico: ['FONA'], anaph: ['AdrenalineIVSmall', 'AdrenalinePush'], brady: ['Atropine', 'Glycopyrronium'], endo: ['TubeWithdraw'], block: ['Suction', 'Bronchoscopy'] };
     // What the log says a drug was given as in an anaesthetic scenario (Jake, 23 Dec 2026: the handbook's doses in
     // the anaesthetic sims only; every other scenario keeps its own wording). Read on 23 Dec 2026 in the
@@ -253,6 +253,10 @@
         if (num('m') !== null) out.vco2 = num('m') / 100;
         if (num('o') !== null) out.s0 = num('o') / 100;
         if (num('e') !== null) out.rrBase = num('e');
+        // A small patient has a smaller dead space and a smaller tidal volume of their own (full check, 2 Jan 2027):
+        // before, a 40 to 50 kg adult on the machine's own 7 ml/kg start settings was judged against a 70 kg
+        // adult's lungs and became hypercapnic with nothing done. Scaled in proportion to weight below 60 kg.
+        if (num('wt') !== null && num('wt') > 0 && num('wt') < 60) { var wf = num('wt') / 70; out.vd = out.vd * wf; out.vtBase = out.vtBase * wf; }
         var probs = probList(c.probs);
         // (22 Dec 2026: severe enough to reach the pressure limit in volume control and to halve the breath in pressure control)
         if (probs.indexOf('bronch') !== -1) setR(Math.min(80, Math.max(50, out.R * 6)));

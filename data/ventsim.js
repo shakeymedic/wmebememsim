@@ -49,7 +49,7 @@
           description: '45-year-old with severe pneumonia, just intubated in the ED, sedated and paralysed, being bagged on 100% oxygen. Set lung-protective ventilation: low tidal volume, enough PEEP, a safe plateau pressure.',
           profile: 'ards', breathing: false, airway: 'tube', age: 45, sex: 'Male',
           vitals: { hr: 118, bpSys: 104, bpDia: 62, rr: 20, spO2: 86, etco2: 6.0, gcs: 3, temp: 38.6 },
-          targets: { spo2: [88, 95], vtMax: 8, vtIdeal: 6, pplatMax: 30, dpMax: 15, peepMin: 10 },
+          targets: { spo2: [88, 95], vtMax: 6.5, vtIdeal: 6, pplatMax: 30, dpMax: 15, peepMin: 10 },
           problems: ['disc', 'block'] },
         { id: 'asthma', devices: ['t1', 'oxylog', 'c6'], name: 'Severe asthma, intubated', group: 'Invasive ventilation',
           description: '24-year-old with life-threatening asthma, intubated after failing to improve. Sedated and paralysed. Watch for air trapping: low rate, long expiratory time, and accept a raised CO2.',
@@ -273,15 +273,15 @@
         // Two scenarios the 23 Dec 2026 review asked for. Neither has a page of its own in the handbook: the stories
         // follow its pages on hypoxia, high airway pressure and bronchospasm (airway soiling box) and ordinary
         // anaesthetic teaching, and are marked for a consultant to read through.
-        { id: 'an-asp', devices: ['a350', 'flow', 'aisys', 'primus', 'prima'], name: 'Aspiration at induction (QRH 2-1, 3-4 Box C)', group: 'Anaesthetic emergencies',
+        { id: 'an-asp', devices: ['a350', 'flow', 'aisys', 'primus', 'prima'], name: 'Aspiration at induction (QRH 2-2, 2-3, 3-4 Box C)', group: 'Anaesthetic emergencies',
           description: '61-year-old, 85 kg, with a small bowel obstruction, for an emergency laparotomy. At induction he regurgitated before the tube was in: gastric contents were seen in the pharynx. He has just been intubated and the cuff is up. SpO2 88%, airway pressures raised, wheeze and coarse crackles on the right. Call for help. Head down and suction the pharynx; suction down the tube before much positive pressure ventilation if the oxygen level allows. 100% oxygen, then PEEP and lung-protective ventilation. Treat bronchospasm if it follows. Pass a nasogastric tube and empty the stomach. Consider bronchoscopy if there is solid matter or a lobe has collapsed. Decide with the surgeon whether to go on, and plan for critical care. The facilitator can add bronchospasm or a plugged lobe.',
           profile: 'normal', breathing: false, airway: 'tube', age: 61, sex: 'Male',
           vitals: { hr: 112, bpSys: 104, bpDia: 62, rr: 14, spO2: 88, etco2: 5.4, gcs: 3, temp: 36.8 },
           targets: { spo2: [94, 100], vtMin: 6, vtMax: 8, pplatMax: 30 },
-          lung: { c: 70, r: 12, o: 30, run: 1 },
+          lung: { c: 70, r: 12, o: 82.5, run: 1 },
           recommended: ['Suction', 'Bronchoscopy', 'NGTube', 'Nebs', 'SalbutamolIV', 'Bagging', 'Metaraminol', 'Fluids', 'CheckVBG'],
           problems: ['bronch', 'plug'] },
-        { id: 'an-ptx', devices: ['a350', 'flow', 'aisys', 'primus', 'prima', 'c6'], name: 'Tension pneumothorax under anaesthesia (QRH 2-1, 2-3)', group: 'Anaesthetic emergencies',
+        { id: 'an-ptx', devices: ['a350', 'flow', 'aisys', 'primus', 'prima', 'c6'], name: 'Tension pneumothorax under anaesthesia (QRH 2-2, 2-3, 2-4)', group: 'Anaesthetic emergencies',
           description: '45-year-old, 78 kg, under general anaesthesia for a laparoscopic fundoplication, intubated and ventilated. A right internal jugular line went in after induction. Forty minutes in, the airway pressure climbs, the tidal volume falls, the SpO2 drifts down, the pulse rises and the blood pressure falls. 100% oxygen. Confirm the high pressure by hand, check the tube and the circuit, then examine the chest: less movement and no breath sounds on the right, the trachea pushed to the left. Tell the surgeon and ask for the gas to be let out of the abdomen. Do not wait for an X-ray: decompress the chest (finger or needle), then place a chest drain. Stop nitrous oxide if it is running. The facilitator gives the pneumothorax when ready and can add other causes of a high pressure first.',
           profile: 'normal', breathing: false, airway: 'tube', age: 45, sex: 'Female',
           vitals: { hr: 82, bpSys: 118, bpDia: 70, rr: 12, spO2: 98, etco2: 4.9, gcs: 3, temp: 36.4 },
@@ -478,7 +478,7 @@
         // The mode the candidate chose: the mode ventilation started in, or a later mode change
         var usedMode = function (re) { return log.some(function (l) { var m = /^Ventilator: (?:(?:Ventilation|Therapy) started \((.+)\)|Mode changed .+ \u2192 (.+)) \([^()]*\)$/.exec(l.msg || '') || /^Ventilator: Case already under way: ventilating \(([^()]+)\)()/.exec(l.msg || ''); return !!m && re.test(m[1] || m[2]); }); };
         if (tg.vc && (starts.length || pre)) {
-            if (usedMode(/^(\(S\)CMV|SIMV|VC-CMV|VC-AC|VC-SIMV(\/PS)?)$/)) good.push('A volume-controlled mode was used, so Ppeak and Pplateau could be compared');
+            if (usedMode(/^(\(S\)CMV|SIMV|VC-CMV|VC-AC|VC-SIMV(\/PS)?|Volume Control|SIMV \(VC\) \+ PS|VCV|SIMV VCV|Volume|VOLUME)$/)) good.push('A volume-controlled mode was used, so Ppeak and Pplateau could be compared');
             else improve.push('No volume-controlled mode ((S)CMV or SIMV; on the anaesthetic machine, VC-CMV or VC-SIMV) was used: in volume control a rise in Ppeak with a normal Pplateau points to resistance (tube, bronchospasm), and a rise in both to compliance (pneumothorax, stiff lungs)');
         }
         // Can't intubate, can't oxygenate: the mark is how long it took to reach front-of-neck access, from the
@@ -492,7 +492,7 @@
             else improve.push('Front-of-neck access came at ' + clock(t(fona[0])) + ': aim to be there within ' + Math.round(tg.fonaWithin / 60) + ' minutes of losing the airway (the time line is the simulator\'s own, not a published standard)');
         }
         if (tg.spont && starts.length) {
-            if (usedMode(/^(SPONT|CPAP\/PSV|SpnCPAP(\/PS)?)$/)) good.push('The trial was run on pressure support (SPONT, or CPAP/PSV on the anaesthetic machine)');
+            if (usedMode(/^(SPONT|CPAP\/PSV|SpnCPAP(\/PS)?|Pressure Support|PSVPro|Press\. Support|PSV)$/)) good.push('The trial was run on pressure support (SPONT, or CPAP/PSV on the anaesthetic machine)');
             else improve.push('Pressure support (SPONT, or CPAP/PSV on the anaesthetic machine) was never used: a spontaneous breathing trial is run on low pressure support (or a T-piece), not a controlled mode');
         }
         if (tg.niv && starts.length) {
