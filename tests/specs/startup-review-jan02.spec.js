@@ -111,3 +111,20 @@ test('Decision 6 (draft): a Quick Sim resumed after a reload says it is paused, 
   await expect(screen.getByTestId('waiting-for-start')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('Decision 7 (draft): after Finish and a reload, the start screen reopens the last debrief', async ({ page }) => {
+  const errors = trackErrors(page);
+  await openController(page);
+  await startQuickSim(page, { folded: true });
+  await page.locator('[data-testid="controller-toolbar"]').getByRole('button', { name: 'START' }).click();
+  await expect.poll(() => page.evaluate(() => { try { return JSON.parse(localStorage.getItem('wmebem_sim_state')).time || 0; } catch (e) { return 0; } }), { timeout: 15000 }).toBeGreaterThan(0);
+  await page.evaluate(() => window.__simEngine.addLogEntry('Marker note for the debrief', 'manual'));
+  await page.getByRole('button', { name: 'Finish' }).first().click(); await page.getByTestId('end-debrief').click();
+  await expect(page.getByText('Simulation Complete')).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId('last-debrief')).toBeVisible();
+  await page.getByRole('button', { name: 'Reopen the last debrief' }).click();
+  await expect(page.getByText('Simulation Complete')).toBeVisible();
+  await expect(page.getByText('Marker note for the debrief').first()).toBeAttached();
+  expect(errors).toEqual([]);
+});

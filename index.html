@@ -524,6 +524,24 @@
                 }
             };
 
+            // Decision 7 (draft): reopen the debrief of the last finished run after a reload.
+            const handleReopenDebrief = () => {
+                const d = window.LastDebrief && window.LastDebrief.load(sessionID);
+                if (!d) return;
+                try {
+                    const scenario = window.rehydrateScenario(d.scenario);
+                    if (!scenario) return;
+                    setGeneratedScenario(scenario);
+                    engine.dispatch({ type: 'RESTORE_SESSION', payload: { ...d, scenario } });
+                    engine.dispatch({ type: 'STOP_SIM' });
+                    setView('debrief');
+                } catch (e) {
+                    console.error('Failed to reopen the debrief', e);
+                    window.LastDebrief.clear();
+                    alert('That debrief could not be reopened and has been cleared.');
+                }
+            };
+
             // --- RECOVERY CHECK ---
             const [resumeData, setResumeData] = useState(null);
             useEffect(() => {
@@ -592,6 +610,7 @@
                                 onNewSessionCode={() => setSessionID(window.newSessionCode())}
                                 savedState={resumeData}
                                 onResume={() => handleResume(resumeData)}
+                                onReopenDebrief={handleReopenDebrief}
                             />
                         )}
                         {view === 'welcome' && WelcomeScreen && (

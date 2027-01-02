@@ -61,7 +61,7 @@
         );
     };
 
-    const SetupScreen = ({ onGenerate, savedState, onResume, sessionID, onJoinClick, onQuickSim, onDefibSim, onVentSim, onNewSessionCode, auth, initialMode, initialPremadeCategory, onStartScreen = null }) => {
+    const SetupScreen = ({ onGenerate, savedState, onResume, onReopenDebrief = null, sessionID, onJoinClick, onQuickSim, onDefibSim, onVentSim, onNewSessionCode, auth, initialMode, initialPremadeCategory, onStartScreen = null }) => {
         const { ALL_SCENARIOS, HUMAN_FACTOR_CHALLENGES, Button, Lucide, generateHistory, estimateWeight, calculateWetflag, generateVbg, generateName,
                 getScenarioPreviewText, formatProfileTemplate, validateBuilderField, BUILDER_LIMITS, HumanFactorBadge } = window;
         
@@ -796,6 +796,20 @@
                         <Button onClick={onResume} variant="success" className="flex-none">{savedState.live ? 'Return to scenario' : 'Resume'}</Button>
                     </div>
                 )}
+
+                {!savedState && onReopenDebrief && (() => {
+                    // Decision 7 (start-up review 2 Jan 2027, draft): the last finished run's debrief, for 24 h.
+                    const d = window.LastDebrief && window.LastDebrief.load(sessionID);
+                    if (!d) return null;
+                    const at = new Date(d.finishedAt);
+                    const hhmm = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+                    return (
+                        <div data-testid="last-debrief" className="bg-slate-800 border border-slate-600 p-3 rounded-lg flex items-center justify-between gap-3">
+                            <p className="text-sm text-slate-300 min-w-0"><b className="text-white">Last debrief:</b> {(d.scenario && d.scenario.title) || 'Scenario'}, finished at {hhmm}.</p>
+                            <Button onClick={onReopenDebrief} variant="secondary" className="flex-none">Reopen the last debrief</Button>
+                        </div>
+                    );
+                })()}
 
                 {!mode ? (
                     <section aria-labelledby="run-heading" data-testid="mode-chooser">
