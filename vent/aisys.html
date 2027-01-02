@@ -3942,7 +3942,7 @@ function ventStateNow() {
   const limKeys = Object.keys(ALIM).filter(k => !ALIM[k].hidden && V.lim[k] !== undefined);
   const lim = limKeys.map(k => limLabel(k) + ' ' + valStr('lim', k, V.lim[k])).join(' · ');
   const mon = {};
-  ['ppeak', 'pplat', 'peep', 'vte', 'mv', 'ftot'].forEach(k => { const v = finiteOr(M[k]); if (v !== null) mon[k] = v; });
+  ['ppeak', 'pplat', 'peep', 'vte', 'mv', 'ftot', 'autopeep'].forEach(k => { const v = finiteOr(M[k]); if (v !== null) mon[k] = v; });
   if (V.power && !V.standby) {
     mon.fio2 = finiteOr(G.fio2);
     mon.fgf = finiteOr(G.fg ? G.fg.total : 0);

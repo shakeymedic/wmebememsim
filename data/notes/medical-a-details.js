@@ -55,7 +55,7 @@ window.addSimDetails({
     story: '{Name} has type 2 diabetes and a week of polyuria after a steroid course; {he} is profoundly dry with a glucose of 48, sodium 152 and osmolality about 360. There is little or no ketosis. Fluids are the main treatment; insulin only once glucose stops falling with fluid alone (or if ketones are high).',
     says: ['Drowsy and muddled, answers slowly.', 'Family: "drinking and drinking, then stopped".', 'Finished prednisolone four days ago.', 'Takes a blood thinner (apixaban).'],
     exam: ['Very dry, reduced skin turgor, sunken eyes.', 'No focal neurology, no neck stiffness.', 'Chest: a few crackles at the left base.', 'Calves soft (high VTE risk).'],
-    timeline: ['0 to 10 min: calculate osmolality, start 0.9% saline 1 litre over an hour, monitor glucose and sodium.', 'If insulin is started at a high rate straight away, press Worse to show a falling sodium and drowsiness (osmolality falling too fast).', 'With steady fluids press Better over 10 minutes. Prophylactic heparin is part of the plan.'],
+    timeline: ['0 to 10 min: calculate osmolality, start 0.9% saline 1 litre over an hour, monitor glucose and sodium.', 'If insulin is started at a high rate straight away, press Worse to show a falling sodium and drowsiness (osmolality falling too fast).', 'With steady fluids press Better over 10 minutes. Prophylactic LMWH is part of the plan unless the patient is already anticoagulated (this patient takes apixaban: do not add it on top).'],
     fix: {}
   },
   AM015: {
@@ -115,10 +115,10 @@ window.addSimDetails({
     fix: {}
   },
   AM023: {
-    story: '{Name} has complete heart block with a slow broad escape rhythm and Stokes-Adams attacks. Atropine is unlikely to work; transcutaneous pacing, an isoprenaline or adrenaline infusion and a call for transvenous pacing are needed.',
+    story: '{Name} has complete heart block with a slow broad escape rhythm and Stokes-Adams attacks. Atropine should not be given (RCUK 2025: broad-complex high-degree block, where it is ineffective and may worsen the block); transcutaneous pacing, an isoprenaline or adrenaline infusion and a call for transvenous pacing are needed.',
     says: ['"I just went down without warning."', 'Dizzy and breathless on standing.', 'No chest pain.', 'On clopidogrel after a TIA.'],
     exam: ['Pale, alert, cool hands.', 'Slow regular pulse, cannon a waves in the JVP.', 'Variable first heart sound.', 'Chest clear.'],
-    timeline: ['0 to 3 min: pads on, atropine 500 micrograms (no response).', 'At about 4 minutes press Worse: rate 25, BP 60, drowsy (another Stokes-Adams attack).', 'With pacing or an infusion, press Better; ends with a cardiology referral.'],
+    timeline: ['0 to 3 min: pads on, recognise broad-complex complete heart block, no atropine, start pacing or an infusion.', 'At about 4 minutes press Worse: rate 25, BP 60, drowsy (another Stokes-Adams attack).', 'With pacing or an infusion, press Better; ends with a cardiology referral.'],
     fix: {}
   },
   AM024: {
@@ -199,10 +199,10 @@ window.addSimDetails({
     fix: {}
   },
   AM035: {
-    story: '{Name} has carbon monoxide poisoning: the pulse oximeter reads falsely normal. Carboxyhaemoglobin is 28% on the gas. {He} needs 100% oxygen for at least 6 hours and a discussion with the hyperbaric unit and TOXBASE. Ask about intent and about others in the house.',
+    story: '{Name} has carbon monoxide poisoning: the pulse oximeter reads falsely normal. Carboxyhaemoglobin is 28% on the gas. {He} needs high-flow oxygen until the carboxyhaemoglobin is back to normal (1 to 2%) and the symptoms have gone, and observation for at least 4 hours. The NPIS does not currently recommend hyperbaric oxygen. Ask about intent and about others in the house.',
     says: ['"I\'ve got a thumping headache and feel sick."', 'Was fixing the car in the garage with the door shut.', 'Denies trying to harm {himself}.', 'Lives with family who were out.'],
     exam: ['Flushed, mildly confused, slow to answer.', 'No focal neurology, normal gait when tested.', 'SpO2 100% (falsely reassuring).', 'Chest clear.'],
-    timeline: ['0 to 5 min: high-flow oxygen, venous or arterial gas with co-oximetry (COHb 28%).', 'If oxygen is stopped because "sats are 100%", press Worse: GCS 12.', 'Continue oxygen, ECG, troponin; contact TOXBASE and discuss hyperbaric oxygen. Press Better over time.'],
+    timeline: ['0 to 5 min: high-flow oxygen, venous or arterial gas with co-oximetry (COHb 28%).', 'If oxygen is stopped because "sats are 100%", press Worse: GCS 12.', 'Continue oxygen, ECG, troponin; check TOXBASE. Press Better over time.'],
     fix: {}
   },
   AM036: {
@@ -213,10 +213,10 @@ window.addSimDetails({
     fix: {}
   },
   AM037: {
-    story: '{Name} has organophosphate poisoning from sheep dip. The killers are bronchorrhoea, bronchospasm and bradycardia. Atropine is titrated (doubling doses every 5 minutes) until the chest is dry, the heart rate is over 80 and the systolic BP is over 80; add pralidoxime after TOXBASE advice. Staff need PPE.',
+    story: '{Name} has organophosphate poisoning from sheep dip. The killers are bronchorrhoea, bronchospasm and bradycardia. Atropine is titrated (doubling doses every 5 minutes) until the chest is dry, the heart rate is over 80 and the systolic BP is over 80; give pralidoxime (30 mg/kg IV over 30 minutes, then 8 mg/kg/h) to everyone who needs atropine. Staff need PPE.',
     says: ['Barely able to speak, drooling.', 'Farmhand: found next to an open drum of sheep dip.', 'Vomiting and diarrhoea.', 'Product photo shows an organophosphate.'],
     exam: ['Pinpoint pupils, profuse salivation and sweating.', 'Wheeze and wet crackles throughout.', 'Muscle fasciculations.', 'Bradycardic, hypotensive.'],
-    timeline: ['0 to 3 min: PPE, suction, high-flow oxygen, atropine about 3 mg IV, doubling every 5 minutes.', 'If atropine is not given by 5 minutes, press Worse: SpO2 80%, HR 35.', 'When the chest is dry press Better. Contact TOXBASE; consider pralidoxime and intensive care.'],
+    timeline: ['0 to 3 min: PPE, suction, high-flow oxygen, atropine about 3 mg IV, doubling every 5 minutes.', 'If atropine is not given by 5 minutes, press Worse: SpO2 80%, HR 35.', 'When the chest is dry press Better. Pralidoxime, TOXBASE, intensive care.'],
     fix: {}
   },
   AM038: {

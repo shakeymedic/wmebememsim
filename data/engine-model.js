@@ -710,7 +710,11 @@
             // A vital this entry is RATE-DRIVING (warming/cooling temperature, insulin glucose) is
             // owned by applyDriveTick in base space, so this entry's own envelope for it would count
             // twice. Only THIS entry's: a glucose bolus during an insulin infusion still lifts the BM.
+            // A STOPPED drive still owns its vital: once warming, cooling or the insulin infusion is
+            // stopped, its nominal envelope (Temp +3, BM -5) must not appear on top of what the
+            // drive already did (34.5 C read 37.5 C the second warming was stopped).
             const ownDriven = drivenVitals([d], t);
+            if (d.drives && d.drives.length && d.sustained && d.stopTime >= 0) d.drives.forEach(dr => { ownDriven[dr.vital] = true; });
             // Summed per VITAL, so an entry can be muted for one vital (see muteDrugsFor) and
             // still act on the others.
             Object.keys(eff).forEach(field => {
@@ -840,7 +844,7 @@
     // autonomous deterioration at all, so the learner was punished for correct non-IV practice.
     const DETERIORATION_TREATMENTS = {
         shock: ['FFP', 'Dobutamine', 'Vasopressin', 'LeftLateralTilt', 'Fluids', 'FluidInfusion', 'Blood', 'Noradrenaline', 'Metaraminol', 'Phenylephrine', 'AdrenalineIM', 'TXA', 'Antibiotics', 'Ceftriaxone', 'Tazocin', 'Gentamicin', 'PelvicBinder', 'Tourniquet', 'REBOA', 'Thoracotomy', 'Pericardiocentesis', 'Hydrocortisone', 'Terlipressin', 'Octaplex', 'Albumin', 'Surgery', 'CalciumChloride',
-            'AdrenalineInfusion', 'AdrenalinePush', 'Hydroxocobalamin', 'Artesunate'],
+            'AdrenalineInfusion', 'AdrenalinePush', 'AdrenalineIVSmall', 'Hydroxocobalamin', 'Artesunate'],
         resp: ['Oxygen', 'NasalO2', 'Venturi', 'HFNO', 'NeedleAspiration', 'Budesonide', 'DexamethasoneOral', 'Nebs', 'NebAdrenaline', 'CPAP', 'NIV', 'Bagging', 'MagSulph', 'Hydrocortisone', 'Dexamethasone', 'i-gel', 'RSI', 'Needle', 'FingerThoracostomy', 'SeldingerDrain', 'SurgicalDrain', 'ChestSeal', 'Furosemide', 'GTNInfusion', 'Antibiotics', 'Thrombolysis',
             'NebsContinuous', 'SalbutamolIV', 'MagnesiumInfusion'],
         airway: ['AwakeIntubation', 'BackBlows', 'OpenNeckWound', 'DexamethasoneOral', 'Budesonide', 'HFNO', 'Manoeuvres', 'OPA', 'NPA', 'Suction', 'Magills', 'i-gel', 'RSI', 'FONA', 'NebAdrenaline', 'Dexamethasone', 'AdrenalineIM', 'Bagging', 'Oxygen',
@@ -1210,7 +1214,7 @@
     const BRONCHODILATORS = {
         'Nebs': 0.40, 'NebsContinuous': 0.50, 'NebAdrenaline': 0.35, 'SalbutamolIV': 0.45,
         'MagSulph': 0.35, 'MagnesiumInfusion': 0.35,
-        'AdrenalineIM': 0.35, 'AdrenalineInfusion': 0.35, 'AdrenalineIV': 0.25, 'AdrenalinePush': 0.20,
+        'AdrenalineIM': 0.35, 'AdrenalineInfusion': 0.35, 'AdrenalineIV': 0.25, 'AdrenalinePush': 0.20, 'AdrenalineIVSmall': 0.20,
         'Hydrocortisone': 0.12, 'Dexamethasone': 0.12
     };
     const OBSTRUCTION_BANDS = [
@@ -1299,6 +1303,12 @@
         infant: { recovery: { hr: [100, 160], rr: [30, 50], bpSys: [70, 100], bpDia: [40, 65] }, bound: { hr: [40, 240], rr: [8, 85], bpSys: [30, 240], bpDia: [15, 150] }, shockSys: 55, tireRr: 70, slowRr: 20 },
         toddler: { recovery: { hr: [90, 140], rr: [22, 35], bpSys: [80, 105], bpDia: [45, 70] }, bound: { hr: [35, 230], rr: [6, 75], bpSys: [30, 240], bpDia: [15, 150] }, shockSys: 60, tireRr: 60, slowRr: 15 },
         child: { recovery: { hr: [75, 120], rr: [18, 26], bpSys: [90, 115], bpDia: [50, 75] }, bound: { hr: [30, 220], rr: [5, 65], bpSys: [35, 240], bpDia: [20, 150] }, shockSys: 65, tireRr: 50, slowRr: 12 }
+    };
+    // Breathing rates that count as too slow / too fast for the hypoxia and ETCO2 drift models, by
+    // age band. Adult figures are the ones those models always used (8 and 30).
+    const breathingLimits = (band) => {
+        const l = AGE_LIMITS[band];
+        return l ? { slow: l.slowRr, fast: l.recovery.rr[1] + 10 } : { slow: 8, fast: 30 };
     };
     const deteriorationDeltas = (type, base, band) => {
         const lim = AGE_LIMITS[band] || { shockSys: 70, tireRr: 38, slowRr: 10 };
@@ -1394,7 +1404,7 @@
         normalisePupils, isCategoricalVital,
         // Test handles for the metabolic and deterioration models.
         drivenVitals, applyDriveTick, drugCeilings, baseForDisplayed, easeRamp, fluidResponsiveness, inferPotassium, VOLUME_KEYS,
-        ageBandOf, safeApnoeaSeconds, paediatricFieldScale, paediatricAdenosineDose, paediatricDoseNotes, isAnaphylaxisScenario, isNeonate, hasHighO2Consumption, DETERIORATION_TREATMENTS,
+        ageBandOf, breathingLimits, safeApnoeaSeconds, paediatricFieldScale, paediatricAdenosineDose, paediatricDoseNotes, isAnaphylaxisScenario, isNeonate, hasHighO2Consumption, DETERIORATION_TREATMENTS,
         FLUID_RESPONSE_LEVELS,
         // The bronchospasm severity model behind the shark-fin capnogram.
         getObstruction, inferObstruction, obstructionBand, BRONCHODILATORS, OBSTRUCTION_HINTS };
@@ -1498,11 +1508,11 @@
     // doses were only "partial" until an infusion was also started, and a steroid objective needed
     // both dexamethasone AND hydrocortisone.
     const OBJECTIVE_ALTERNATIVES = [
-        ['AdrenalineIM', 'AdrenalineIV', 'AdrenalinePush', 'AdrenalineInfusion'],
+        ['AdrenalineIM', 'AdrenalineIV', 'AdrenalineIVSmall', 'AdrenalinePush', 'AdrenalineInfusion'],
         ['Hydrocortisone', 'Dexamethasone'],
         ['Needle', 'FingerThoracostomy', 'SeldingerDrain', 'SurgicalDrain'],
         ['Lorazepam', 'LorazepamIM', 'MidazolamBuccal', 'MidazolamIN', 'MidazolamIM', 'DiazepamPR', 'DiazepamIV'],
-        ['Levetiracetam', 'Phenytoin'],
+        ['Levetiracetam', 'Phenytoin', 'Valproate'],
         ['Naloxone', 'NaloxoneIM', 'NaloxoneIN'],
         ['Antibiotics', 'Benzylpenicillin', 'BenzylpenicillinIM'],
         ['Nebs', 'NebsContinuous'],

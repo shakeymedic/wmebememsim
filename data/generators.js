@@ -323,7 +323,17 @@ window.generateVbg = (clinicalState = "normal") => {
 //     pO2 is 5.0 — the reported "authored pO2 12 rendered as 5.0" defect.)
 //   * A facilitator improve/deteriorate trigger is an explicit clinical state change and moves the
 //     baseline itself, so the next repeat gas differs even before time-based physiology accrues.
-window.calculateDynamicVbg = (startVbg, currentVitals, activeInterventions, timeSeconds, trendDirection = null, since = null) => {
+// The pressure and breathing rate below which the gas drifts, by age: a systolic of 75 and a rate
+// of 40 are normal in an infant, so the adult figures (80 and 10) made a well infant's gas turn
+// acidotic by itself.
+window.gasDriftLimits = (age) => {
+    const a = Number(age);
+    if (!Number.isFinite(a) || a >= 12) return { sys: 80, rr: 10 };
+    if (a < 1) return { sys: 55, rr: 20 };
+    if (a < 5) return { sys: 60, rr: 15 };
+    return { sys: 65, rr: 12 };
+};
+window.calculateDynamicVbg = (startVbg, currentVitals, activeInterventions, timeSeconds, trendDirection = null, since = null, age = null) => {
     if (!startVbg) return { pH: 7.4, pCO2: 5.0, pO2: 12.0, HCO3: 24, Lac: 1.0, K: 4.0, Glu: 5.5, Ketones: 0.2 };
     let vbg = { ...startVbg };
     // A facilitator-triggered improvement/deterioration is an explicit clinical state change. Apply it
@@ -338,17 +348,18 @@ window.calculateDynamicVbg = (startVbg, currentVitals, activeInterventions, time
         if (Number.isFinite(vbg.HCO3)) vbg.HCO3 = Math.max(5, vbg.HCO3 - 2);
     }
     const whole = timeSeconds / 60;
+    const lim = window.gasDriftLimits(age);
     // Each effect is timed from when its cause began (liveVbg keeps the times), not from the start
     // of the scenario: one minute of NIV at minute 15 is one minute of NIV.
     const mins = (c) => (since && Number.isFinite(since[c])) ? Math.max(0, since[c]) : whole;
     let minutes = whole;
     const isVentilated = activeInterventions.has('Bagging') || activeInterventions.has('RSI') || activeInterventions.has('i-gel') || activeInterventions.has('NIV');
     minutes = mins('hypo');
-    if (currentVitals.rr < 10 && !isVentilated) { vbg.pCO2 = Math.min(15, vbg.pCO2 + (0.1 * minutes)); vbg.pH = Math.max(6.8, vbg.pH - (0.01 * minutes)); }
+    if (currentVitals.rr < lim.rr && !isVentilated) { vbg.pCO2 = Math.min(15, vbg.pCO2 + (0.1 * minutes)); vbg.pH = Math.max(6.8, vbg.pH - (0.01 * minutes)); }
     minutes = mins('vent');
     if (isVentilated && vbg.pCO2 > 6.0) { vbg.pCO2 = Math.max(4.5, vbg.pCO2 - (0.2 * minutes)); vbg.pH = Math.min(7.4, vbg.pH + (0.02 * minutes)); }
     minutes = mins('shock');
-    if (currentVitals.spO2 < 85 || currentVitals.bpSys < 80) { vbg.Lac = Math.min(15, vbg.Lac + (0.1 * minutes)); vbg.pH = Math.max(6.8, vbg.pH - (0.01 * minutes)); vbg.HCO3 = Math.max(10, vbg.HCO3 - (0.5 * minutes)); }
+    if (currentVitals.spO2 < 85 || currentVitals.bpSys < lim.sys) { vbg.Lac = Math.min(15, vbg.Lac + (0.1 * minutes)); vbg.pH = Math.max(6.8, vbg.pH - (0.01 * minutes)); vbg.HCO3 = Math.max(10, vbg.HCO3 - (0.5 * minutes)); }
     minutes = mins('insulin');
     if (activeInterventions.has('InsulinInfusion') || activeInterventions.has('InsulinDextrose')) {
         vbg.Ketones = Math.max(0.1, vbg.Ketones - (0.05 * minutes));
@@ -374,10 +385,11 @@ window.liveVbg = (scenario, vitals, activeInterventions, timeSeconds) => {
     if (G.id !== (s.id || null) || now < G.last - 5) { G.id = s.id || null; G.t = {}; }
     G.last = now;
     const vent = ai.has('Bagging') || ai.has('RSI') || ai.has('i-gel') || ai.has('NIV');
-    const on = { hypo: v.rr < 10 && !vent, vent, shock: v.spO2 < 85 || v.bpSys < 80, insulin: ai.has('InsulinInfusion') || ai.has('InsulinDextrose') };
+    const lim = window.gasDriftLimits(s.patientAge);
+    const on = { hypo: v.rr < lim.rr && !vent, vent, shock: v.spO2 < 85 || v.bpSys < lim.sys, insulin: ai.has('InsulinInfusion') || ai.has('InsulinDextrose') };
     const since = {};
     Object.keys(on).forEach(c => { if (on[c]) { if (!Number.isFinite(G.t[c])) G.t[c] = now; since[c] = (now - G.t[c]) / 60; } else { delete G.t[c]; } });
-    const gas = window.calculateDynamicVbg(start, v, ai, now, null, now > 0 ? since : null);
+    const gas = window.calculateDynamicVbg(start, v, ai, now, null, now > 0 ? since : null, s.patientAge);
     const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
     if (Number.isFinite(v.ph)) {
         const drift = (start && Number.isFinite(Number(start.pH)) && Number.isFinite(gas.pH)) ? gas.pH - Number(start.pH) : 0;
@@ -548,6 +560,12 @@ window.buildQuickSimScenario = (opts = {}) => {
         spO2: 98, temp: base.temp, gcs: base.gcs, bm: base.bm, pupils: base.pupils,
         etco2: 4.5, ph: 7.4, k: 4.2
     };
+    // A Quick Sim that STARTS in a pulseless rhythm starts with arrest obs. The reducer only fills
+    // arrest obs for keys the scenario does not state, and a Quick Sim states every one, so the
+    // monitor showed SpO2 98, RR 16 and a cuff pressure of 120/75 on a patient in VF.
+    if (window.RHYTHMS && window.RHYTHMS.isPulseless(rhythm)) {
+        Object.assign(vitals, { hr: 0, bpSys: 0, bpDia: 0, spO2: 0, rr: 0, gcs: 3, pupils: 'Dilated', etco2: 1.5 });
+    }
 
     return {
         id: `QUICK_${Date.now()}`,

@@ -253,6 +253,10 @@
         if (num('m') !== null) out.vco2 = num('m') / 100;
         if (num('o') !== null) out.s0 = num('o') / 100;
         if (num('e') !== null) out.rrBase = num('e');
+        // A small patient has a smaller dead space and a smaller tidal volume of their own (full check, 2 Jan 2027):
+        // before, a 40 to 50 kg adult on the machine's own 7 ml/kg start settings was judged against a 70 kg
+        // adult's lungs and became hypercapnic with nothing done. Scaled in proportion to weight below 60 kg.
+        if (num('wt') !== null && num('wt') > 0 && num('wt') < 60) { var wf = num('wt') / 70; out.vd = out.vd * wf; out.vtBase = out.vtBase * wf; }
         var probs = probList(c.probs);
         // (22 Dec 2026: severe enough to reach the pressure limit in volume control and to halve the breath in pressure control)
         if (probs.indexOf('bronch') !== -1) setR(Math.min(80, Math.max(50, out.R * 6)));

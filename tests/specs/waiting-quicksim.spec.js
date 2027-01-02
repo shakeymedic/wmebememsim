@@ -40,7 +40,7 @@ test('Quick Sim rhythm rates: sinus rhythm keeps the normal rate; brady, SVT and
   expect(rates.svt).toBeGreaterThanOrEqual(150);
   expect(rates.infantTachy).toBeGreaterThan(160);       // above the under-1 normal band (110-160)
   expect(rates.infantSinus).toBe(145);
-  expect(rates.vf).toBe(75);                            // pulseless: the arrest obs take over
+  expect(rates.vf).toBe(0);                             // pulseless: the Quick Sim starts with arrest obs
 });
 
 test('a patient screen stays blank and waiting while the controller has no scenario, even once numbered', async ({ page, context }) => {

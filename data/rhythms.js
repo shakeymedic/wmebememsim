@@ -933,9 +933,9 @@
             'Asystole':{ chance: 0.00 }
         },
         Amiodarone: {
-            'VF':      { chance: 0.05, to: 'Sinus Rhythm', shockBonus: 0.12 },
-            'Fine VF': { chance: 0.05, to: 'Sinus Rhythm', shockBonus: 0.12 },
-            'pVT':     { chance: 0.10, to: 'Sinus Rhythm', shockBonus: 0.12 },
+            'VF':      { chance: 0.00, to: 'Sinus Rhythm', shockBonus: 0.12 },
+            'Fine VF': { chance: 0.00, to: 'Sinus Rhythm', shockBonus: 0.12 },
+            'pVT':     { chance: 0.00, to: 'Sinus Rhythm', shockBonus: 0.12 },
             'VT':      { chance: 0.35, to: 'Sinus Rhythm' },
             'AF':      { chance: 0.20, to: 'Sinus Rhythm' }
         },
@@ -1014,8 +1014,13 @@
     const stemiTerritoryFor = (scenario) => {
         const txt = [scenario?.ecg?.findings, scenario?.investigations?.ecg?.findings, scenario?.title, scenario?.presentingComplaint]
             .filter(Boolean).join(' ').toLowerCase();
-        if (/inferior|ii, iii|avf/.test(txt)) return 'inferior';
-        if (/lateral|v5|v6|avl/.test(txt)) return 'lateral';
+        // The stated territory word wins; lead names are only a fallback, because an anterior
+        // STEMI's findings usually mention the inferior leads too ("reciprocal depression in II, III, aVF").
+        if (/\banterior|anteroseptal|anterolateral/.test(txt)) return 'anterior';
+        if (/\binferior/.test(txt)) return 'inferior';
+        if (/\blateral/.test(txt)) return 'lateral';
+        if (/ii, iii|avf/.test(txt)) return 'inferior';
+        if (/v5|v6|avl/.test(txt)) return 'lateral';
         return 'anterior';
     };
 

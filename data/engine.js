@@ -234,7 +234,15 @@
                 const scen = stateRef.current.scenario;
                 const vits = stateRef.current.vitals;
                 if (scen && scen.evolution && scen.evolution.improved && scen.evolution.improved.vitals) { impTargets = { ...scen.evolution.improved.vitals }; } 
-                else { impTargets.hr = Math.max(60, vits.hr - 15); impTargets.bpSys = Math.min(120, vits.bpSys + 15); impTargets.spO2 = Math.min(99, vits.spO2 + 5); }
+                else {
+                    // No authored "improved" obs: move each obs TOWARDS normal for the patient's age,
+                    // never past it. (The old fixed adult targets took a systolic of 240 to 120 and
+                    // slowed a child's normal heart rate.)
+                    const nb = (window.getBaseVitals && scen) ? window.getBaseVitals(Number.isFinite(Number(scen.patientAge)) ? Number(scen.patientAge) : 40) : { hr: 75, bpSys: 120 };
+                    impTargets.hr = vits.hr > nb.hr + 10 ? Math.max(nb.hr, vits.hr - 15) : (vits.hr < nb.hr - 15 ? Math.min(nb.hr, vits.hr + 10) : vits.hr);
+                    impTargets.bpSys = vits.bpSys < nb.bpSys - 10 ? Math.min(nb.bpSys, vits.bpSys + 15) : (vits.bpSys > 160 ? Math.round(vits.bpSys * 0.85) : vits.bpSys);
+                    impTargets.spO2 = Math.max(vits.spO2, Math.min(99, vits.spO2 + 5));
+                }
                 // Trends operate in BASE space (see the precedence comment): snapshot the base, not
                 // the displayed vitals, or the trend would swallow whatever the drugs are contributing.
                 if (!action.slow && scen?.vbg && window.calculateDynamicVbg) {
@@ -250,7 +258,17 @@
                  const scen = stateRef.current.scenario;
                  const vits = stateRef.current.vitals;
                  if (scen && scen.evolution && scen.evolution.deteriorated && scen.evolution.deteriorated.vitals) { detTargets = { ...scen.evolution.deteriorated.vitals }; } 
-                 else { detTargets.hr = Math.min(170, vits.hr + 20); detTargets.bpSys = Math.max(60, vits.bpSys - 20); detTargets.spO2 = Math.max(80, vits.spO2 - 10); }
+                 else {
+                     // "Worse" must never make an obs better: a saturation already below 80, a
+                     // systolic already below 60 and a heart rate already above the cap stay where
+                     // they are or fall further, and a bradycardic patient gets slower, not faster.
+                     const age = scen && Number.isFinite(Number(scen.patientAge)) ? Number(scen.patientAge) : 40;
+                     const nb = window.getBaseVitals ? window.getBaseVitals(age) : { hr: 75 };
+                     const hrCap = age < 1 ? 220 : (age < 12 ? 200 : 170);
+                     detTargets.hr = vits.hr < nb.hr * 0.75 ? Math.max(20, vits.hr - 10) : Math.max(vits.hr, Math.min(hrCap, vits.hr + 20));
+                     detTargets.bpSys = Math.min(vits.bpSys, Math.max(40, vits.bpSys - 20));
+                     detTargets.spO2 = Math.min(vits.spO2, Math.max(60, vits.spO2 - 10));
+                 }
                  if (scen?.vbg && window.calculateDynamicVbg) {
                      const nextVbg = window.calculateDynamicVbg(scen.vbg, vits, stateRef.current.activeInterventions, 0, 'deteriorate');
                      gasTargets(detTargets, scen.vbg, nextVbg);
@@ -767,10 +785,23 @@
                 }
             }
             if (action && /^Naloxone/.test(key) && inLibrary) {
-                const opioidGiven = ['Analgesia', 'Fentanyl', 'Morphine'].some(k => ((cur.interventionCounts || {})[k] || 0) > 0);
-                if (!opioidGiven && !/opioid|opiate|morphine|heroin|fentanyl|methadone|oxycodone|codeine|tramadol|buprenorphine|\bPCA\b|overdose|unknown ingestion|pinpoint/i.test(scenText())) {
+                // Naloxone reverses opioids only. The word "overdose" used to count, so it woke the
+                // benzodiazepine, GHB, tricyclic and six other non-opioid overdoses.
+                const opioidGiven = ['Analgesia', 'Fentanyl', 'Alfentanil', 'MorphineIM', 'MorphineOral'].some(k => ((cur.interventionCounts || {})[k] || 0) > 0);
+                if (!opioidGiven && !/opioid|opiate|morphine|heroin|fentanyl|methadone|oxycodone|codeine|tramadol|buprenorphine|\bPCA\b|pinpoint/i.test(scenText())) {
                     action = { ...action, effect: {}, log: action.log + ' No response.' };
                 }
+            }
+            if (action && key === 'Flumazenil' && inLibrary) {
+                const benzoGiven = ['Midazolam', 'MidazolamBuccal', 'MidazolamIN', 'MidazolamIM', 'Lorazepam', 'LorazepamIM', 'DiazepamIV', 'DiazepamPR'].some(k => ((cur.interventionCounts || {})[k] || 0) > 0);
+                if (!benzoGiven && !/benzodiazepine|diazepam|lorazepam|midazolam|temazepam|zopiclone/i.test(scenText())) {
+                    action = { ...action, effect: {}, log: action.log + ' No response.' };
+                }
+            }
+            if (action && key === 'HypertonicSaline' && inLibrary && action.effect && action.effect.gcs
+                && !(scenario.deterioration && /neuro/i.test(String(scenario.deterioration.type || ''))) && !/hyponatr|raised icp|intracranial|cerebral oedema|head injur|extradural|subdural|coning|shunt/i.test(scenText())) {
+                const { gcs: _noGcs, ...restEffect } = action.effect;
+                action = { ...action, effect: restEffect };
             }
             if (!action) {
                 console.warn(`Unknown intervention key '${key}' — no definition in INTERVENTIONS.`);
@@ -852,7 +883,13 @@
                     : adultSepsis ? `Fluid Bolus (250ml, NICE NG253 sepsis) administered.` : `Fluid Bolus (500ml) administered.`;
             }
             if (isPaedsWf) {
-                if (key === 'AdrenalineIV') logMsg = `IV Adrenaline (${scenario.wetflag.adrenaline}mcg) administered.`;
+                if (key === 'AdrenalineIV') {
+                    // A newborn at birth gets 20 micrograms/kg (RCUK Newborn Life Support), as the
+                    // tile and the "adrenaline due" prompt already say; the WETFLAG figure is 10.
+                    const nb = window.__pkInternals.isNeonate(scenario) && /newborn/i.test(scenario.title || '') && Number(scenario.weight || (scenario.wetflag && scenario.wetflag.weight)) > 0;
+                    const nbW = Number(scenario.weight || (scenario.wetflag && scenario.wetflag.weight));
+                    logMsg = nb ? `IV Adrenaline ${Math.round(nbW * 20)} micrograms (20 micrograms/kg, newborn) administered.` : `IV Adrenaline (${scenario.wetflag.adrenaline}mcg) administered.`;
+                }
                 if (key === 'Lorazepam') logMsg = `IV Lorazepam (${scenario.wetflag.lorazepam}mg) administered.`;
                 if (key === 'InsulinDextrose') {
                     // RCUK hyperkalaemia shift dose for a child: soluble insulin 0.1 units/kg (max 10 units) with
@@ -1030,6 +1067,7 @@
                         }, onset, dose);
                         return;
                     }
+                    if (RG.inArrest((stateRef.current || {}).rhythm)) { addLogEntry(`${action.label} given during the arrest: any effect shows after ROSC.`, 'info'); return; }
                     if (quick) dispatch({ type: 'TRIGGER_IMPROVE', slow: true });
                     addLogEntry(quick ? "Patient condition IMPROVING" : "Patient condition STABILISING: the decline has stopped", "success");
                 });
@@ -1040,7 +1078,7 @@
             // scenarios therefore NEVER improved, no matter how correctly they were treated.
             // It also only matched scenarios whose TITLE contained "Anaphylaxis", so an
             // anaphylaxis presenting as "Peanut reaction" was excluded.
-            const ANAPHYLAXIS_ADRENALINE = ['AdrenalineIM', 'AdrenalineIV', 'AdrenalinePush', 'AdrenalineInfusion'];
+            const ANAPHYLAXIS_ADRENALINE = ['AdrenalineIM', 'AdrenalineIV', 'AdrenalineIVSmall', 'AdrenalinePush', 'AdrenalineInfusion'];
             const looksAnaphylactic = isAnaphylaxisScenario(scenario);
             // 1 mg IV adrenaline in a patient WITH a pulse is an overdose (handled below), never an improvement:
             // RCUK 2021, IV adrenaline in anaphylaxis is for experienced specialists, in small titrated doses.
@@ -1049,6 +1087,7 @@
                 // clinical course, and the 5-minute repeat is the next step if it does not come.
                 announce = true;
                 fx(() => {
+                    if (RG.inArrest((stateRef.current || {}).rhythm)) { addLogEntry(`${action.label} given during the arrest: any effect shows after ROSC.`, 'info'); return; }
                     dispatch({ type: 'TRIGGER_IMPROVE' });
                     addLogEntry(`${action.label} in anaphylaxis — patient condition IMPROVING. Reassess at 5 minutes and repeat IM adrenaline if the improvement is incomplete.`, 'success');
                 });
@@ -1080,7 +1119,9 @@
             // Sugammadex binds rocuronium (and vecuronium); it does nothing to suxamethonium.
             const suxOnly = action.effect.reverseParalysis && (cur.activeDrugs || []).some(d => d.paralytic && !d.reversed) && !(cur.activeDrugs || []).some(d => d.paralytic && !d.reversed && d.key !== 'Sux');
             if (suxOnly) addLogEntry(`${action.label}: NO EFFECT on suxamethonium. It reverses rocuronium only; the block wears off on its own. Keep ventilating.`, 'warning', true, { action: key, label: action.label, missing: ['a rocuronium block to reverse'] });
-            if (action.effect.reverseParalysis && !suxOnly) {
+            const blockToReverse = (cur.activeDrugs || []).some(d => d.paralytic && !d.reversed && d.key !== 'Sux');
+            if (action.effect.reverseParalysis && !suxOnly && !blockToReverse) addLogEntry(`${action.label}: no neuromuscular block to reverse. No effect.`, 'info');
+            if (action.effect.reverseParalysis && !suxOnly && blockToReverse) {
                 // REVERSAL IS NOT INSTANT. Sugammadex restores a train-of-four ratio > 0.9 in
                 // roughly 1.5-3 min (longer for a deep block), and the whole teaching point is that
                 // you keep ventilating while you wait. Previously the blockade vanished on the
