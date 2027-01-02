@@ -94,9 +94,9 @@ test('Decision 3 (draft): in a Quick Sim arrest, one tap on Adrenaline logs it',
   expect(errors).toEqual([]);
 });
 
-test('Decision 6 (draft): a Quick Sim resumed after a reload says it is paused, not set-up', async ({ page }) => {
+test('Decision 6 (draft): a Quick Sim resumed after a reload says it is paused, not set-up, and the patient screen keeps the patient', async ({ page, context }) => {
   const errors = trackErrors(page);
-  await openController(page);
+  const code = await openController(page);
   await startQuickSim(page, { folded: true });
   await page.locator('[data-testid="controller-toolbar"]').getByRole('button', { name: 'START' }).click();
   await expect.poll(() => page.evaluate(() => { try { return JSON.parse(localStorage.getItem('wmebem_sim_state')).time || 0; } catch (e) { return 0; } }), { timeout: 15000 }).toBeGreaterThan(0);
@@ -105,5 +105,9 @@ test('Decision 6 (draft): a Quick Sim resumed after a reload says it is paused, 
   await expect(page.getByTestId('paused-badge')).toContainText('Paused after reload');
   await expect(page.locator('[data-testid="not-started"]:visible')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Set up the patient' })).toHaveCount(0);
+  const screen = await context.newPage();
+  await screen.goto(`/index.html?mode=monitor&session=${code}`);
+  await expect(screen.getByTestId('screen-waiting')).toHaveCount(0, { timeout: 15000 });
+  await expect(screen.getByTestId('waiting-for-start')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
