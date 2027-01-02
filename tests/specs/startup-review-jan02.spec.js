@@ -145,3 +145,17 @@ test('Decision 8 (draft): with one patient screen, the Defib button asks before 
   await expect.poll(() => page.evaluate(() => window.__simEngine.state.defibPanelOpen)).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test('Decision 9 (draft): Defib Sim puts the defib on the patient screen before START', async ({ page, context }) => {
+  const errors = trackErrors(page);
+  const code = await openController(page);
+  await page.getByRole('button', { name: 'Defib Sim', exact: true }).click();
+  await page.locator('[data-defib-scenario="vf-arrest"]').click();
+  await page.getByRole('button', { name: 'Start Defib Sim' }).click();
+  expect(await page.evaluate(() => window.__simEngine.state.defibPanelOpen)).toBe(true);
+  const screen = await context.newPage();
+  await screen.goto(`/index.html?mode=monitor&session=${code}`);
+  await expect(screen.getByTestId('monitor-defib')).toBeVisible({ timeout: 15000 });
+  await expect(screen.getByTestId('waiting-for-start')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

@@ -464,6 +464,9 @@
                     // A patient with a pulse (cardioversion, pacing) is already on the resus monitor; a
                     // cardiac arrest starts with nothing on, so the team puts the pads on.
                     if (!window.RHYTHMS.isPulseless((scenario.ecg && scenario.ecg.type) || 'Sinus Rhythm')) startMonitored({});
+                    // Decision 9 (start-up review 2 Jan 2027, draft): the defib goes on the patient screen at
+                    // once, as the ventilator and anaesthetic sims open their machine. To drop it, delete this line.
+                    engine.dispatch({ type: 'SET_DEFIB_PANEL', payload: true });
                     setView('livesim');
                 } catch (err) {
                     console.error('Defib Sim failed to start:', err);

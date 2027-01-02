@@ -1242,7 +1242,9 @@
         // Before the controller's first START the scenario is being set up, so the patient screens stay
         // blank too (Jake: "keep the monitor blank until I actually click start"). `started` rides in the
         // synced defib object; a controller that does not send it counts as started.
-        const settingUp = !!sim.state.liveSeen && !sim.state.isFinished && !!sim.state.defib && sim.state.defib.started === false;
+        // Decision 9 (start-up review 2 Jan 2027, draft): not in Defib Sim, where the defib is on the screen
+        // before START and the learner's first press starts the clock.
+        const settingUp = !!sim.state.liveSeen && !sim.state.isFinished && !!sim.state.defib && sim.state.defib.started === false && !sim.state.defib.defibSim;
         const waiting = !sim.state.liveSeen || (restarted && !!sim.state.isFinished) || settingUp;
         const [shows, setShows] = useState(null);
         // The embedded defib and ventilator pages live HERE, not inside MonitorScreen/DeviceScreen,

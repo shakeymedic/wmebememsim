@@ -332,6 +332,9 @@
                              ventSimple: !!(cur.vent && cur.vent.simple),
                              // Decision 6 (start-up review 2 Jan 2027, draft; agreed with the full-check thread): a run
                              // restored after a reload has a clock above zero, so the screens keep the patient.
+                             // Decision 9 (draft): a Defib Sim patient screen shows the defib before START, so the
+                             // learner's first press can start the clock as the controller says it will.
+                             defibSim: !!(cur.scenario && cur.scenario.defibSim),
                              started: !!(cur.isRunning || cur.isFinished || (cur.pausedAt !== null && cur.pausedAt !== undefined) || Number(cur.time) > 0) },
                     // The ventilator on the room monitor, and the lungs it ventilates (the
                     // facilitator's choice, else one picked from the scenario).
