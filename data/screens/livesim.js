@@ -623,7 +623,11 @@
         // column fills the screen. Every run starts folded, Quick Sim and scenarios alike (Jake, 18 Oct
         // 2026); the fold bar opens it. Within a run the choice is kept across Back / "Return to
         // scenario" (the run's keep store below). md+ only: on a phone the columns stack and nothing folds.
-        const [rightFolded, setRightFolded] = useState(() => (kept && typeof kept.rightFolded === 'boolean') ? kept.rightFolded : true);
+        // Decision 4 (start-up review 2 Jan 2027, draft): on a screen 1280 px wide or more there is room
+        // for both columns, so a new run starts with the right-hand column OPEN there; narrower screens
+        // still start folded as Jake chose on 18 Oct 2026. To drop it, make startFolded() return true.
+        const startFolded = () => { try { return !window.matchMedia('(min-width: 1280px)').matches; } catch (e) { return true; } };
+        const [rightFolded, setRightFolded] = useState(() => (kept && typeof kept.rightFolded === 'boolean') ? kept.rightFolded : startFolded());
         const rightFoldedRef = useRef(rightFolded);
         rightFoldedRef.current = rightFolded;
         // A new run starts folded even if this screen stays mounted between runs.
@@ -631,7 +635,7 @@
         useEffect(() => {
             if (foldRunRef.current === state.runId) return;
             foldRunRef.current = state.runId;
-            setRightFolded(true);
+            setRightFolded(startFolded());
         }, [state.runId]);
         const toggleRightFolded = () => setRightFolded(f => !f);
         const [timerAlerts, setTimerAlerts] = useState(() => (kept && kept.timerAlerts) || []);

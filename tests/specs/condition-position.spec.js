@@ -130,6 +130,8 @@ test('Quick Sim: Monitoring & access and Ventilator always start closed, and the
 });
 
 test('Quick Sim starts with the rhythms column folded: the obs column fills the screen, with Better / Worse in the row under the obs', async ({ page }) => {
+  // Below 1280 px wide a run starts folded (start-up review decision 4 opens it on wider screens).
+  await page.setViewportSize({ width: 1279, height: 1000 });
   const errors = trackErrors(page);
   const { startQuickSim } = require('./helpers');
   await openController(page);
@@ -138,7 +140,7 @@ test('Quick Sim starts with the rhythms column folded: the obs column fills the 
   await expect(fold).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByRole('button', { name: 'Sinus Bradycardia', exact: true })).toBeHidden();
   const obsW = (await page.getByTestId('obs-top').boundingBox()).width;
-  expect(obsW).toBeGreaterThan(1000);                      // 1440 wide: the obs column takes the screen
+  expect(obsW).toBeGreaterThan(1000);                      // 1279 wide: the obs column takes the screen
   // One set of Better / Worse, on the More obs row, and it works.
   await expect(page.locator('button[title="Trend the patient WORSE (logged)"]:visible')).toHaveCount(1);
   await page.getByTestId('trend-quick').getByRole('button', { name: 'Better', exact: true }).click();
@@ -152,6 +154,8 @@ test('Quick Sim starts with the rhythms column folded: the obs column fills the 
 });
 
 test('a library scenario starts with the interventions column folded, like Quick Sim; it opens, stays open across Back, and the next run starts folded again', async ({ page }) => {
+  // Below 1280 px wide a run starts folded (start-up review decision 4 opens it on wider screens).
+  await page.setViewportSize({ width: 1279, height: 1000 });
   const errors = trackErrors(page);
   await openController(page);
   const startLibrary = async () => {
@@ -182,5 +186,17 @@ test('a library scenario starts with the interventions column folded, like Quick
   await page.getByRole('button', { name: /Back/ }).first().click();
   await startLibrary();
   await expect(fold).toHaveAttribute('aria-expanded', 'false');
+  expect(errors).toEqual([]);
+});
+
+test('Decision 4 (draft): on a screen 1280 px wide or more a run starts with the right-hand column open', async ({ page }) => {
+  const errors = trackErrors(page);
+  const { startQuickSim } = require('./helpers');
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await openController(page);
+  await startQuickSim(page, { folded: true });
+  const fold = page.locator('[data-testid="right-fold-bar"] button');
+  await expect(fold).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('button', { name: 'Sinus Bradycardia', exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
