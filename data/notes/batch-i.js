@@ -152,7 +152,7 @@ window.addSimDetails({
     sh: 'Lives with partner. Drinks most evenings.',
     kin: 'Partner',
     flags: ['Mental health: second overdose'],
-    story: 'A benzodiazepine overdose with alcohol, causing respiratory depression and hypercapnia. The treatment is airway support and ventilation: positioning, adjuncts, oxygen, bag-mask if needed, and intubation if it cannot be maintained. Flumazenil is rarely appropriate (risk of seizures, especially with chronic use or a co-ingestant). Check glucose, a paracetamol level and an ECG, look for co-ingestants, and plan a mental health assessment once awake.',
+    story: 'A benzodiazepine overdose with alcohol, causing respiratory depression and hypercapnia. The treatment is airway support and ventilation: positioning, adjuncts, oxygen, bag-mask if needed, and intubation if it cannot be maintained. Flumazenil has a narrow place: the smallest dose that restores breathing, to avoid ventilation, and not where seizures are likely (a proconvulsant co-ingestant such as a tricyclic, wide QRS) or as a diagnostic test. Check glucose, a paracetamol level and an ECG, look for co-ingestants, and plan a mental health assessment once awake.',
     says: ['Snores, groans to a sternal rub.', 'Partner: "{He} said {he} just wanted to sleep and not wake up."'],
     exam: ['GCS 8 (E2 V2 M4).', 'RR 8, shallow; EtCO2 7.5 kPa.', 'Glucose 5.8. Paracetamol level pending.', 'No head injury seen.'],
     timeline: ['0 to 3 min: airway, oxygen, adjunct, bag-mask if needed.', 'If the airway is not supported by 5 minutes: press Worse (SpO2 80).', 'Airway secured and ventilation adequate: press Better.'],
