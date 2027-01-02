@@ -634,9 +634,13 @@
         useEffect(() => {
             // Not after Finish: the debrief's obs and ventilator record are frozen at the end.
             if (isMonitorMode || state.isRunning || state.isFinished || !ventActive) return;
+            // A PAUSE holds the patient still, as the controller's banner says (full check, 2 Jan 2027): before,
+            // the oxygen, CO2 and any event went on, so a lost-airway patient was at 50% after a paused discussion.
+            // Before the first START the ventilator still breathes for the patient.
+            if (state.pausedAt !== null && state.pausedAt !== undefined) return;
             const id = setInterval(() => dispatch({ type: 'TICK_VENT' }), 1000);
             return () => clearInterval(id);
-        }, [isMonitorMode, state.isRunning, state.isFinished, ventActive]);
+        }, [isMonitorMode, state.isRunning, state.isFinished, ventActive, state.pausedAt]);
         // The debrief's ventilator record: what the ventilator breathing for the patient measured and
         // was set to, every 15 s of real time (data/ventsim.js reads it).
         useEffect(() => {
@@ -719,17 +723,22 @@
             let latest = {};
             let lastKeys = '';
             const stamp = localStamps({});
+            // A new patient was loaded: forget each ventilator that was ventilating (it reports every second while
+            // it is) until it reports again (engine.js, LOAD_SCENARIO). Judged on what was held BEFORE a new value.
+            const forgetOld = () => { if (push.forget !== (Number(window.__ventForget) || 0)) { push.forget = Number(window.__ventForget) || 0; push.old = {}; Object.keys(latest).forEach(k => { if ((latest[k] || {}).state === 'ventilating') push.old[k] = Number(latest[k].ts); }); } };
             const push = () => {
                 const now = Date.now();
                 const fresh = {};
                 const at = stamp(latest, now);
                 // passed on with the time on THIS clock, so later "newest" and "still fresh" tests agree with it
-                Object.keys(latest).forEach(k => { if (latest[k] && Number(at[k] || 0) > now - 60000) fresh[k] = Object.assign({}, latest[k], { ts: at[k] }); });
+                forgetOld();
+                Object.keys(latest).forEach(k => { if (latest[k] && !(push.old && push.old[k] === Number(latest[k].ts)) && Number(at[k] || 0) > now - 60000) fresh[k] = Object.assign({}, latest[k], { ts: at[k] }); });
                 const keys = Object.keys(fresh).sort().join(',');
                 if (push.fromValue || keys !== lastKeys) dispatch({ type: 'SET_VENT_MIRROR', payload: fresh });
                 lastKeys = keys;
             };
-            const onVal = (snap) => { latest = snap.val() || {}; push.fromValue = true; push(); push.fromValue = false; };
+            push.forget = Number(window.__ventForget) || 0;
+            const onVal = (snap) => { forgetOld(); latest = snap.val() || {}; push.fromValue = true; push(); push.fromValue = false; };
             ref.on('value', onVal, () => {});
             const sweep = setInterval(push, 10000);
             return () => { clearInterval(sweep); ref.off('value', onVal); };

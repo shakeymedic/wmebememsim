@@ -173,7 +173,7 @@
         //   refib:         after ROSC from VF/pVT: 'model' | 'once' (VF returns once) | 'off'
         //   cvEnergy:      (optional) 'default' | an energy step: synchronised shocks below it never
         //                  convert; at or above it they do (on the shock number above)
-        defibSettings: { shockResponse: 'model', rOnT: 'never', refib: 'model' },
+        defibSettings: { shockResponse: 'model', rOnT: 'never', refib: 'off' },   // refibrillation is the facilitator's choice, not chance (2 Jan 2027)
         // Transcutaneous pacing as the device delivers it (see the pacing effect in useSimulation).
         pacing: { electrical: false, mechanical: false, underlying: null, pre: null },
         // Defib Sim: the CPR metronome plays on the learner's defib tablet.

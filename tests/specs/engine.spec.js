@@ -30,8 +30,8 @@ test.describe('Defibrillation and drug rules', () => {
     expect(await eng(page, 'return E.recommendedShockEnergy()')).toBe(150);
   });
 
-  test('existing modes keep the probabilistic model by default', async ({ page }) => {
-    expect(await st(page, 'S.defibSettings')).toEqual({ shockResponse: 'model', rOnT: 'never', refib: 'model' });
+  test('shocks keep the probabilistic model by default; refibrillation is off unless chosen (2 Jan 2027)', async ({ page }) => {
+    expect(await st(page, 'S.defibSettings')).toEqual({ shockResponse: 'model', rOnT: 'never', refib: 'off' });
   });
 
   test('"auto": VF converts on the third adequate shock; under-powered shocks do not count', async ({ page }) => {

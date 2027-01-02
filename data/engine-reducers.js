@@ -703,7 +703,10 @@
                             // intubation) is on the face mask even though the patient is unconscious; without this an
                             // unconscious patient is assumed to have a tube. A tube placed later takes over (engine.js).
                             ...(action.payload.ventSim.airway === 'none' && Number((action.payload.ventSim.lung || {}).run) === 2 ? { airway: 'mask' } : {}) },
-                        ventPanelOpen: true
+                        ventPanelOpen: true,
+                        // A case already under way on an anaesthetic machine has its cuff cycling (every 3 minutes here):
+                        // before, the pressure stayed "--/--" through an anaphylaxis unless someone pressed the button.
+                        ...([1, 2].indexOf(Number((action.payload.ventSim.lung || {}).run)) !== -1 ? { nibp: { ...initialCoreState.nibp, history: [], mode: 'auto', timer: 0 } } : {})
                     } : {}),
                     // Always a FRESH Set: initialCoreState holds one shared instance, so spreading it
                     // would hand every session the same object. It starts with the kit the scenario says
@@ -972,7 +975,10 @@
                 if (!AN) return state;
                 const p = action.payload;
                 if (p === null) return { ...state, anaes: null };
-                const cur = state.anaes || AN.defaults();
+                // Switched on for the first time with an anaesthetic machine linked: follow the machine, or the
+                // monitor shows room air and no agent beside a machine giving sevoflurane (start-up review, 2 Jan 2027).
+                const anMachine = !!(AN.machineOf && AN.machineOf(state.ventMirror, Date.now())) || !!(state.vent && window.VENT_PROFILES && window.VENT_PROFILES.isAnaes && window.VENT_PROFILES.isAnaes(window.VENT_PROFILES.modelOf(state.vent.model)));
+                const cur = state.anaes || { ...AN.defaults(), src: anMachine && p.src === undefined ? 'machine' : 'manual' };
                 const ov = p.ov === null ? {} : { ...(cur.ov || {}), ...(p.ov || {}) };
                 Object.keys(ov).forEach(k => { if (ov[k] === null || ov[k] === '' || !Number.isFinite(Number(ov[k]))) delete ov[k]; });
                 const next = AN.clean({ ...cur, ...p, vent: { ...(cur.vent || {}), ...(p.vent || {}) }, lim: { ...(cur.lim || {}), ...(p.lim || {}) }, ov,

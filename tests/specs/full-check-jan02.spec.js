@@ -78,3 +78,95 @@ test('ventilator: ARDS tidal volume target, small-adult lungs, aspiration scenar
   expect(r.asp).toBeGreaterThan(75);
   expect(r.aspName).not.toMatch(/2-1/);
 });
+
+// Passed over by the start-up review the same day.
+test('anaesthetic start-up: bronchospasm can be treated, a cold start says who is ventilating, the cuff cycles', async ({ page }) => {
+  await openController(page);
+  const r = await page.evaluate(() => {
+    const VP = window.VENT_PROFILES, VS = window.VentSim;
+    const id = VS.SCENARIOS.filter(s => s.airway === 'tube' && (s.lung || {}).run === 1 && (s.devices || []).indexOf('a350') !== -1)[0].id;
+    const cold = VS.buildScenario({ scenario: id, device: 'a350', cold: true }), warm = VS.buildScenario({ scenario: id, device: 'a350' });
+    window.__simEngine.dispatch({ type: 'LOAD_SCENARIO', payload: warm });
+    return new Promise(res => setTimeout(() => res({ bronch: VP.ANAES_TREAT.bronch, cold: cold.presentingComplaint, warm: warm.presentingComplaint, nibp: window.__simEngine.state.nibp.mode }), 300));
+  });
+  expect(r.bronch).toEqual(expect.arrayContaining(['Nebs', 'SalbutamolIV', 'Ketamine']));
+  expect(r.cold).toMatch(/hand-ventilating/);
+  expect(r.warm).not.toMatch(/hand-ventilating/);
+  expect(r.nibp).toBe('auto');
+});
+
+test('anaphylaxis under anaesthesia needs a second adrenaline bolus (or an infusion) to end', async ({ page }) => {
+  await openController(page);
+  const r = await page.evaluate(async () => {
+    const E = window.__simEngine, wait = ms => new Promise(res => setTimeout(res, ms));
+    E.dispatch({ type: 'LOAD_SCENARIO', payload: window.VentSim.buildScenario({ scenario: 'an-anaph', device: 'a350' }) });
+    await wait(300);
+    window.__simEngine.start(); await wait(300);
+    const has = () => (window.__simEngine.state.vent.probs || []).includes('anaph');
+    const start = has();
+    window.__simEngine.applyIntervention('AdrenalineIVSmall'); await wait(400);
+    const one = has();
+    window.__simEngine.applyIntervention('AdrenalineIVSmall'); await wait(400);
+    return { start, one, two: has(), counts: window.__simEngine.state.interventionCounts.AdrenalineIVSmall };
+  });
+  expect(r).toMatchObject({ start: true, one: true, two: false });
+});
+
+// The patient model stepped on its own (no browser), as tests/specs/review-dec23.spec.js does.
+const fs = require('fs'), path = require('path'), vm = require('vm');
+function ventEngine() {
+  const window = {};
+  const ctx = vm.createContext({ window, console, Math, Number, Object, Array, String, isFinite, parseFloat });
+  for (const f of ['ventprofiles.js', 'engine-vent.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'data', f), 'utf8'), ctx);
+  return window;
+}
+function stepTo(w, vent, phys, shown, seconds) {
+  let prev = null, res = null;
+  for (let t = 1; t <= seconds; t++) { res = w.VENT_ENGINE.step(prev, { phys, mon: {} }, { vent, vitals: { gcs: 3 }, rhythm: 'Sinus Rhythm' }, shown); prev = res.ventPhys; }
+  return { paco2: prev.paco2, sys: res.offsets.bpSys };
+}
+test('CO2 follows ventilation in a patient who is not breathing: doubling it about halves the CO2', () => {
+  const w = ventEngine();
+  const vent = { profile: 'normal', breathing: false, model: 'a350' }, shown = { spO2: 98, etco2: 4.9, bpSys: 120 };
+  const base = { on: 1, conn: 1, fio2: 0.5, peep: 5, rr: 12, inv: 1 };
+  const usual = stepTo(w, vent, { ...base, r: 0.72 }, shown, 900).paco2;
+  const doubled = stepTo(w, vent, { ...base, r: 1.44, rr: 24 }, shown, 900).paco2;
+  expect(usual).toBeGreaterThan(4.8); expect(usual).toBeLessThan(5.8);
+  expect(doubled).toBeLessThan(3.3);                       // was about 4.5: over-ventilation looked harmless
+  expect(doubled).toBeGreaterThan(2.0);
+});
+test('a tension pneumothorax builds over a minute instead of arriving in one second', () => {
+  const w = ventEngine();
+  const vent = { profile: 'normal', breathing: false, model: 'a350', probs: ['ptx'] }, shown = { spO2: 98, etco2: 4.9, bpSys: 120 };
+  const phys = { on: 1, conn: 1, fio2: 0.5, peep: 5, r: 0.72, rr: 12, inv: 1 };
+  expect(stepTo(w, vent, phys, shown, 2).sys).toBeGreaterThan(-5);
+  expect(stepTo(w, vent, phys, shown, 90).sys).toBeLessThan(-30);
+});
+test('malignant hyperthermia: the end-tidal CO2 rise shows within three minutes', () => {
+  const w = ventEngine();
+  const shown = { spO2: 98, etco2: 4.9, bpSys: 120 }, phys = { on: 1, conn: 1, fio2: 0.5, peep: 5, r: 0.72, rr: 12, inv: 1 };
+  const quiet = { profile: 'normal', breathing: false, model: 'a350' };
+  // settle first, then start the event and carry on from the settled state
+  let prev = null, res = null;
+  const run = (vent, s) => { for (let t = 0; t < s; t++) { res = w.VENT_ENGINE.step(prev, { phys, mon: {} }, { vent, vitals: { gcs: 3 }, rhythm: 'Sinus Rhythm' }, shown); prev = res.ventPhys; } return prev.paco2; };
+  const before = run(quiet, 600);
+  const at3 = run({ ...quiet, probs: ['mh'] }, 180);
+  const at5 = run({ ...quiet, probs: ['mh'] }, 120);
+  expect(at3 - before).toBeGreaterThan(0.8);               // was about 0.5: only a tachycardia to see
+  expect(at3 - before).toBeLessThan(1.6);
+  expect(at5 - before).toBeGreaterThan(1.8);
+  expect(at5 - before).toBeLessThan(3.5);
+});
+test('anaphylaxis scenarios link the RCUK anaphylaxis guidance; a gas with no authored values is venous', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => Array.isArray(window.ALL_SCENARIOS) && window.ALL_SCENARIOS.length > 200);
+  const r = await page.evaluate(() => {
+    const by = id => window.ALL_SCENARIOS.find(s => s.id === id);
+    return { ana: by('AM026').learningLinks[0].label, child: by('PA004').learningLinks.map(l => l.label), other: by('AM001').learningLinks.map(l => l.label).join('|'),
+             po2: by('AM026').vbg.pO2, none: window.calculateDynamicVbg(null, {}, new Set(), 0).pO2 };
+  });
+  expect(r.ana).toContain('Anaphylaxis');
+  expect(r.child.some(l => /Anaphylaxis/.test(l))).toBe(true);
+  expect(r.other).not.toContain('Anaphylaxis');
+  expect(r.po2).toBe(5); expect(r.none).toBe(5);
+});

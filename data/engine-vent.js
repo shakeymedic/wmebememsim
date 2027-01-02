@@ -210,7 +210,7 @@
         // True shunt: blood past collapsed lung stays venous (about 65%) whatever the oxygen. A mucus
         // plug: PEEP above 5 reopens a little of it (1% of the flow per cmH2O), never more than 40%.
         // A tension pneumothorax: until it is decompressed.
-        var qs = (lung.ptxShunt || 0) + (lung.plug ? Math.max(lung.plug * 0.6, lung.plug - 0.01 * Math.max(0, peep - 5)) : 0) + (lung.oneLung || 0);
+        var qs = (lung.ptxShunt || 0) * f.ptx + (lung.plug ? Math.max(lung.plug * 0.6, lung.plug - 0.01 * Math.max(0, peep - 5)) : 0) + (lung.oneLung || 0);
         // The anaesthetic events that spoil gas exchange do so as true shunt too, so the saturation falls even on
         // 50% oxygen or more (the simulator's own sizes: embolus about 90%, anaphylaxis 92%, hyperthermia 96%).
         qs += 0.25 * f.embol + 0.2 * f.anaph + 0.1 * f.mh;
@@ -228,6 +228,14 @@
         var spo2 = p.spo2 + (spo2T - p.spo2) * rate;
         // CO2: the trainer's curve of PaCO2 against alveolar ventilation.
         var target = lung.floor + (lung.paco2 - lung.floor) * Math.exp(-0.5 * (r - 1));
+        // A patient who is not breathing for themselves (full check, 2 Jan 2027): CO2 is inversely proportional to
+        // alveolar ventilation, as it is in life. The trainer's curve above barely moved (a doubled rate took the
+        // ETCO2 from 5.0 to 4.5 kPa and it could not go below 3.9), so over-ventilation looked harmless. The
+        // patient's usual CO2 is met at the ventilation an anaesthetised or sedated adult needs (about 0.72 of the
+        // awake figure: 7 ml/kg at 12 a minute; 0.9 on the ICU and transport ventilators, whose start settings are
+        // larger). Below half the usual ventilation the store rule further down carries the same law on.
+        // Awake patients on a mask (NIV, CPAP) keep the curve, which was chosen for them.
+        if (cfg.breathing === false || lung.sedated) target = clamp(lung.paco2 * (anaes ? 0.72 : 0.9) / Math.max(r, 0.5), 2.0, 16);
         target = Math.min(target, lung.paco2 + 4) * (lung.vco2 || 1);   // CO2 production scales it (the trainer's rule)
         // "Tiring" raises the CO2 of a patient who breathes for themselves; it means nothing in a paralysed one.
         if (det && !(anaes && cfg.breathing === false)) target += 2.5;
@@ -257,8 +265,13 @@
             // (while the relaxant is wearing off the patient's own breaths keep the CO2 from climbing, however much they fight)
             var rCO2 = tubeOut || r < 0.02 ? 0 : hasProb(cfg, 'nmb') ? Math.max(r, 0.72) : r;
             var made = (lung.vco2 || 1) * (1 + f.mh);
+            // Malignant hyperthermia (full check, 2 Jan 2027): the unexplained rise in end-tidal CO2 is the early
+            // sign, and at the speed above it was only 0.5 kPa in the first three minutes, so a team saw a
+            // tachycardia alone. The extra CO2 now counts twice towards the speed of the climb (about 1 kPa at
+            // three minutes, 2.5 at five); where it is heading is unchanged. The simulator's own size.
+            var madeFast = made + (lung.vco2 || 1) * f.mh;
             var steady = rCO2 >= 0.5 ? target : Math.min(16, target * 0.5 / Math.max(rCO2, 0.01));
-            var climb = (0.6 / 60) * Math.max(anaes ? 0.25 : 0.5, made - Math.min(1, rCO2 / (anaes ? 0.7 : 1)));
+            var climb = (0.6 / 60) * Math.max(anaes ? 0.25 : 0.5, madeFast - Math.min(1, rCO2 / (anaes ? 0.7 : 1)));
             paco2 = clamp(p.paco2 + (steady > p.paco2 ? Math.min((steady - p.paco2) / 90, climb) : (steady - p.paco2) / 120), 2, 16);
         } else paco2 = p.paco2 + (target - p.paco2) / CO2_TAU;
         var conn = Number(ph.conn) > 0;
@@ -298,10 +311,10 @@
         var offsets = {
             // A tension pneumothorax also obstructs venous return (until it is decompressed or fixed).
             // profound hypoxia (below 65%) turns the tachycardia into a bradycardia
-            hr: (spo2 < 88 ? (88 - spo2) * 1.5 : 0) - (spo2 < 65 ? (65 - spo2) * 9 : 0) + (paco2 > 9 ? 6 : 0) + (ptx ? 45 : 0) + 20 * fight
+            hr: (spo2 < 88 ? (88 - spo2) * 1.5 : 0) - (spo2 < 65 ? (65 - spo2) * 9 : 0) + (paco2 > 9 ? 6 : 0) + 45 * f.ptx + 20 * fight
                 + 50 * f.mh + 30 * f.aware + 10 * f.nmb + 40 * f.anaph + 25 * f.embol - 35 * f.brady + (shut ? 15 : 0) - 8 * deep + 15 * light,
-            bpSys: -4 * trap - (ptx ? 35 : 0) + 15 * fight + 35 * f.aware + 10 * f.nmb - 45 * f.anaph - 35 * f.embol - 42 * f.brady + (shut ? 15 : 0) - 40 * deep + 20 * light,
-            bpDia: -2.5 * trap - (ptx ? 20 : 0) + 8 * fight + 20 * f.aware + 5 * f.nmb - 25 * f.anaph - 20 * f.embol - 24 * f.brady + (shut ? 8 : 0) - 22 * deep + 12 * light,
+            bpSys: -4 * trap - 35 * f.ptx + 15 * fight + 35 * f.aware + 10 * f.nmb - 45 * f.anaph - 35 * f.embol - 42 * f.brady + (shut ? 15 : 0) - 40 * deep + 20 * light,
+            bpDia: -2.5 * trap - 20 * f.ptx + 8 * fight + 20 * f.aware + 5 * f.nmb - 25 * f.anaph - 20 * f.embol - 24 * f.brady + (shut ? 8 : 0) - 22 * deep + 12 * light,
             // Malignant hyperthermia: a late sign. Nothing for three minutes, then about 1 degree every four minutes.
             temp: Math.max(0, mhT - 180) / 240
         };
@@ -318,7 +331,8 @@
     // Seconds for each anaesthetic event to come on fully (the simulator's own choices).
     // Intravenous drugs that keep a patient asleep or settled while the vapour is low (for the depth rule in step()).
     var IV_DEPTH = ['Propofol', 'Midazolam', 'Ketamine', 'Fentanyl', 'Alfentanil', 'Morphine', 'Thiopentone', 'Etomidate'];
-    var ANAES_RAMP = { mh: 300, aware: 180, nmb: 60, anaph: 90, embol: 30, brady: 15 };
+    // (a tension pneumothorax builds over a minute instead of arriving in one second: full check, 2 Jan 2027)
+    var ANAES_RAMP = { mh: 300, aware: 180, nmb: 60, anaph: 90, embol: 30, brady: 15, ptx: 60 };
 
     window.VENT_ENGINE = {
         configFor: configFor, airwayFor: airwayFor, awakeFor: awakeFor, interfaceFor: interfaceFor, airwayCode: airwayCode,
