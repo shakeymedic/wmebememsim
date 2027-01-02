@@ -88,9 +88,16 @@ test('Decision 3 (draft): in a Quick Sim arrest, one tap on Adrenaline logs it',
   await page.evaluate(() => window.__simEngine.triggerArrest('VF'));
   const bar = page.getByTestId('quicksim-arrest-bar');
   await expect(bar).toBeVisible();
-  await bar.getByTestId('arrest-bar-adrenaline').click();
+  await bar.getByTestId('arrest-bar-adrenaline').dblclick();
   await expect.poll(async () => (await S(page)).log.some(l => /adrenaline/i.test(l.msg))).toBe(true);
-  await expect(bar.getByTestId('arrest-bar-adrenaline')).toContainText('1 ·');
+  await page.waitForTimeout(500);
+  await expect(bar.getByTestId('arrest-bar-adrenaline')).toContainText('1 ·');        // a double tap is one dose
+  const log = (await S(page)).log;
+  expect(log.some(l => /IV\/IO access assumed/.test(l.msg))).toBe(true);
+  expect(log.some(l => /WITHOUT/.test(l.msg))).toBe(false);                            // no false "without access" flag
+  await expect(bar.getByTestId('arrest-bar-amiodarone')).toContainText('300 mg');
+  await bar.getByTestId('arrest-bar-amiodarone').click();
+  await expect(bar.getByTestId('arrest-bar-amiodarone')).toContainText('150 mg');
   expect(errors).toEqual([]);
 });
 
@@ -141,6 +148,11 @@ test('Decision 8 (draft): with one patient screen, the Defib button asks before 
   await page.getByRole('button', { name: 'Defib', exact: true }).first().click();
   await expect(page.getByTestId('defib-ask')).toBeVisible();
   expect(await page.evaluate(() => window.__simEngine.state.defibPanelOpen)).toBe(false);
+  await page.getByTestId('defib-ask').getByRole('button', { name: 'Cancel' }).click();
+  // the DEFIB chip in the status strip (shown in an arrest) asks too
+  await page.evaluate(() => window.__simEngine.triggerArrest('VF'));
+  await page.getByTestId('status-defib').first().click();
+  await expect(page.getByTestId('defib-ask')).toBeVisible();
   await page.getByTestId('defib-ask-go').click();
   await expect.poll(() => page.evaluate(() => window.__simEngine.state.defibPanelOpen)).toBe(true);
   expect(errors).toEqual([]);
@@ -215,5 +227,15 @@ test('Decision 2 (draft): a library scenario keeps the realistic shock model', a
   await page.locator('div.justify-between', { hasText: 'Adult - PEA Arrest' }).first().getByRole('button', { name: 'Load' }).click();
   await page.getByRole('button', { name: 'Start Scenario' }).click();
   expect(await page.evaluate(() => window.__simEngine.state.defibSettings.shockResponse)).toBe('model');
+  expect(errors).toEqual([]);
+});
+
+test('Manual review: a pulseless tile in the rhythm grid starts an arrest like ARREST does', async ({ page }) => {
+  const errors = trackErrors(page);
+  await openController(page);
+  await startQuickSim(page);
+  await page.locator('[data-testid="controller-toolbar"]').getByRole('button', { name: 'START' }).click();
+  await page.getByTestId('quicksim-rhythm-list').getByRole('button', { name: /^Asystole/ }).click();
+  await expect.poll(async () => (await S(page)).arrest && (await S(page)).arrest.since !== null).toBe(true);
   expect(errors).toEqual([]);
 });

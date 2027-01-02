@@ -374,6 +374,13 @@
         // WAVE 3 defibrillator + rhythm surface.
         const RG = window.RHYTHMS;
         const changeRhythm = sim.changeRhythm;
+        // A pulseless rhythm picked from a rhythm grid while the patient has a pulse goes the same way as ARREST:
+        // the arrest is started and logged as one (manual sims review EDU2; the grid is open by default on wide screens).
+        const pickRhythm = (r) => {
+            const RGx = window.RHYTHMS;
+            if (RGx && RGx.isPulseless(r) && !RGx.isPulseless(sim.state.rhythm) && sim.triggerArrest) sim.triggerArrest(r);
+            else changeRhythm(r, 'manual selection');
+        };
         const nextCycle = sim.nextCycle;
 
         const { scenario: rawScenario, time, isRunning, vitals, activeInterventions, interventionCounts, activeDurations, arrestPanelOpen, cprInProgress, flash, notification, trends, audioOutput, isMuted, etco2Enabled, etco2Pathology, showWetflag } = state;
@@ -690,9 +697,21 @@
         // opening the defib puts it in front of the team's only monitor, switched off. Ask first.
         // To drop it, make askBeforeDefib() return false.
         const [defibAsk, setDefibAsk] = useState(null);
+        // Decision 3 follow-up (manual sims review): the Quick Sim arrest drug buttons are a recorder. Quick Sim
+        // starts with no IV/IO access, so every dose was flagged "performed WITHOUT: IV/IO Access" in the log and
+        // debrief: access is recorded once, with its own log line, when a Quick Sim arrest starts. A double tap
+        // gave two doses: taps within 1.5 s of the last one are ignored.
+        const qsDrugTapRef = useRef({});
+        const qsPulseless = quickSim && window.RHYTHMS && window.RHYTHMS.isPulseless(state.rhythm);
+        useEffect(() => {
+            if (!qsPulseless || !activeInterventions || activeInterventions.has('IV Access')) return;
+            sim.dispatch({ type: 'UPDATE_INTERVENTION_STATE', payload: { add: ['IV Access'] } });
+            addLogEntry('IV/IO access assumed for the arrest (Quick Sim)', 'system');
+        }, [qsPulseless]);
         const askBeforeDefib = () => {
-            const screens = remoteClients.filter(c => !/^monitor-/.test(String(c.role || '')));
-            return screens.length === 1 && String(screens[0].role || '') === 'screen:all' && !remoteClients.some(c => c.role === 'defib');
+            const screens = remoteClients.filter(c => /^screen:/.test(String(c.role || '')));
+            // Asked also when a defib tablet is linked: the only patient screen still swaps to the defib.
+            return screens.length === 1 && String(screens[0].role || '') === 'screen:all';
         };
         const openDefibPanel = (then) => {
             const go = () => { sim.dispatch({ type: 'SET_DEFIB_PANEL', payload: true }); if (then) then(); };
@@ -1515,13 +1534,27 @@
         // Decision 3 (draft): Quick Sim already has CPR, Defib and ROSC in its status row and ARREST menu, so
         // its arrest row is just the two arrest drugs, kept low so ARREST stays on a 768 px laptop screen.
         const quickDrugBtn = 'tap44 relative min-h-[36px] rounded font-bold uppercase text-xs tracking-wide flex items-center justify-center gap-2 border active:scale-95 transition-transform px-2 bg-slate-700 border-slate-400 text-white';
+        const qsAdult = !(Number(scenario.patientAge) < 18);
+        const amioGiven = (arrestRec.amiodarone || []).length;
+        // Adult doses on the buttons (RCUK ALS: adrenaline 1 mg; amiodarone 300 mg, then 150 mg); a child's
+        // dose is by weight, which the log line gives.
+        const amioDose = !qsAdult ? '5 mg/kg' : (amioGiven === 0 ? '300 mg' : (amioGiven === 1 ? '150 mg' : 'extra dose'));
+        const qsGive = (e, key) => {
+            if (e && e.detail > 1) return;
+            const now = Date.now();
+            if (now - (qsDrugTapRef.current[key] || 0) < 1500) return;   // per drug: a quick second tap on the same one is a slip
+            qsDrugTapRef.current[key] = now;
+            giveTile(key);
+            if (key === 'Amiodarone' && qsAdult && amioGiven === 1) addLogEntry('Amiodarone: second dose, 150 mg IV', 'action');
+            if (key === 'Amiodarone' && amioGiven >= 2) addLogEntry('Amiodarone: a third dose is not in the ALS algorithm', 'warning');
+        };
         const quickArrestDrugs = (
                             <div className="grid grid-cols-2 gap-1" data-testid="arrest-bar">
-                                <button type="button" onClick={() => giveTile('AdrenalineIV')} data-testid="arrest-bar-adrenaline" title={(INTERVENTIONS.AdrenalineIV || {}).label} className={quickDrugBtn}>
-                                    <span>Adrenaline</span>{subLine(adrLast !== null ? `${arrestRec.adrenaline.length} · ${ago(adrLast)} ago` : 'none yet')}
+                                <button type="button" onClick={(e) => qsGive(e, 'AdrenalineIV')} data-testid="arrest-bar-adrenaline" title={(INTERVENTIONS.AdrenalineIV || {}).label} className={quickDrugBtn}>
+                                    <span>Adrenaline{qsAdult ? ' 1 mg' : ''}</span>{subLine(adrLast !== null ? `${arrestRec.adrenaline.length} · ${ago(adrLast)} ago` : 'none yet')}
                                 </button>
-                                <button type="button" onClick={() => giveTile('Amiodarone')} data-testid="arrest-bar-amiodarone" title={(INTERVENTIONS.Amiodarone || {}).label} className={quickDrugBtn}>
-                                    <span>Amiodarone</span>{subLine(amioLast !== null ? `${arrestRec.amiodarone.length} · ${ago(amioLast)} ago` : 'none yet')}
+                                <button type="button" onClick={(e) => qsGive(e, 'Amiodarone')} data-testid="arrest-bar-amiodarone" title={(INTERVENTIONS.Amiodarone || {}).label} className={quickDrugBtn}>
+                                    <span>Amiodarone {amioDose}</span>{subLine(amioLast !== null ? `${arrestRec.amiodarone.length} · ${ago(amioLast)} ago` : 'none yet')}
                                 </button>
                             </div>
         );
@@ -1797,7 +1830,7 @@
 
                 {/* THE PATIENT AT A GLANCE (data/screens/patientstatus.js): what is happening now, the obs out of
                     range, a stick figure of everything attached, and the ventilator chooser. */}
-                {window.PatientStatus && <window.PatientStatus.PatientStatusPanel sim={sim} addLogEntry={addLogEntry} showScenario={!quickSim}
+                {window.PatientStatus && <window.PatientStatus.PatientStatusPanel sim={sim} addLogEntry={addLogEntry} showScenario={!quickSim} onOpenDefib={openDefib}
                     extra={window.PatientScreenSwitch ? <window.PatientScreenSwitch sim={sim} addLogEntry={addLogEntry} onOpenScreens={() => setShowJoin(true)} /> : null} />}
 
                 {/* This row was a fixed 12-column grid (md:col-span-5 lg:col-span-4
@@ -2210,21 +2243,12 @@
                                      <Button onClick={() => { deliverShock(shockEnergy, 'facilitator'); sim.playSound('shock'); }} variant="danger" className="h-10 text-xs font-bold">{defib.syncMode ? 'SYNC SHOCK' : 'SHOCK'} {shockEnergy}J</Button>
                                  </div>
 
-                                 <div className="grid grid-cols-3 gap-2 mt-2">
-                                     <Button onClick={() => sim.toggleDefibSync()} variant="outline" className={`h-9 text-[10px] uppercase font-bold ${defib.syncMode ? 'bg-amber-900/40 border-amber-500 text-amber-300' : ''}`}>
-                                        SYNC {defib.syncMode ? 'ON' : 'OFF'}
-                                     </Button>
-                                     <Button onClick={() => sim.toggleCPR()} variant="outline" className={`h-9 text-[10px] uppercase font-bold ${cprInProgress ? 'bg-red-900/40 border-red-500 text-red-300' : ''}`}>
-                                        CPR {cprInProgress ? 'stop' : 'start'}
-                                     </Button>
-                                     <Button onClick={() => nextCycle && nextCycle()} variant="outline" className="min-h-9 h-auto py-1 leading-tight text-[10px] uppercase font-bold">Rhythm check +2m</Button>
-                                 </div>
-
+                                 {/* (Moved up beside SHOCK: manual sims review, so the facilitator sees what a shock will do.) */}
                                  {/* Simple view: the shock outcome settings below are hidden; one line says
                                      what is set and opens them. */}
                                  {simple && (
                                      <button type="button" data-testid="shock-settings-simple" onClick={() => setViewMode('full')}
-                                             className="mt-2 w-full text-left bg-black/50 p-2 rounded text-[10px] text-slate-300 hover:text-white">
+                                             className="mt-2 w-full text-left bg-black/50 border border-amber-700/50 p-2 rounded text-[10px] text-slate-300 hover:text-white">
                                          <span className="text-slate-400 uppercase font-bold">Shock response</span>{' '}
                                          {(() => {
                                              const ds = state.defibSettings || {};
@@ -2235,6 +2259,16 @@
                                          <span className="text-sky-400 underline ml-1">change (Full view)</span>
                                      </button>
                                  )}
+                                 <div className="grid grid-cols-3 gap-2 mt-2">
+                                     <Button onClick={() => sim.toggleDefibSync()} variant="outline" className={`h-9 text-[10px] uppercase font-bold ${defib.syncMode ? 'bg-amber-900/40 border-amber-500 text-amber-300' : ''}`}>
+                                        SYNC {defib.syncMode ? 'ON' : 'OFF'}
+                                     </Button>
+                                     <Button onClick={() => sim.toggleCPR()} variant="outline" className={`h-9 text-[10px] uppercase font-bold ${cprInProgress ? 'bg-red-900/40 border-red-500 text-red-300' : ''}`}>
+                                        CPR {cprInProgress ? 'stop' : 'start'}
+                                     </Button>
+                                     <Button onClick={() => nextCycle && nextCycle()} variant="outline" className="min-h-9 h-auto py-1 leading-tight text-[10px] uppercase font-bold">Rhythm check +2m</Button>
+                                 </div>
+
 
                                  {/* C7 FACILITATOR OVERRIDE. This drives the previously unreachable
                                      queuedRhythm / SET_QUEUED_RHYTHM code: the next shock converts to
@@ -2339,7 +2373,8 @@
                         )}
 
                         {eventsUp && (
-                        <div className="order-[-2] flex-none" data-testid="anaes-events-up">
+                        <div className="order-[-2] flex-none flex flex-col gap-1" data-testid="anaes-events-up">
+                            {ventMirrors.length === 0 && <div className="text-amber-300 text-[11px] bg-amber-950/40 border border-amber-700/60 rounded p-2" data-testid="vent-not-connected-up">No anaesthetic machine is connected yet, so these events do not change the obs. Show the machine on the room monitor (Anaesthetic machine section below), or join a tablet as a patient screen and tick its Ventilator box in Screens.</div>}
                             <window.VentControls.MachineEvents sim={sim} cfg={ventCfg} addLogEntry={addLogEntry} />
                         </div>
                         )}
@@ -2583,7 +2618,7 @@
                                         const isCur = state.rhythm === r;
                                         const arrest = RG.inArrest(r);
                                         return (
-                                            <button key={r} onClick={() => changeRhythm(r, 'manual selection')}
+                                            <button key={r} onClick={() => pickRhythm(r)}
                                                 title={`${RG.labelFor(r)}${RG.isShockable(r) ? ' — shockable' : ''}${RG.isPulseless(r) ? ' — pulseless' : ''}`}
                                                 className={`p-2 rounded border text-left text-[11px] font-bold leading-tight min-h-[3rem] ${isCur ? 'bg-sky-700 border-sky-400 text-white' : arrest ? 'bg-red-950/40 border-red-800/70 text-red-200 hover:bg-red-900/40' : 'bg-slate-700 border-slate-600 text-slate-200 hover:bg-slate-600'}`}>
                                                 {RG.labelFor(r)}
@@ -3037,12 +3072,6 @@
                                 {window.TraceVariations && (modalVital === 'hr' || modalVital === 'spO2' || modalVital === 'bp') && (
                                     <window.TraceVariations kind={modalVital} sim={sim} noise={state.noise} hasArt={!!sensors.art} hasSpo2={!!sensors.spo2} hasEcg={!!sensors.ecg} />
                                 )}
-                                <div>
-                                    <label className="text-xs text-slate-400 font-bold uppercase mb-1 block">Get there</label>
-                                    <div className="grid grid-cols-4 gap-1">
-                                        {[[0, 'Now'], [30, '30 s'], [120, '2 min'], [300, '5 min']].map(([d, lbl]) => <button key={d} onClick={()=>setTrendDuration(d)} aria-pressed={trendDuration===d} className={`p-2 rounded text-[11px] font-bold border ${trendDuration===d ? 'bg-sky-700 border-sky-400 text-white' : 'bg-slate-700 border-slate-600 text-slate-300'}`}>{lbl}</button>)}
-                                    </div>
-                                </div>
                                 {modalVital === 'bp' && (
                                     <div className="bg-slate-900 border border-slate-700 rounded p-2 text-[10px] text-slate-400 leading-relaxed">
                                         {!sensors.nibp && !sensors.art
@@ -3058,7 +3087,14 @@
                                 )}
                                 {/* Kept in view at the bottom: on a 768 px laptop the Set buttons used to start below the
                                     window edge (review 2 Jan 2027). */}
-                                <div className="sticky bottom-0 z-10 -mx-6 px-6 pt-2 pb-3 bg-slate-800 border-t border-slate-700 space-y-2" data-testid="vital-confirm-bar">
+                                <div className="sticky bottom-0 z-10 -mx-6 px-6 pt-2 pb-6 -mb-6 rounded-b-lg shadow-[0_-8px_16px_rgba(15,23,42,0.9)] bg-slate-800 border-t border-slate-700 space-y-2" data-testid="vital-confirm-bar">
+                                {/* Get there sits in the pinned bar too: below it, it was hidden on a 768 px laptop (manual sims review EDU10). */}
+                                <div>
+                                    <label className="text-xs text-slate-400 font-bold uppercase mb-1 block">Get there</label>
+                                    <div className="grid grid-cols-4 gap-1">
+                                        {[[0, 'Now'], [30, '30 s'], [120, '2 min'], [300, '5 min']].map(([d, lbl]) => <button key={d} onClick={()=>setTrendDuration(d)} aria-pressed={trendDuration===d} className={`p-2 rounded text-[11px] font-bold border ${trendDuration===d ? 'bg-sky-700 border-sky-400 text-white' : 'bg-slate-700 border-slate-600 text-slate-300'}`}>{lbl}</button>)}
+                                    </div>
+                                </div>
                                 {vitalModalError && <div className="bg-red-900/30 border border-red-600 rounded p-2 text-red-200 text-xs font-bold text-center">{vitalModalError}</div>}
                                 {modalVital === 'bp' && trendDuration === 0 && sensors.nibp ? (
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -3096,7 +3132,7 @@
                                             {list.map(r => {
                                                 const pl = RG.isPulseless(r);
                                                 return (
-                                                    <button key={r} onClick={() => { changeRhythm(r, 'manual selection'); setShowRhythmModal(false); }}
+                                                    <button key={r} onClick={() => { pickRhythm(r); setShowRhythmModal(false); }}
                                                             className={`p-2 min-h-[48px] text-sm font-bold rounded border text-left leading-tight ${state.rhythm === r ? 'bg-sky-700 border-sky-400 text-white' : pl ? 'bg-red-950/50 border-red-700 text-red-100 hover:bg-red-900' : 'bg-slate-700 border-slate-600 text-slate-100 hover:bg-slate-600'}`}>
                                                         {RG.labelFor(r)}
                                                         {(RG.isShockable(r) || pl) && (

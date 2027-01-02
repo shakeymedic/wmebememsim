@@ -90,7 +90,9 @@
 
         // ---- Devices in the session
         const clients = (state.remotePresence && state.remotePresence.clients) || [];
-        const defibClients = clients.filter(c => c.display === 'defib' || c.role === 'defib');
+        // One per device: a defib tablet, or a patient screen showing the defib. The defib page inside a patient
+        // screen reports itself too (role monitor-defib), which counted one screen two or three times.
+        const defibClients = clients.filter(c => c.role === 'defib' || (/^screen:/.test(String(c.role || '')) && c.display === 'defib'));
         const mirrors = Object.values(state.deviceMirror || {});
         const mirror = mirrors.length ? mirrors.sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0))[0] : null;
         const pacer = state.remotePacerState || {};

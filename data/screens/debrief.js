@@ -524,7 +524,7 @@
         const [sheetMarks, setSheetMarks] = useState({});
         const markSheetItem = (id, v) => setSheetMarks(m => { const n = { ...m }; if (v) n[id] = v; else delete n[id]; return n; });
         const hasMarkSheet = !!(MS && MS.get(scenario) && MS.items(scenario).length);
-        const exitDebrief = () => { if (savedRef.current || window.confirm('Leave the debrief? It cannot be reopened. Download or print the report first if you want to keep it.')) onExit(); };
+        const exitDebrief = () => { if (savedRef.current || window.confirm(window.LastDebrief && window.LastDebrief.load(sessionID) ? 'Leave the debrief? On this device you can reopen it from the start screen for 24 hours. Download or print the report if you want to keep it.' : 'Leave the debrief? It cannot be reopened. Download or print the report first if you want to keep it.')) onExit(); };
         const [pdfBusy, setPdfBusy] = useState(false);
         const generateReport = (mode) => {
             if (mode === 'download' && pdfBusy) return;

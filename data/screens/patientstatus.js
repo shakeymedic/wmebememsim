@@ -605,7 +605,7 @@
     // `showScenario`: the scenario's summary and its "Full scenario" window (data/screens/scenarioview.js),
     // for library and course scenarios (not Quick Sim, which has no scenario).
     // `setUp`: a "Set up patient" button here until START (where the page has none of its own).
-    const PatientStatusPanel = ({ sim, addLogEntry, showVent = true, extra = null, showScenario = false, setUp = false }) => {
+    const PatientStatusPanel = ({ sim, addLogEntry, showVent = true, extra = null, showScenario = false, setUp = false, onOpenDefib = null }) => {
         const state = sim.state;
         const a = assess(state);
         const [showFull, setShowFull] = useState(false);
@@ -658,6 +658,8 @@
         const cprOn = !!state.cprInProgress;
         const defibOpen = !!state.defibPanelOpen;
         const toggleDefib = () => {
+            // The controller's own opener (decision 8: it asks first when the team has only one screen).
+            if (!defibOpen && onOpenDefib) { onOpenDefib(); return; }
             sim.dispatch({ type: 'SET_DEFIB_PANEL', payload: !defibOpen });
             // Bring the controller's own defib controls (charge, shock) into view as well.
             if (!defibOpen) setTimeout(() => { try { const el = document.querySelector('[data-testid="defib-panel"]'); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 80);
