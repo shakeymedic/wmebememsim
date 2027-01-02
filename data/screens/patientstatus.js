@@ -724,7 +724,7 @@
                         </button>
                     )}
                     {setUp && notStarted && state.scenario && (
-                        <button type="button" onClick={() => setShowSetup(true)} aria-label="Set up the patient" className="tap44-up relative flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border border-amber-400 bg-amber-700 text-white hover:bg-amber-600">Set up patient</button>
+                        <button type="button" onClick={() => setShowSetup(true)} aria-label="Set up the patient" className="tap44-up relative flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border border-slate-500 text-slate-300 hover:border-slate-300 hover:text-white">Set up patient (optional)</button>
                     )}
                     {state.scenario && <PictureButton pic={pic} />}
                     {/* Only in the full strip: in the one-line strip it wrapped the row on a 1024 px laptop and

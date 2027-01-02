@@ -443,8 +443,11 @@
         const [showSetup, setShowSetup] = useState(false);
         const PS = window.PatientStatus;
         const setUpButton = (cls) => notStarted && PS && PS.PatientSetup && state.scenario ? (
-            <Button variant="warning" onClick={() => setShowSetup(true)} className={`h-8 px-2 whitespace-nowrap font-bold ${cls || ''}`} ariaLabel="Set up the patient">
-                <Lucide icon="bed"/> Set up patient
+            // Decision 5 (start-up review 2 Jan 2027, draft): an outline button, so START is the only solid
+            // call to action before the start and this reads as optional. To drop it, put back
+            // variant="warning" and the label "Set up patient".
+            <Button variant="outline" onClick={() => setShowSetup(true)} className={`h-8 px-2 whitespace-nowrap font-bold ${cls || ''}`} ariaLabel="Set up the patient" title="Injuries, collar, tourniquets and skin tone before the team arrives (optional)">
+                <Lucide icon="bed"/> Set up patient (optional)
             </Button>
         ) : null;
         const [activeTab, setActiveTab] = useState("Common");
