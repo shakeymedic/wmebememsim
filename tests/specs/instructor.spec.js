@@ -108,7 +108,7 @@ test('Defib Sim controller: settings, pacing and drugs start closed with a summa
   await page.getByRole('button', { name: 'Defib Sim', exact: true }).click();
   await page.locator('[data-defib-scenario="vf-arrest"]').click();
   await page.getByRole('button', { name: 'Start Defib Sim' }).click();
-  for (const [id, summary] of [['defibShock', /Realistic model|Auto/], ['defibPacing', /Threshold \d+ mA · no artefacts/], ['defibDrugs', 'Adrenaline 0 · Amiodarone 0']]) {
+  for (const [id, summary] of [['defibShock', /realistic model|auto/], ['defibPacing', /Threshold \d+ mA · no artefacts/], ['defibDrugs', 'Adrenaline 0 · Amiodarone 0']]) {
     const head = page.locator(`[data-section="${id}"] > div > button[aria-expanded]`);
     await expect(head).toHaveAttribute('aria-expanded', 'false');
     await expect(head).toContainText(summary);
@@ -119,7 +119,7 @@ test('Defib Sim controller: settings, pacing and drugs start closed with a summa
   await page.getByRole('button', { name: 'START', exact: true }).click();
   await page.evaluate(() => { const s = window.__simEngine; s.setDefibSettings({ shockResponse: 'never' }); for (let i = 0; i < 3; i++) s.deliverShock(150, 'test'); });
   await expect(page.getByTestId('drug-prompts')).toContainText('Adrenaline 1 mg IV due');
-  await expect(page.locator('[data-section="defibShock"] > div > button')).toContainText('Never converts');
+  await expect(page.locator('[data-section="defibShock"] > div > button')).toContainText('no change until you choose');
   expect(errors).toEqual([]);
 });
 

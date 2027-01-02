@@ -119,7 +119,8 @@ test('the headline and the figure follow the patient: stable, distressed, apnoei
   await engine(page, `sim.triggerArrest('VF');`);
   await expect(headline).toContainText('In cardiac arrest');
   await expect(page.getByTestId('patient-flags')).toContainText('No CPR running');
-  await engine(page, `sim.applyIntervention('PacingPads'); sim.applyIntervention('IV Access');`);
+  // Quick Sim assumes IV/IO access once the patient is pulseless (manual sims review), so only pads are added here.
+  await engine(page, `sim.applyIntervention('PacingPads');`);
   await expect.poll(() => parts(page)).toEqual(expect.arrayContaining(['pads', 'iv']));
 
   // Less and More: the compact strip keeps the headline, the flags and a one-line summary.

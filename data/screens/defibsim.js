@@ -90,7 +90,9 @@
 
         // ---- Devices in the session
         const clients = (state.remotePresence && state.remotePresence.clients) || [];
-        const defibClients = clients.filter(c => c.display === 'defib' || c.role === 'defib');
+        // One per device: a defib tablet, or a patient screen showing the defib. The defib page inside a patient
+        // screen reports itself too (role monitor-defib), which counted one screen two or three times.
+        const defibClients = clients.filter(c => c.role === 'defib' || (/^screen:/.test(String(c.role || '')) && c.display === 'defib'));
         const mirrors = Object.values(state.deviceMirror || {});
         const mirror = mirrors.length ? mirrors.sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0))[0] : null;
         const pacer = state.remotePacerState || {};
@@ -133,7 +135,7 @@
         const dset = state.defibSettings || {};
         const sr = dset.shockResponse || 'model';
         const shockSummary = [
-            steps.length > 0 && step && !step.done ? 'custom sequence decides' : (sr === 'model' ? 'Realistic model' : sr === 'auto' ? 'Auto' : sr === 'never' ? 'Never converts' : `Converts on shock ${sr}`),
+            steps.length > 0 && step && !step.done ? 'custom sequence decides' : (window.shockOutcomeText ? window.shockOutcomeText(sr) : sr),
             dset.cvEnergy && dset.cvEnergy !== 'default' ? `cardioversion at ${dset.cvEnergy} J` : null,
             state.queuedRhythm ? `next shock \u2192 ${RG.shortFor(state.queuedRhythm)}` : null
         ].filter(Boolean).join(' \u00b7 ');
@@ -179,7 +181,7 @@
                 {!state.isRunning && !state.isFinished && (
                     <div role="status" data-testid="defib-clock-stopped" className="flex items-center gap-2 px-3 py-2 rounded border border-amber-600 bg-amber-950/40 text-amber-200 text-xs">
                         <Lucide icon="clock" className="w-4 h-4 flex-none"/>
-                        {(state.pausedAt === null || state.pausedAt === undefined)
+                        {(state.pausedAt === null || state.pausedAt === undefined) && !(Number(state.time) > 0)
                             ? <span><b>The clock has not started.</b> Log times stay at {fmt(state.time)} until it does. Press START, or it starts by itself at the learner's first action on the defib.</span>
                             : <span><b>Paused.</b> Presses are still logged, all at {fmt(state.time)}, until you press START.</span>}
                     </div>
@@ -286,13 +288,13 @@
                             </Section>
                         )}
 
-                        <Section id="defibShock" tone="card" title="Shock response" summary={shockSummary} defaultOpen={false}>
+                        <Section id="defibShock" tone="card" title="Shock outcome" summary={shockSummary} defaultOpen={false}>
                             {steps.length > 0 && step && !step.done
                                 ? <p className="text-[11px] text-sky-300 mb-2">The custom sequence decides what a shock does until it completes.</p>
                                 : null}
                             <div className="space-y-1">
                                 {[
-                                    ['shockResponse', 'Converts', [['auto', 'Auto (scenario default)'], ['model', 'Realistic model (energy, CPR, drugs)'], ['1', '1st adequate shock'], ['2', '2nd adequate shock'], ['3', '3rd adequate shock'], ['4', '4th adequate shock'], ['5', '5th adequate shock'], ['never', 'Never (refractory)']]],
+                                    ['shockResponse', 'Shock outcome', [['auto', 'Auto (scenario default)'], ['model', 'Realistic model (chance: energy, CPR, drugs)'], ['1', '1st adequate shock'], ['2', '2nd adequate shock'], ['3', '3rd adequate shock'], ['4', '4th adequate shock'], ['5', '5th adequate shock'], ['never', 'No change until you choose']]],
                                     ['rOnT', 'Unsync shock with a pulse', [['always', 'Always causes VF'], ['sometimes', 'Sometimes causes VF (1 in 3)'], ['never', 'No effect (flagged)']]],
                                     ['refib', 'After ROSC', [['off', 'Stays in ROSC'], ['once', 'VF recurs once (30-90 s)'], ['model', 'Realistic model']]],
                                     ['cvEnergy', 'Cardioversion succeeds at', [['default', 'Default (75 J adult, 1 J/kg child)']].concat(RG.ADULT_ENERGY_STEPS.map(j => [String(j), `${j} J or more`]))]

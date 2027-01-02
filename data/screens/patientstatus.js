@@ -605,7 +605,7 @@
     // `showScenario`: the scenario's summary and its "Full scenario" window (data/screens/scenarioview.js),
     // for library and course scenarios (not Quick Sim, which has no scenario).
     // `setUp`: a "Set up patient" button here until START (where the page has none of its own).
-    const PatientStatusPanel = ({ sim, addLogEntry, showVent = true, extra = null, showScenario = false, setUp = false }) => {
+    const PatientStatusPanel = ({ sim, addLogEntry, showVent = true, extra = null, showScenario = false, setUp = false, onOpenDefib = null }) => {
         const state = sim.state;
         const a = assess(state);
         const [showFull, setShowFull] = useState(false);
@@ -629,7 +629,8 @@
         const pic = usePictureOnMonitor(sim, log);
         const side = useSidePicture(sim, log);
         const [showSetup, setShowSetup] = useState(false);
-        const notStarted = !state.isRunning && !state.isFinished && (state.pausedAt === null || state.pausedAt === undefined);
+        // Decision 6 (draft): a run restored after a reload (clock above zero) is not "not started".
+        const notStarted = !state.isRunning && !state.isFinished && (state.pausedAt === null || state.pausedAt === undefined) && !(Number(state.time) > 0);
         const model = a.model;
         const ventShown = !!state.ventPanelOpen;
         const setModel = (m) => {
@@ -657,6 +658,8 @@
         const cprOn = !!state.cprInProgress;
         const defibOpen = !!state.defibPanelOpen;
         const toggleDefib = () => {
+            // The controller's own opener (decision 8: it asks first when the team has only one screen).
+            if (!defibOpen && onOpenDefib) { onOpenDefib(); return; }
             sim.dispatch({ type: 'SET_DEFIB_PANEL', payload: !defibOpen });
             // Bring the controller's own defib controls (charge, shock) into view as well.
             if (!defibOpen) setTimeout(() => { try { const el = document.querySelector('[data-testid="defib-panel"]'); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 80);
@@ -724,7 +727,7 @@
                         </button>
                     )}
                     {setUp && notStarted && state.scenario && (
-                        <button type="button" onClick={() => setShowSetup(true)} aria-label="Set up the patient" className="tap44-up relative flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border border-amber-400 bg-amber-700 text-white hover:bg-amber-600">Set up patient</button>
+                        <button type="button" onClick={() => setShowSetup(true)} aria-label="Set up the patient" className="tap44-up relative flex-none text-[10px] uppercase font-bold px-2 py-0.5 rounded border border-slate-500 text-slate-300 hover:border-slate-300 hover:text-white">Set up patient (optional)</button>
                     )}
                     {state.scenario && <PictureButton pic={pic} />}
                     {/* Only in the full strip: in the one-line strip it wrapped the row on a 1024 px laptop and

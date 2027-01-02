@@ -1416,7 +1416,10 @@
                     // Anaphylaxis is not over after one small bolus (QRH 3-1: "repeat as necessary ... consider starting
                     // an adrenaline infusion after three boluses"): it ends with the second bolus or an infusion
                     // (full check, 2 Jan 2027; the number is the simulator's own).
-                    const anBoluses = Number((stateRef.current.interventionCounts || {}).AdrenalineIVSmall || 0) + Number((stateRef.current.interventionCounts || {}).AdrenalinePush || 0);
+                    // Boluses are counted from the start of THIS event (manual sims review, 2 Jan 2027: a bolus given earlier
+                    // in the run, for hypotension say, made the first bolus of a later anaphylaxis end it).
+                    const anAll = Number((stateRef.current.interventionCounts || {}).AdrenalineIVSmall || 0) + Number((stateRef.current.interventionCounts || {}).AdrenalinePush || 0);
+                    const anBoluses = anAll - Math.min(anAll, Number(anaphBaseRef.current) || 0);
                     const ended = (now.vent.probs || []).filter(id => id === 'anaph'
                         ? (key === 'AdrenalineInfusion' || ((VPT.ANAES_TREAT.anaph || []).indexOf(key) !== -1 && anBoluses >= 2))
                         : (VPT.ANAES_TREAT[id] || []).indexOf(key) !== -1);
@@ -1647,6 +1650,14 @@
                 addLogEntry(`Rhythm: ${RG.labelFor(from)} \u2192 ${RG.labelFor(to)} (${detail || cause})`, 'action', false);
             }
 
+            // A queued "next shock converts to" belongs to the rhythm it was set in (manual sims review, 2 Jan 2027:
+            // two reviewers got an unplanned ROSC from a queue left over from earlier). When the facilitator changes
+            // the rhythm by hand, starts an arrest or gives ROSC, the queue is cleared. Shocks, drugs and the
+            // simulator's own changes leave it alone (a shock that uses the queue clears it itself).
+            if (cur.queuedRhythm && from !== to && !/defibrillation|cardioversion|rhythm check|drug|intervention/i.test(String(cause))) {
+                dispatch({ type: 'SET_QUEUED_RHYTHM', payload: null });
+                addLogEntry(`"Next shock converts to ${RG.labelFor(cur.queuedRhythm)}" cleared: the rhythm was changed.`, 'info');
+            }
             dispatch({ type: 'UPDATE_RHYTHM', payload: to, cause, detail, eventId });
             return to;
         };
@@ -1870,6 +1881,14 @@
         useEffect(() => { dispatch({ type: 'SET_PENDING_GAS', payload: { all: true } }); return () => { Object.keys(gasTimersRef.current).forEach(k => clearTimeout(gasTimersRef.current[k].timer)); }; }, []);
         // 2-minute ALS cycle. Wired to a real button on the assessor's defib panel in Wave 3
         // (it previously existed but nothing could reach it).
+        // How many adrenaline boluses had been given when the anaphylaxis event began (see applyIntervention).
+        const anaphBaseRef = useRef(0);
+        const anaphOn = !!(state.vent && (state.vent.probs || []).indexOf('anaph') !== -1);
+        useEffect(() => {
+            if (!anaphOn) return;
+            const c = stateRef.current.interventionCounts || {};
+            anaphBaseRef.current = Number(c.AdrenalineIVSmall || 0) + Number(c.AdrenalinePush || 0);
+        }, [anaphOn, state.runId]);
         const nextCycle = () => {
             const cur = stateRef.current;
             dispatch({ type: 'FAST_FORWARD', payload: 120 });

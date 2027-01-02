@@ -524,7 +524,7 @@
         const [sheetMarks, setSheetMarks] = useState({});
         const markSheetItem = (id, v) => setSheetMarks(m => { const n = { ...m }; if (v) n[id] = v; else delete n[id]; return n; });
         const hasMarkSheet = !!(MS && MS.get(scenario) && MS.items(scenario).length);
-        const exitDebrief = () => { if (savedRef.current || window.confirm('Leave the debrief? It cannot be reopened. Download or print the report first if you want to keep it.')) onExit(); };
+        const exitDebrief = () => { if (savedRef.current || window.confirm(window.LastDebrief && window.LastDebrief.load(sessionID) ? 'Leave the debrief? On this device you can reopen it from the start screen for 24 hours. Download or print the report if you want to keep it.' : 'Leave the debrief? It cannot be reopened. Download or print the report first if you want to keep it.')) onExit(); };
         const [pdfBusy, setPdfBusy] = useState(false);
         const generateReport = (mode) => {
             if (mode === 'download' && pdfBusy) return;
@@ -775,7 +775,9 @@
                                 <h4 className="text-xs font-bold text-red-400 uppercase mb-2 flex items-center gap-1"><Lucide icon="zap" className="w-3 h-3"/> Defibrillation</h4>
                                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                     {[['Shocks', shockTotal, '', ''],
-                                      ['Counted towards ROSC', defibMetrics.shockableShocks || 0, '', 'Shocks into a shockable rhythm, not counting a shock stacked within 5 s of the last'],
+                                      (((sim.state.defibSettings || {}).shockResponse || 'model') === 'model'
+                                          ? ['Counted towards ROSC', defibMetrics.shockableShocks || 0, '', 'Shocks into a shockable rhythm, not counting a shock stacked within 5 s of the last']
+                                          : ['Into a shockable rhythm', defibMetrics.shockableShocks || 0, '', 'Shock outcome was not the realistic model, so shocks did not count towards ROSC; the facilitator chose the rhythm']),
                                       ['Cumulative', defibMetrics.totalEnergy || 0, 'J'],
                                       ['Last energy', defibMetrics.lastEnergy ?? '--', 'J']].map(([lbl, val, unit, tip]) => (
                                         <div key={lbl} className="bg-slate-800 rounded p-2 text-center border border-slate-700" title={tip || undefined}>

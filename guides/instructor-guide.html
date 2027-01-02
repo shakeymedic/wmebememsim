@@ -208,7 +208,7 @@
 <li>the drug-timing detail lines in Drugs on board</li>
 <li>the "+ Invasive" button that attaches IV access, an arterial line and capnography in one go (the separate buttons stay)</li>
 <li>the pH and K+ tiles</li>
-<li>the defib's shock-response settings and "Next shock converts to" (one line shows what is set; click it to switch to Full)</li>
+<li>the defib's <strong>Shock outcome</strong> setting and "Next shock converts to" (one line beside SHOCK shows what is set, in both views; in Simple view click it to switch to Full)</li>
 <li>the Quick Sim preset list (a preset that is running stays on screen)</li>
 </ul>
 <p>Nothing is removed in either view.</p>
@@ -282,7 +282,7 @@
 <li><strong>MANUAL:</strong> the obs only change when you change them.</li>
 </ul>
 <p><strong>Better</strong> and <strong>Worse</strong> move the patient towards the scenario's improved or worsened obs over 30 seconds, in either mode. In many scenarios, giving one of the key treatments starts the improvement by itself, and the log says "Patient condition IMPROVING".</p>
-<p><strong>Quick Sim</strong> has no scenario, so it leaves out treatments, drugs, deterioration and scoring. Its right side holds the full rhythm list, presets (Full view), Better and Worse, and the event log.</p>
+<p><strong>Quick Sim</strong> has no scenario, so it leaves out treatments, drugs, deterioration and scoring. Its right side holds the full rhythm list, presets (Full view), Better and Worse, and the event log. In a cardiac arrest it shows <strong>Adrenaline</strong> and <strong>Amiodarone</strong> buttons that log each dose with one tap. A shock in Quick Sim does not change the rhythm by itself (<strong>Shock outcome: no change until you choose</strong>, shown beside SHOCK). After each shock the controller offers one tap: <strong>No change</strong>, <strong>ROSC</strong> (<strong>Sinus rhythm</strong> after a shock with a pulse) or another rhythm; you can also set <strong>Next shock converts to</strong> beforehand. The realistic model (chance) can be switched on under <strong>Shock outcome</strong> in Rhythm &amp; resus (Full view).</p>
 
 <h2 id="arrests">Arrests, rhythms and the defibrillator</h2>
 <p>All rhythm and resuscitation controls are in the <strong>Rhythm &amp; resus</strong> section.</p>
@@ -301,7 +301,7 @@
 <p><strong>What a shock does.</strong> By default a realistic model decides: the energy, the rhythm, whether CPR is running and the drugs given all count. In Full view you can override it:</p>
 <ul>
 <li><strong>Next shock converts to:</strong> the next shock gives exactly the rhythm you pick.</li>
-<li><strong>Shock response:</strong> converts on the 1st to 5th adequate shock, never (refractory), Auto or the realistic model.</li>
+<li><strong>Shock outcome:</strong> no change until you choose (the Quick Sim default: after each shock you get one tap for No change, ROSC or another rhythm), converts on the 1st to 5th adequate shock, Auto, or the realistic model (chance: energy, CPR and drugs).</li>
 <li><strong>Unsync shock with a pulse:</strong> whether an unsynchronised shock into a perfusing rhythm causes VF (never, sometimes or always).</li>
 <li><strong>After ROSC:</strong> whether VF comes back.</li>
 <li><strong>Cardioversion succeeds at:</strong> the lowest energy at which cardioversion works.</li>
@@ -335,7 +335,7 @@
 <tr><td>What the pads show</td><td>The rhythm and the patient's true obs (the BP here is the live BP, not the last cuff reading)</td></tr>
 <tr><td>The learner's defib</td><td>A live mirror of the tablet: mode, energy, SYNC, pacer settings and the screen message, plus shocks given</td></tr>
 <tr><td>Rhythm</td><td>Click a rhythm to change it; <strong>All rhythms</strong> shows the full list</td></tr>
-<tr><td>Shock response (closed)</td><td>How shocks resolve, and <strong>Cardioversion succeeds at</strong> (see <a href="#arrests">Arrests, rhythms and the defibrillator</a>)</td></tr>
+<tr><td>Shock outcome (closed)</td><td>How shocks resolve, and <strong>Cardioversion succeeds at</strong> (see <a href="#arrests">Arrests, rhythms and the defibrillator</a>)</td></tr>
 <tr><td>Pacing &amp; artefacts (closed)</td><td>The capture threshold (± 5 mA; a pulse needs about 10 mA more), and movement, mains interference or lead-off artefact</td></tr>
 <tr><td>Arrest</td><td>Time in arrest and shocks, the cycle timer, <strong>Start CPR</strong>, <strong>Metronome</strong>, <strong>Rhythm check (+2:00)</strong>, <strong>ROSC</strong>, <strong>Capnography</strong> and <strong>Cycle NIBP</strong>. Capnography on puts a capnogram under the ECG and the ETCO2 number on the learner's defib; while it is off, the defib shows "--" for ETCO2, as a real one without its CO2 sensor does. The defib's NIBP shows only the last cuff reading: it changes when the learner presses <strong>NIBP</strong> on the defib or you press <strong>Cycle NIBP</strong></td></tr>
 <tr><td>RCUK prompts</td><td>When adrenaline or amiodarone is due. You see these in both modes; the learner never does</td></tr>

@@ -30,8 +30,8 @@ test.describe('Defibrillation and drug rules', () => {
     expect(await eng(page, 'return E.recommendedShockEnergy()')).toBe(150);
   });
 
-  test('shocks keep the probabilistic model by default; refibrillation is off unless chosen (2 Jan 2027)', async ({ page }) => {
-    expect(await st(page, 'S.defibSettings')).toEqual({ shockResponse: 'model', rOnT: 'never', refib: 'off' });
+  test('Quick Sim starts on "no change, I decide" (start-up review decision 2); library scenarios keep the model, with refibrillation off since 2 Jan 2027', async ({ page }) => {
+    expect(await st(page, 'S.defibSettings')).toEqual({ shockResponse: 'never', rOnT: 'never', refib: 'off' });
   });
 
   test('"auto": VF converts on the third adequate shock; under-powered shocks do not count', async ({ page }) => {
@@ -214,6 +214,7 @@ test.describe('Defibrillation and drug rules', () => {
   });
 
   test('a converted tachycardia is shown at a sinus rate, not the old tachycardic rate', async ({ page }) => {
+    await eng(page, "E.setDefibSettings({ shockResponse: 'model', refib: 'model' })");   // Quick Sim starts on 'never'
     await eng(page, "E.changeRhythm('SVT', 'test')");
     await expect.poll(() => st(page, 'S.vitals.hr')).toBeGreaterThan(150);
     for (let i = 0; i < 12 && (await st(page, 'S.rhythm')) === 'SVT'; i++) {
@@ -233,9 +234,9 @@ test('the controller\'s defib panel changes the shock-response settings', async 
   await startQuickSim(page);
   await page.getByRole('button', { name: /^Defib$/ }).click();
   // Simple view (the default) shows one line; it switches to Full to show the settings
-  await expect(page.locator('label', { hasText: 'Converts' })).toHaveCount(0);
+  await expect(page.locator('label', { hasText: 'Shock outcome' })).toHaveCount(0);
   await page.getByTestId('shock-settings-simple').click();
-  const panel = page.locator('label', { hasText: 'Converts' }).locator('select');
+  const panel = page.locator('label', { hasText: 'Shock outcome' }).locator('select');
   await panel.selectOption('3');
   await expect.poll(() => page.evaluate(() => window.__simEngine.state.defibSettings.shockResponse)).toBe('3');
   await page.locator('label', { hasText: 'Unsync shock with a pulse' }).locator('select').selectOption('always');

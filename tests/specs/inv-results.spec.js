@@ -197,6 +197,8 @@ test('Defib Sim: the investigation results section changes what the monitor give
   await pressStart(page);
   const monitor = await openMonitor(context, code);
   await expect.poll(() => monitor.evaluate(() => (window.__monitorEngine.state.scenario.urine || {}).nitrites)).toBe('+');
+  // Defib Sim puts the defib in front on the patient screen (start-up review decision 9): back to the monitor.
+  await monitor.locator('[data-screen="monitor"]').first().click();
   const card = await press(monitor, 'Urine');
   // The urine is drawn as a dipstick with its printed reading
   await expect(card.getByTestId('urine-dipstick')).toBeVisible();

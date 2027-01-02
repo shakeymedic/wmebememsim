@@ -296,7 +296,8 @@
             const feedbackCode = (urlParams.get('feedback') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
             // A new visit first asks what this device is for (controller or patient screen). A
             // reload in the same browser tab goes straight back to the controller.
-            const initialMode = urlParams.get('mode') === 'monitor' ? 'monitor' : (() => {
+            // ?mode=monitor with no code used to render a blank page: send it to the code entry instead.
+            const initialMode = urlParams.get('mode') === 'monitor' ? (urlParams.get('session') ? 'monitor' : 'join') : (() => {
                 try { if (sessionStorage.getItem('wmebem_device_role') === 'controller') return 'setup'; } catch (e) {}
                 return 'welcome';
             })();
@@ -434,9 +435,14 @@
             // mode, the patient goes live when the facilitator presses START.
             const handleQuickSim = (opts) => {
                 try {
-                    const scenario = window.buildQuickSimScenario(opts || {});
+                    // Decision 2 (start-up review 2 Jan 2027, draft): in Quick Sim a shock never changes the
+                    // rhythm by itself and VF does not come back by itself; the facilitator chooses (ROSC, or
+                    // "Next shock converts to"). The realistic model gave ROSC nobody had chosen. To drop this
+                    // choice, delete the defibSettings line below.
+                    const scenario = { ...window.buildQuickSimScenario(opts || {}), defibSettings: { shockResponse: 'never', refib: 'off' } };
                     setGeneratedScenario(scenario);
                     engine.dispatch({ type: 'LOAD_SCENARIO', payload: scenario });
+                    if (opts && opts.monitored) startMonitored({});
                     setView('livesim');
                 } catch (err) {
                     console.error('Quick Sim failed to start:', err);
@@ -458,6 +464,9 @@
                     // A patient with a pulse (cardioversion, pacing) is already on the resus monitor; a
                     // cardiac arrest starts with nothing on, so the team puts the pads on.
                     if (!window.RHYTHMS.isPulseless((scenario.ecg && scenario.ecg.type) || 'Sinus Rhythm')) startMonitored({});
+                    // Decision 9 (start-up review 2 Jan 2027, draft): the defib goes on the patient screen at
+                    // once, as the ventilator and anaesthetic sims open their machine. To drop it, delete this line.
+                    engine.dispatch({ type: 'SET_DEFIB_PANEL', payload: true });
                     setView('livesim');
                 } catch (err) {
                     console.error('Defib Sim failed to start:', err);
@@ -498,7 +507,10 @@
                 if (!saved || !saved.scenario) return;
                 // The scenario is still loaded in this tab (Back from the live screen): go straight
                 // back to it. Restoring the 5-second snapshot instead lost the latest shocks and log.
-                if (saved.live) { setView('livesim'); return; }
+                if (saved.live) {
+                    if (engine.state.scenario) { setView('livesim'); return; }
+                    setResumeData(null); return;
+                }
                 try {
                     // Snapshots only ever held {id, title} before, so rebuild the full scenario from
                     // the live definitions before anything tries to render it.
@@ -515,6 +527,24 @@
                 }
             };
 
+            // Decision 7 (draft): reopen the debrief of the last finished run after a reload.
+            const handleReopenDebrief = () => {
+                const d = window.LastDebrief && window.LastDebrief.load(sessionID);
+                if (!d) return;
+                try {
+                    const scenario = window.rehydrateScenario(d.scenario);
+                    if (!scenario) return;
+                    setGeneratedScenario(scenario);
+                    engine.dispatch({ type: 'RESTORE_SESSION', payload: { ...d, scenario } });
+                    engine.dispatch({ type: 'STOP_SIM' });
+                    setView('debrief');
+                } catch (e) {
+                    console.error('Failed to reopen the debrief', e);
+                    window.LastDebrief.clear();
+                    alert('That debrief could not be reopened and has been cleared.');
+                }
+            };
+
             // --- RECOVERY CHECK ---
             const [resumeData, setResumeData] = useState(null);
             useEffect(() => {
@@ -525,8 +555,10 @@
                     setResumeData({ scenario: engine.state.scenario, live: true });
                     return;
                 }
+                // Always overwrite: a stale {live:true} left from an earlier Back used to survive and
+                // 'Return to scenario' then opened a controller with no patient (review 2 Jan 2027).
                 const saved = window.SimSnapshot.load(sessionID);
-                if (saved) setResumeData(saved);
+                setResumeData(saved || null);
             }, [view]);
 
             // --- RENDER ---
@@ -581,6 +613,7 @@
                                 onNewSessionCode={() => setSessionID(window.newSessionCode())}
                                 savedState={resumeData}
                                 onResume={() => handleResume(resumeData)}
+                                onReopenDebrief={handleReopenDebrief}
                             />
                         )}
                         {view === 'welcome' && WelcomeScreen && (

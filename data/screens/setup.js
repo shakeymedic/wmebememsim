@@ -16,6 +16,14 @@
         const link = React.useContext(ScreenLinkContext);
         // Closed until wanted: screens can be connected now or at any time during a scenario.
         const [open, setOpen] = useState(false);
+        // The panel opens below the card, which on a 768 px laptop or a phone is below the fold, so the
+        // button looked as if it did nothing (review 2 Jan 2027): bring the panel into view on opening.
+        const panelRef = useRef(null);
+        useEffect(() => {
+            if (open && panelRef.current && panelRef.current.scrollIntoView) {
+                try { panelRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+            }
+        }, [open]);
         const summary = screensSummary(link);
         const count = link ? link.screens.filter(s => s.connected && s.n).length : 0;
 
@@ -38,7 +46,7 @@
                 {window.RunAids && <window.RunAids.NetworkCheck sessionID={sessionID} />}
                 {open && (
                     <>
-                        <h2 id="setup-heading" className="text-lg font-bold text-white">Patient screens</h2>
+                        <h2 id="setup-heading" ref={panelRef} className="text-lg font-bold text-white scroll-mt-4">Patient screens</h2>
                         <ScreensPanel sessionID={sessionID} />
                         <div className="flex flex-wrap items-center gap-2 border-t border-slate-800 pt-3 justify-end">
                             <Button onClick={onJoinClick} variant="outline" className="h-9 text-xs whitespace-nowrap">Use this device as a patient screen</Button>
@@ -53,7 +61,7 @@
         );
     };
 
-    const SetupScreen = ({ onGenerate, savedState, onResume, sessionID, onJoinClick, onQuickSim, onDefibSim, onVentSim, onNewSessionCode, auth, initialMode, initialPremadeCategory, onStartScreen = null }) => {
+    const SetupScreen = ({ onGenerate, savedState, onResume, onReopenDebrief = null, sessionID, onJoinClick, onQuickSim, onDefibSim, onVentSim, onNewSessionCode, auth, initialMode, initialPremadeCategory, onStartScreen = null }) => {
         const { ALL_SCENARIOS, HUMAN_FACTOR_CHALLENGES, Button, Lucide, generateHistory, estimateWeight, calculateWetflag, generateVbg, generateName,
                 getScenarioPreviewText, formatProfileTemplate, validateBuilderField, BUILDER_LIMITS, HumanFactorBadge } = window;
         
@@ -65,6 +73,9 @@
         const [premadeCategory, setPremadeCategory] = useState(initialPremadeCategory || null);
         // Search across the whole built-in library (title, presenting complaint, patient text).
         const [librarySearch, setLibrarySearch] = useState('');
+        // Decision 11 (start-up review 2 Jan 2027, draft): a search box inside each library category, and the
+        // lists grow with the page (70% of the window) instead of a fixed 400 px box. To drop it, revert.
+        const [catSearch, setCatSearch] = useState('');
         // My scenarios: the signed-in account's saved scenarios (userScenarios/{uid}, see
         // data/auth.js UserScenarios), plus any still saved only in this browser from before.
         const [customScenarios, setCustomScenarios] = useState([]);
@@ -82,6 +93,14 @@
         // are strings rather than numbers.
         const [qsAge, setQsAge] = useState('40');
         const [qsWeight, setQsWeight] = useState('');
+        // A number box reports '' for text it cannot read ("e", "4-"); without this the sim quietly
+        // started a 40-year-old (review 2 Jan 2027).
+        const [qsAgeBad, setQsAgeBad] = useState(false);
+        // Quick Sim is mostly run with the facilitator driving the obs; starting with nothing attached left
+        // the team's monitor on "No sensor detected", which first-timers took for a failed link (review
+        // 2 Jan 2027). Ticked by default here; untick when putting the monitoring on is the team's task.
+        const [qsMonitored, setQsMonitored] = useState(true);
+        const [qsWeightBad, setQsWeightBad] = useState(false);
         const [qsSex, setQsSex] = useState('Male');
         const [qsName, setQsName] = useState('');
         const [qsRhythm, setQsRhythm] = useState('Sinus Rhythm');
@@ -529,8 +548,8 @@
         // ---- QUICK SIM validation + launch --------------------------------------------------
         // Reuses validateBuilderField (the SAME validator the Builder and the live vitals-control
         // modal use) so an out-of-range age or weight is rejected identically everywhere.
-        const qsAgeError = qsAge === '' ? null : validateBuilderField('age', qsAge);
-        const qsWeightError = qsWeight === '' ? null : validateBuilderField('weight', qsWeight);
+        const qsAgeError = qsAgeBad ? 'Type the age as a number of years.' : (qsAge === '' ? null : validateBuilderField('age', qsAge));
+        const qsWeightError = qsWeightBad ? 'Type the weight as a number of kg, or leave it empty.' : (qsWeight === '' ? null : validateBuilderField('weight', qsWeight));
         const qsInvalid = !!(qsAgeError || qsWeightError);
         const qsResolvedAge = qsAge === '' ? 40 : Number(qsAge);
         const qsAutoWeight = (!qsWeight && qsResolvedAge < 18) ? estimateWeight(qsResolvedAge) : null;
@@ -544,6 +563,7 @@
                 sex: qsSex,
                 name: qsName,
                 rhythm: qsRhythm,
+                monitored: qsMonitored,
                 showWetflag: false   // the WETFLAG option is not offered for Quick Sim; a tick left on another tab must not leak in
             });
         };
@@ -748,6 +768,13 @@
             const hay = `${s.title || ''} ${s.presentingComplaint || ''} ${s.category || ''} ${s.patientProfileTemplate || s.profile || ''}`.toLowerCase();
             return searchTerms.every(t => hay.includes(t));
         });
+        useEffect(() => { setCatSearch(''); }, [premadeCategory && premadeCategory.id]);
+        const catTerms = catSearch.trim().toLowerCase().split(/\s+/).filter(Boolean);
+        const inCategory = premadeCategory && premadeCategory.filter ? ALL_SCENARIOS.filter(premadeCategory.filter) : [];
+        const catResults = catTerms.length === 0 ? inCategory : inCategory.filter(s => {
+            const hay = `${s.title || ''} ${s.presentingComplaint || ''} ${s.category || ''} ${s.patientProfileTemplate || s.profile || ''}`.toLowerCase();
+            return catTerms.every(t => hay.includes(t));
+        });
 
         // WHAT TO RUN. Six plain choices, nothing preselected; picking one opens its panel. The
         // patient screens are connected whenever they are needed (a collapsed card below), and
@@ -779,6 +806,20 @@
                         <Button onClick={onResume} variant="success" className="flex-none">{savedState.live ? 'Return to scenario' : 'Resume'}</Button>
                     </div>
                 )}
+
+                {!savedState && onReopenDebrief && (() => {
+                    // Decision 7 (start-up review 2 Jan 2027, draft): the last finished run's debrief, for 24 h.
+                    const d = window.LastDebrief && window.LastDebrief.load(sessionID);
+                    if (!d) return null;
+                    const at = new Date(d.finishedAt);
+                    const hhmm = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+                    return (
+                        <div data-testid="last-debrief" className="bg-slate-800 border border-slate-600 p-3 rounded-lg flex items-center justify-between gap-3">
+                            <p className="text-sm text-slate-300 min-w-0"><b className="text-white">Last debrief:</b> {(d.scenario && d.scenario.title) || 'Scenario'}, finished at {hhmm}.</p>
+                            <Button onClick={onReopenDebrief} variant="secondary" className="flex-none">Reopen the last debrief</Button>
+                        </div>
+                    );
+                })()}
 
                 {!mode ? (
                     <section aria-labelledby="run-heading" data-testid="mode-chooser">
@@ -827,12 +868,12 @@
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                                 <div>
                                     <label className="text-[10px] text-slate-400 uppercase">Age (years)</label>
-                                    <input aria-label="Age (years)" type="number" min={BUILDER_LIMITS.age.min} max={BUILDER_LIMITS.age.max} value={qsAge} onChange={e => setQsAge(e.target.value)} placeholder="40" className={fieldClass(qsAgeError)}/>
+                                    <input aria-label="Age (years)" type="number" min={BUILDER_LIMITS.age.min} max={BUILDER_LIMITS.age.max} value={qsAge} onChange={e => { setQsAge(e.target.value); setQsAgeBad(!!(e.target.validity && e.target.validity.badInput)); }} placeholder="40" className={fieldClass(qsAgeError)}/>
                                     <FieldError msg={qsAgeError}/>
                                 </div>
                                 <div>
                                     <label className="text-[10px] text-slate-400 uppercase">Weight (kg)</label>
-                                    <input aria-label="Weight (kg)" type="number" min={BUILDER_LIMITS.weight.min} max={BUILDER_LIMITS.weight.max} step="0.1" value={qsWeight} onChange={e => setQsWeight(e.target.value)} placeholder={qsAutoWeight ? `auto ${qsAutoWeight}` : 'optional'} className={fieldClass(qsWeightError)}/>
+                                    <input aria-label="Weight (kg)" type="number" min={BUILDER_LIMITS.weight.min} max={BUILDER_LIMITS.weight.max} step="0.1" value={qsWeight} onChange={e => { setQsWeight(e.target.value); setQsWeightBad(!!(e.target.validity && e.target.validity.badInput)); }} placeholder={qsAutoWeight ? `auto ${qsAutoWeight}` : 'optional'} className={fieldClass(qsWeightError)}/>
                                     <FieldError msg={qsWeightError}/>
                                 </div>
                                 <div>
@@ -866,7 +907,14 @@
                                 );
                             })()}
 
+                            <label className="flex items-start gap-3 bg-slate-800 border border-slate-700 rounded-lg p-3 cursor-pointer">
+                                <input type="checkbox" data-testid="qs-monitored" checked={qsMonitored} onChange={e => setQsMonitored(e.target.checked)} className="mt-1 w-5 h-5 accent-sky-500" />
+                                <span><span className="block text-sm font-bold text-white">The patient is already on the monitor</span>
+                                    <span className="block text-xs text-slate-400">ECG, SpO2, NIBP and temperature attached from the start, so the team's screen shows the obs. Untick it when putting the monitoring on is part of the team's task.</span></span>
+                            </label>
+                            <p className="text-xs text-amber-200 bg-amber-950/40 border border-amber-700/60 rounded p-2" data-testid="qs-shock-note"><b>Shock outcome: no change until you choose.</b> A shock does not change the rhythm by itself. After each shock the controller offers one tap: <b>No change</b>, <b>ROSC</b> or another rhythm. The realistic model (chance) can be switched on under <b>Shock outcome</b> in the controller's Full view.</p>
                             <Button onClick={launchQuickSim} disabled={qsInvalid} className={`w-full py-4 text-lg shadow-lg shadow-sky-900/20 ${qsInvalid ? 'opacity-40 cursor-not-allowed' : ''}`}>Start Quick Sim</Button>
+                            <p className="text-xs text-slate-400 text-center -mt-2" data-testid="qs-start-hint">This opens the controller. The patient appears on the team's screens and the clock runs when you press <b>START</b> there, so you can connect the screens first.</p>
                             {qsInvalid && <p className="text-xs text-red-400 text-center">Fix the highlighted fields to start.</p>}
                         </div>
                     )}
@@ -899,7 +947,7 @@
                                     <input type="search" value={librarySearch} onChange={e => setLibrarySearch(e.target.value)} aria-label="Search the scenario library" placeholder="Search all scenarios, e.g. sepsis, overdose, asthma" data-testid="library-search" className="w-full bg-slate-900 border border-slate-600 rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-slate-500" />
                                 </div>
                                 {searchTerms.length > 0 ? (
-                                    <div className="grid grid-cols-1 gap-2 max-h-[400px] overflow-y-auto pr-2" data-testid="library-search-results">
+                                    <div className="grid grid-cols-1 gap-2 max-h-[70vh] overflow-y-auto pr-2" data-testid="library-search-results">
                                         {searchResults.map(libraryRow)}
                                         {searchResults.length === 0 && (<div className="text-center text-slate-400 py-8">No scenarios match “{librarySearch.trim()}”.</div>)}
                                     </div>
@@ -923,9 +971,16 @@
                                     <div className="flex items-center gap-2 mb-4"><Button variant="secondary" onClick={() => setPremadeCategory(null)} className="h-8 px-2 text-xs"><Lucide icon="arrow-left" /> Back</Button><h3 className="text-lg font-bold text-sky-400">{premadeCategory.label} Scenarios</h3></div>
                                     {/* grid-cols-1 (minmax(0, 1fr)) and flex-wrap: on a phone the Edit / Load buttons
                                         drop below the title instead of running off the right-hand edge. */}
-                                    <div className="grid grid-cols-1 gap-2 max-h-[400px] overflow-y-auto pr-2" data-testid="library-list">
-                                        {ALL_SCENARIOS.filter(premadeCategory.filter).map(libraryRow)}
-                                        {ALL_SCENARIOS.filter(premadeCategory.filter).length === 0 && (<div className="text-center text-slate-400 py-8">No scenarios found in this category.</div>)}
+                                    {inCategory.length > 6 && (
+                                        <div className="relative">
+                                            <Lucide icon="search" className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                            <input type="search" value={catSearch} onChange={e => setCatSearch(e.target.value)} aria-label={`Search ${premadeCategory.label} scenarios`} placeholder={`Search ${inCategory.length} ${premadeCategory.label.toLowerCase()} scenarios`} data-testid="library-category-search" className="w-full bg-slate-900 border border-slate-600 rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-slate-500" />
+                                        </div>
+                                    )}
+                                    <div className="grid grid-cols-1 gap-2 max-h-[70vh] overflow-y-auto pr-2" data-testid="library-list">
+                                        {catResults.map(libraryRow)}
+                                        {inCategory.length === 0 && (<div className="text-center text-slate-400 py-8">No scenarios found in this category.</div>)}
+                                        {inCategory.length > 0 && catResults.length === 0 && (<div className="text-center text-slate-400 py-8">No {premadeCategory.label.toLowerCase()} scenarios match “{catSearch.trim()}”.</div>)}
                                     </div>
                                 </div>
                             )}

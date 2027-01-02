@@ -43,7 +43,7 @@ test.describe('Defib controller', () => {
     await go(page);
     await page.getByRole('button', { name: 'START', exact: true }).click();
     await expandSection(page, 'defibShock');
-    await page.getByLabel('Converts').selectOption('never');
+    await page.getByLabel('Shock outcome').selectOption('never');
     // One shock at a time, as a person gives them: each shock counts from the state the last one left
     // (two dispatched before React re-renders would read the same count).
     for (let i = 0; i < 3; i++) {

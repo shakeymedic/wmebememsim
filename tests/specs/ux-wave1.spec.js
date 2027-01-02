@@ -26,6 +26,7 @@ test('Quick Sim: "/" opens the column and focuses the log note; "-" and "+" tren
 });
 
 test('Scenario: "/" focuses the search, Enter logs the top match, tabs are at least 13 px and 44 px tall', async ({ page }) => {
+  await page.setViewportSize({ width: 1279, height: 1000 }); // starts folded below 1280 px (decision 4)
   const errors = trackErrors(page);
   await openController(page);
   await page.getByRole('button', { name: 'Scenario library', exact: true }).click();
