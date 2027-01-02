@@ -62,7 +62,7 @@ test('drug labels, gas limits by age and the breathing limits', async ({ page })
   expect(r.adultLim.slow).toBe(8);
 });
 
-test('ventilator: ARDS tidal volume target, small-adult lungs, aspiration scenario, ketamine for awareness', async ({ page }) => {
+test('ventilator: ARDS tidal volume target, small-adult lungs, aspiration scenario', async ({ page }) => {
   await openController(page);
   const r = await page.evaluate(() => {
     const VP = window.VENT_PROFILES, VS = window.VentSim;
@@ -70,12 +70,11 @@ test('ventilator: ARDS tidal volume target, small-adult lungs, aspiration scenar
     // alveolar ventilation on the machine's own start settings (7 ml/kg, 12 a minute) against the patient's own
     const rel = (l, wt) => (12 * (wt * 0.007 - l.vd)) / (l.rrBase * (l.vtBase - l.vd));
     return { vtMax: VS.byId('ards').targets.vtMax, rSmall: rel(small, 40), rBig: rel(big, 70), asp: VS.byId('an-asp').lung.o,
-      aspName: VS.byId('an-asp').name, aware: (VP.ANAES_TREAT || {}).aware };
+      aspName: VS.byId('an-asp').name };
   });
   expect(r.vtMax).toBeLessThan(7);
   expect(r.rSmall).toBeGreaterThan(0.6);                     // was below 0.5: hypercapnic with nothing done
   expect(Math.abs(r.rSmall - r.rBig)).toBeLessThan(0.1);
   expect(r.asp).toBeGreaterThan(75);
   expect(r.aspName).not.toMatch(/2-1/);
-  if (r.aware) expect(r.aware).toContain('Ketamine');
 });
