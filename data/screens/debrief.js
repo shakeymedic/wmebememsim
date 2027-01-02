@@ -775,7 +775,9 @@
                                 <h4 className="text-xs font-bold text-red-400 uppercase mb-2 flex items-center gap-1"><Lucide icon="zap" className="w-3 h-3"/> Defibrillation</h4>
                                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                     {[['Shocks', shockTotal, '', ''],
-                                      ['Counted towards ROSC', defibMetrics.shockableShocks || 0, '', 'Shocks into a shockable rhythm, not counting a shock stacked within 5 s of the last'],
+                                      (((sim.state.defibSettings || {}).shockResponse || 'model') === 'model'
+                                          ? ['Counted towards ROSC', defibMetrics.shockableShocks || 0, '', 'Shocks into a shockable rhythm, not counting a shock stacked within 5 s of the last']
+                                          : ['Into a shockable rhythm', defibMetrics.shockableShocks || 0, '', 'Shock outcome was not the realistic model, so shocks did not count towards ROSC; the facilitator chose the rhythm']),
                                       ['Cumulative', defibMetrics.totalEnergy || 0, 'J'],
                                       ['Last energy', defibMetrics.lastEnergy ?? '--', 'J']].map(([lbl, val, unit, tip]) => (
                                         <div key={lbl} className="bg-slate-800 rounded p-2 text-center border border-slate-700" title={tip || undefined}>
