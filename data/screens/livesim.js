@@ -666,6 +666,25 @@
             sim.dispatch({ type: 'UPDATE_SCENARIO', payload: { ...scenario, notesShown: on } });
             addLogEntry(on ? 'Patient notes can be opened on the patient screens (facilitator)' : 'Patient notes hidden from the patient screens (facilitator)', 'system');
         };
+        // Quick Sim gas glucose (start-up review EM1): the controller takes a Quick Sim gas's glucose from the
+        // Glucose obs, but a patient screen builds the team's own gas from the scenario's gas block, which it
+        // gets without the quickSim flag. So when the Glucose obs changes, the gas block follows.
+        const qsBm = scenario && scenario.quickSim ? Number(vitals && vitals.bm) : NaN;
+        useEffect(() => {
+            if (!scenario || !scenario.quickSim || !(qsBm > 0)) return;
+            const inv = scenario.investigations || {};
+            const glu = Math.round(Math.min(50, Math.max(0.5, qsBm)) * 10) / 10;
+            const patch = (g) => (g && typeof g === 'object' && Number(g.Glu) !== glu ? { ...g, Glu: glu } : null);
+            const top = patch(scenario.vbg), gen = patch(inv.vbg);
+            const ch = scenario.invChanged && scenario.invChanged.VBG;
+            const chv = ch && patch(ch.vbg);
+            if (!top && !gen && !chv) return;
+            const next = { ...scenario };
+            if (top) next.vbg = top;
+            if (gen) next.investigations = { ...inv, vbg: gen };
+            if (chv) next.invChanged = { ...scenario.invChanged, VBG: { ...ch, vbg: chv } };
+            sim.dispatch({ type: 'UPDATE_SCENARIO', payload: next });
+        }, [qsBm, scenario && scenario.vbg, scenario && scenario.investigations && scenario.investigations.vbg]);
         const [showJoin, setShowJoin] = useState(false);
         // Decision 8 (start-up review 2 Jan 2027, draft): with ONE patient screen that shows everything,
         // opening the defib puts it in front of the team's only monitor, switched off. Ask first.

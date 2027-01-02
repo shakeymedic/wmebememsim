@@ -231,6 +231,9 @@
                 const set = {};
                 if (gas && Number.isFinite(Number(gas.pH))) set.ph = Number(gas.pH);
                 if (gas && Number.isFinite(Number(gas.K))) set.k = Number(gas.K);
+                // A Quick Sim's gas glucose IS the Glucose obs (generators.js liveVbg), so a chosen gas sets
+                // the obs too; otherwise the controller showed the obs and the team's screen the gas's own figure.
+                if (scenario.quickSim && gas && Number.isFinite(Number(gas.Glu)) && Number(gas.Glu) > 0) set.bm = Number(gas.Glu);
                 if (Object.keys(set).length && sim.manualUpdateVitals) sim.manualUpdateVitals(set);
             }
             setEditing(null);

@@ -190,3 +190,19 @@ test('Decision 11 (draft): a library category has its own search and a taller li
   await expect(list).toContainText('match');
   expect(errors).toEqual([]);
 });
+
+test('Quick Sim: the team\'s own VBG on the patient screen has the Glucose obs, like the controller', async ({ page, context }) => {
+  const errors = trackErrors(page);
+  const code = await openController(page);
+  await startQuickSim(page, { folded: true });
+  await page.locator('[data-testid="controller-toolbar"]').getByRole('button', { name: 'START' }).click();
+  const screen = await context.newPage();
+  await screen.goto(`/index.html?mode=monitor&session=${code}`);
+  await expect(screen.getByTestId('screen-waiting')).toHaveCount(0, { timeout: 15000 });
+  await page.evaluate(() => window.__simEngine.manualUpdateVitals({ bm: 14 }));
+  await expect.poll(() => page.evaluate(() => { const s = window.__simEngine.state.scenario; return (s.vbg || (s.investigations || {}).vbg || {}).Glu; })).toBe(14);
+  await page.waitForTimeout(1500);   // the scenario change reaches the screen
+  await screen.getByRole('button', { name: 'VBG', exact: true }).first().click();
+  await expect.poll(async () => /Glu[^0-9]{0,40}14\.0/.test(await screen.evaluate(() => document.body.innerText)), { timeout: 10000 }).toBe(true);
+  expect(errors).toEqual([]);
+});
