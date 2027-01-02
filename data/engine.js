@@ -886,7 +886,7 @@
                 if (key === 'AdrenalineIV') {
                     // A newborn at birth gets 20 micrograms/kg (RCUK Newborn Life Support), as the
                     // tile and the "adrenaline due" prompt already say; the WETFLAG figure is 10.
-                    const nb = window.__pkInternals.isNeonate(scenario) && Number(scenario.weight || (scenario.wetflag && scenario.wetflag.weight)) > 0;
+                    const nb = window.__pkInternals.isNeonate(scenario) && /newborn/i.test(scenario.title || '') && Number(scenario.weight || (scenario.wetflag && scenario.wetflag.weight)) > 0;
                     const nbW = Number(scenario.weight || (scenario.wetflag && scenario.wetflag.weight));
                     logMsg = nb ? `IV Adrenaline ${Math.round(nbW * 20)} micrograms (20 micrograms/kg, newborn) administered.` : `IV Adrenaline (${scenario.wetflag.adrenaline}mcg) administered.`;
                 }
