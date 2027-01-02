@@ -73,6 +73,9 @@
         const [premadeCategory, setPremadeCategory] = useState(initialPremadeCategory || null);
         // Search across the whole built-in library (title, presenting complaint, patient text).
         const [librarySearch, setLibrarySearch] = useState('');
+        // Decision 11 (start-up review 2 Jan 2027, draft): a search box inside each library category, and the
+        // lists grow with the page (70% of the window) instead of a fixed 400 px box. To drop it, revert.
+        const [catSearch, setCatSearch] = useState('');
         // My scenarios: the signed-in account's saved scenarios (userScenarios/{uid}, see
         // data/auth.js UserScenarios), plus any still saved only in this browser from before.
         const [customScenarios, setCustomScenarios] = useState([]);
@@ -765,6 +768,13 @@
             const hay = `${s.title || ''} ${s.presentingComplaint || ''} ${s.category || ''} ${s.patientProfileTemplate || s.profile || ''}`.toLowerCase();
             return searchTerms.every(t => hay.includes(t));
         });
+        useEffect(() => { setCatSearch(''); }, [premadeCategory && premadeCategory.id]);
+        const catTerms = catSearch.trim().toLowerCase().split(/\s+/).filter(Boolean);
+        const inCategory = premadeCategory && premadeCategory.filter ? ALL_SCENARIOS.filter(premadeCategory.filter) : [];
+        const catResults = catTerms.length === 0 ? inCategory : inCategory.filter(s => {
+            const hay = `${s.title || ''} ${s.presentingComplaint || ''} ${s.category || ''} ${s.patientProfileTemplate || s.profile || ''}`.toLowerCase();
+            return catTerms.every(t => hay.includes(t));
+        });
 
         // WHAT TO RUN. Six plain choices, nothing preselected; picking one opens its panel. The
         // patient screens are connected whenever they are needed (a collapsed card below), and
@@ -937,7 +947,7 @@
                                     <input type="search" value={librarySearch} onChange={e => setLibrarySearch(e.target.value)} aria-label="Search the scenario library" placeholder="Search all scenarios, e.g. sepsis, overdose, asthma" data-testid="library-search" className="w-full bg-slate-900 border border-slate-600 rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-slate-500" />
                                 </div>
                                 {searchTerms.length > 0 ? (
-                                    <div className="grid grid-cols-1 gap-2 max-h-[400px] overflow-y-auto pr-2" data-testid="library-search-results">
+                                    <div className="grid grid-cols-1 gap-2 max-h-[70vh] overflow-y-auto pr-2" data-testid="library-search-results">
                                         {searchResults.map(libraryRow)}
                                         {searchResults.length === 0 && (<div className="text-center text-slate-400 py-8">No scenarios match “{librarySearch.trim()}”.</div>)}
                                     </div>
@@ -961,9 +971,16 @@
                                     <div className="flex items-center gap-2 mb-4"><Button variant="secondary" onClick={() => setPremadeCategory(null)} className="h-8 px-2 text-xs"><Lucide icon="arrow-left" /> Back</Button><h3 className="text-lg font-bold text-sky-400">{premadeCategory.label} Scenarios</h3></div>
                                     {/* grid-cols-1 (minmax(0, 1fr)) and flex-wrap: on a phone the Edit / Load buttons
                                         drop below the title instead of running off the right-hand edge. */}
-                                    <div className="grid grid-cols-1 gap-2 max-h-[400px] overflow-y-auto pr-2" data-testid="library-list">
-                                        {ALL_SCENARIOS.filter(premadeCategory.filter).map(libraryRow)}
-                                        {ALL_SCENARIOS.filter(premadeCategory.filter).length === 0 && (<div className="text-center text-slate-400 py-8">No scenarios found in this category.</div>)}
+                                    {inCategory.length > 6 && (
+                                        <div className="relative">
+                                            <Lucide icon="search" className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                            <input type="search" value={catSearch} onChange={e => setCatSearch(e.target.value)} aria-label={`Search ${premadeCategory.label} scenarios`} placeholder={`Search ${inCategory.length} ${premadeCategory.label.toLowerCase()} scenarios`} data-testid="library-category-search" className="w-full bg-slate-900 border border-slate-600 rounded-lg pl-9 pr-3 py-2 text-sm text-white placeholder-slate-500" />
+                                        </div>
+                                    )}
+                                    <div className="grid grid-cols-1 gap-2 max-h-[70vh] overflow-y-auto pr-2" data-testid="library-list">
+                                        {catResults.map(libraryRow)}
+                                        {inCategory.length === 0 && (<div className="text-center text-slate-400 py-8">No scenarios found in this category.</div>)}
+                                        {inCategory.length > 0 && catResults.length === 0 && (<div className="text-center text-slate-400 py-8">No {premadeCategory.label.toLowerCase()} scenarios match “{catSearch.trim()}”.</div>)}
                                     </div>
                                 </div>
                             )}

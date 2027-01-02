@@ -174,3 +174,19 @@ test('Decision 10 (draft): Anaesthetic Quick Sim puts the one-press events above
   expect(yEvents).toBeLessThan(yMachine);
   expect(errors).toEqual([]);
 });
+
+test('Decision 11 (draft): a library category has its own search and a taller list', async ({ page }) => {
+  const errors = trackErrors(page);
+  await openController(page);
+  await page.getByRole('button', { name: 'Scenario library', exact: true }).click();
+  await page.getByRole('button', { name: 'Adult Medical', exact: true }).click();
+  const list = page.getByTestId('library-list');
+  const before = await list.locator('button', { hasText: 'Load' }).count();
+  expect((await list.boundingBox()).height).toBeGreaterThan(400);
+  await page.getByTestId('library-category-search').fill('anaphylaxis');
+  await expect(list).toContainText('Anaphylaxis');
+  expect(await list.locator('button', { hasText: 'Load' }).count()).toBeLessThan(before);
+  await page.getByTestId('library-category-search').fill('zzzznothing');
+  await expect(list).toContainText('match');
+  expect(errors).toEqual([]);
+});
