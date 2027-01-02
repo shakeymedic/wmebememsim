@@ -1311,7 +1311,7 @@ function powerTick(dtReal) {
   if (P.mains) { P.batt = Math.min(100, P.batt + dtReal * 0.5); clear('mains'); clear('battmed'); clear('batthi'); clear('battdead'); return; }
   if (!V.power) return;
   raise('mains');
-  P.batt = Math.max(0, P.batt - dtReal * 0.8);
+  P.batt = Math.max(0, P.batt - dtReal * 0.037);
   if (P.batt <= 0) { clear('batthi'); raise('battdead'); if (!V.ambient && !V.standby) { V.ambient = true; addPrompt('Battery totally discharged: the ventilator has entered the Ambient state (patient breathes room air unassisted). Provide alternative respiratory support immediately.'); } }
   else if (P.batt < 12) { clear('battmed'); raise('batthi'); }
   else if (P.batt < 30) raise('battmed');

@@ -306,6 +306,7 @@
                 let newTrends = { ...state.trends };
                 let currentHypoxiaTimer = state.hypoxiaTimer;
                 let hypoxiaDeficit = Math.max(0, Number(state.hypoxiaDeficit) || 0);
+                let preParaRr = Number.isFinite(state.preParaRr) ? state.preParaRr : null;
                 const isRunning = cs ? cs.isRunning : false;
                 const activeInt = cs ? cs.activeInterventions : new Set();
                 const icp = cs ? cs.icp : 10;
@@ -375,7 +376,16 @@
                     // offset (opioids, sedatives) is taken off the base, as ventTick does; otherwise
                     // a ventilated, paralysed patient showed fewer breaths than were being given.
                     const targetRr = isBagging ? clampVital('rr', VENTILATOR_RATE - (drugOffsets(activeDrugs, tNow).rr || 0)) : 0;
+                    // Remember the patient's own rate from before the block, for when it wears off.
+                    if (preParaRr === null && base.rr > 0) preParaRr = base.rr;
                     if (base.rr !== targetRr) { base.rr = targetRr; vitalsChanged = true; }
+                } else if (preParaRr !== null) {
+                    // The block has worn off by itself (suxamethonium after about 8 minutes). An
+                    // unventilated patient starts to breathe again: the rate used to stay at 0 for
+                    // good, which removed the "wake the patient" option from a failed airway.
+                    const typedRr = !!((cs && cs.manualHold) || {}).rr;
+                    if (!inArrest && !isBagging && !ventDriver && !typedRr && base.rr === 0) { base.rr = preParaRr; vitalsChanged = true; }
+                    preParaRr = null;
                 }
 
                 // Hypoxia: SpO2 falls if hypoventilating or apnoeic without ventilatory support.
@@ -384,7 +394,24 @@
                 // the patient desaturating — the model must see what the monitor sees.
                 const seenSpO2 = Number.isFinite(state.vitals.spO2) ? state.vitals.spO2 : base.spO2;
                 const seenRr = (!inArrest && paraPhase === 'active') ? base.rr : (Number.isFinite(state.vitals.rr) ? state.vitals.rr : base.rr);
-                if (!inArrest && seenSpO2 > 0 && (seenRr < 8 || seenRr <= 0) && !isBagging && !ventDriver) {
+                const breathLim = window.__pkInternals.breathingLimits(window.__pkInternals.ageBandOf(scen));
+                const oxygenSource = activeInt.has('Oxygen') || activeInt.has('HFNO') || activeInt.has('Venturi') || activeInt.has('NasalO2') || activeInt.has('Preoxygenation') || activeInt.has('ApnoeicOxygenation') || isBagging;
+                if (!inArrest && seenSpO2 > 0 && seenRr > 0 && seenRr < breathLim.slow && !isBagging && !ventDriver) {
+                    // HYPOVENTILATION (breathing, but too slowly) is not apnoea. The saturation
+                    // settles towards a level set by the rate and by whether oxygen is on, instead
+                    // of falling to 20% within two minutes: slow breathing on high-flow oxygen
+                    // gives a high CO2, not a saturation of 30%. (Simulator's own figures.)
+                    currentHypoxiaTimer = 0;
+                    const frac = Math.max(0, Math.min(1, seenRr / breathLim.slow));
+                    const floor = oxygenSource ? Math.min(98, 90 + 8 * frac) : 70 + 24 * frac;
+                    if (seenSpO2 > floor + 0.05) {
+                        const step = Math.min(0.1, seenSpO2 - floor, Math.max(0, base.spO2 - 20));
+                        if (step > 0) { base.spO2 -= step; hypoxiaDeficit += step; vitalsChanged = true; }
+                    } else if (seenSpO2 < floor - 0.5 && hypoxiaDeficit > 0 && base.spO2 < 98) {
+                        const step = Math.min(0.1, hypoxiaDeficit, 98 - base.spO2);
+                        base.spO2 += step; hypoxiaDeficit -= step; vitalsChanged = true;
+                    }
+                } else if (!inArrest && seenSpO2 > 0 && seenRr <= 0 && !isBagging && !ventDriver) {
                     currentHypoxiaTimer++;
                     // E4 / WAVE 4a: SAFE APNOEA TIME, age- and physiology-appropriate.
                     // Was: 40 s with pre-oxygenation, 10 s without, for every patient of every age.
@@ -420,9 +447,10 @@
                     // underlying disease towards 98 as well counted oxygen twice and took every
                     // hypoxic patient (pneumonia, PJP, AUTO deterioration running) to 100% within a
                     // minute. No recovery at all in a pulseless rhythm: there is no circulation.
-                    const oxygenSource = activeInt.has('Oxygen') || activeInt.has('HFNO') || activeInt.has('Venturi') || activeInt.has('NasalO2') || activeInt.has('Preoxygenation') || activeInt.has('ApnoeicOxygenation') || isBagging;
-                    if (!inArrest && oxygenSource && hypoxiaDeficit > 0 && base.spO2 < 98) {
-                        const step = Math.min(0.35, hypoxiaDeficit, 98 - base.spO2);
+                    // A patient who is breathing adequately again recovers on air too, more slowly
+                    // (after naloxone the saturation used to stay at 20% until an oxygen key was pressed).
+                    if (!inArrest && hypoxiaDeficit > 0 && base.spO2 < 98) {
+                        const step = Math.min(oxygenSource ? 0.35 : 0.15, hypoxiaDeficit, 98 - base.spO2);
                         base.spO2 += step;
                         hypoxiaDeficit -= step;
                         vitalsChanged = true;
@@ -456,8 +484,8 @@
 
                 // ETCO2 dynamics — non-arrest hyperventilation/hypoventilation
                 if (!inArrest) {
-                    if (autoMay('etco2') && base.rr > 30) { base.etco2 = Math.max(2.5, base.etco2 - 0.01); vitalsChanged = true; }
-                    if (autoMay('etco2') && base.rr < 10 && base.rr > 0) { base.etco2 = Math.min(8.0, base.etco2 + 0.01); vitalsChanged = true; }
+                    if (autoMay('etco2') && base.rr > breathLim.fast) { base.etco2 = Math.max(2.5, base.etco2 - 0.01); vitalsChanged = true; }
+                    if (autoMay('etco2') && base.rr < Math.max(10, breathLim.slow) && base.rr > 0) { base.etco2 = Math.min(8.0, base.etco2 + 0.01); vitalsChanged = true; }
                 } else {
                     // Arrest ETCO2 — responds to CPR quality and bagging (key clinical marker)
                     let targetEtco2 = 0.8; // poor/no perfusion baseline
@@ -500,7 +528,7 @@
                     nextPrev = { ...state.vitals };
                 }
 
-                return { ...state, baseVitals: base, vitals: vitalsChanged ? composed : state.vitals, prevVitals: nextPrev, trends: newTrends, hypoxiaTimer: currentHypoxiaTimer, hypoxiaDeficit, ventPhys: vt.ventPhys };
+                return { ...state, baseVitals: base, vitals: vitalsChanged ? composed : state.vitals, prevVitals: nextPrev, trends: newTrends, hypoxiaTimer: currentHypoxiaTimer, hypoxiaDeficit, preParaRr, ventPhys: vt.ventPhys };
             }
             default: return state;
         }
@@ -987,10 +1015,10 @@
             // Quick Sim before START: the record-only clock. It advances the debrief timeline and
             // the auto-NIBP countdown, and nothing else (no physiology, drugs or deterioration).
             case 'TICK_RECORD': return { ...state, sessionTime: (Number(state.sessionTime) || 0) + 1,
-                nibp: state.nibp.mode === 'auto' ? { ...state.nibp, timer: state.nibp.timer - 1 } : state.nibp };
+                nibp: state.nibp.mode === 'auto' ? { ...state.nibp, timer: Math.max(0, state.nibp.timer - 1) } : state.nibp };
             // Abandons a measurement in progress: no reading is committed (the commit timer is
             // cleared by the effect that owns it as soon as `inflating` goes false).
-            case 'STOP_NIBP': return { ...state, nibp: { ...state.nibp, inflating: false } };
+            case 'STOP_NIBP': return { ...state, nibp: { ...state.nibp, inflating: false, timer: state.nibp.mode === 'auto' ? Math.max(Number(state.nibp.timer) || 0, Number(state.nibp.interval) || 0) : state.nibp.timer } };
             case 'COMMIT_NIBP': 
                 const safeSys = cs && cs.vitals.bpSys ? cs.vitals.bpSys : 0;
                 const safeDia = cs && cs.vitals.bpDia ? cs.vitals.bpDia : 0;

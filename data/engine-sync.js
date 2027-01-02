@@ -526,6 +526,27 @@
         }, [isMonitorMode, sessionID, presenceKey]);
         useEffect(() => { if (presenceWriteRef.current) presenceWriteRef.current(); }, [presenceDisplay, presenceRole]);
 
+        // One clock for "is this device still there?" (full check, 2 Jan 2027). Each device stamps its own
+        // heartbeat with its own clock; comparing that with this controller's clock made a tablet whose clock
+        // was a minute out look disconnected (its ventilator then never drove the patient). A heartbeat is now
+        // timed by when its stamp last CHANGED, on this controller's clock. Only what is already in the
+        // database when the controller first reads it is still judged by the device's own stamp (nothing has
+        // been seen to change yet), and a stamp from the future is not trusted there.
+        const localStamps = (seen) => (latest, now) => {
+            const out = {};
+            const first = !seen.ready; seen.ready = true;
+            Object.keys(seen).forEach(k => { if (k !== 'ready' && !(latest && latest[k])) delete seen[k]; });
+            Object.keys(latest || {}).forEach(k => {
+                const v = latest[k]; if (!v || typeof v !== 'object') return;
+                const ts = Number(v.ts);
+                const rec = seen[k];
+                if (!rec) seen[k] = { ts, at: first ? (Number.isFinite(ts) && ts <= now + 5000 ? ts : 0) : now };
+                else if (rec.ts !== ts) { rec.ts = ts; rec.at = now; }
+                out[k] = seen[k].at;
+            });
+            return out;
+        };
+
         // --- controller side: reduce the presence children, expiring stale heartbeats.
         useEffect(() => {
             const db = window.db;
@@ -533,11 +554,13 @@
             const ref = db.ref(`sessions/${sessionID}/presence`);
             const STALE_MS = 30000;
             let latest = {};
+            const stamp = localStamps({});
             const push = () => {
                 const now = Date.now();
+                const at = stamp(latest, now);
                 const clients = Object.keys(latest)
                     .map(k => ({ id: k, ...(latest[k] || {}) }))
-                    .filter(c => Number.isFinite(Number(c.ts)) && (now - Number(c.ts)) < STALE_MS);
+                    .filter(c => Number.isFinite(Number(c.ts)) && (now - Number(at[c.id] || 0)) < STALE_MS);
                 dispatch({ type: 'SET_REMOTE_PRESENCE', payload: clients });
             };
             const onVal = (snap) => { latest = snap.val() || {}; push(); };
@@ -700,10 +723,13 @@
             // onDisconnect firing sends no further value, and must still drop out after 60 s.
             let latest = {};
             let lastKeys = '';
+            const stamp = localStamps({});
             const push = () => {
                 const now = Date.now();
                 const fresh = {};
-                Object.keys(latest).forEach(k => { if (latest[k] && Number(latest[k].ts) > now - 60000) fresh[k] = latest[k]; });
+                const at = stamp(latest, now);
+                // passed on with the time on THIS clock, so later "newest" and "still fresh" tests agree with it
+                Object.keys(latest).forEach(k => { if (latest[k] && Number(at[k] || 0) > now - 60000) fresh[k] = Object.assign({}, latest[k], { ts: at[k] }); });
                 const keys = Object.keys(fresh).sort().join(',');
                 if (push.fromValue || keys !== lastKeys) dispatch({ type: 'SET_VENT_MIRROR', payload: fresh });
                 lastKeys = keys;
@@ -723,10 +749,13 @@
             // onDisconnect firing sends no further value, and must still drop out after 60 s.
             let latest = {};
             let lastKeys = '';
+            const stamp = localStamps({});
             const push = () => {
                 const now = Date.now();
                 const fresh = {};
-                Object.keys(latest).forEach(k => { if (latest[k] && Number(latest[k].ts) > now - 60000) fresh[k] = latest[k]; });
+                const at = stamp(latest, now);
+                // passed on with the time on THIS clock, so later "newest" and "still fresh" tests agree with it
+                Object.keys(latest).forEach(k => { if (latest[k] && Number(at[k] || 0) > now - 60000) fresh[k] = Object.assign({}, latest[k], { ts: at[k] }); });
                 const keys = Object.keys(fresh).sort().join(',');
                 if (push.fromValue || keys !== lastKeys) dispatch({ type: 'SET_DEVICE_MIRROR', payload: fresh });
                 lastKeys = keys;

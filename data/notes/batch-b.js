@@ -528,10 +528,10 @@ window.addSimDetails({
     pmh: ['Nil known'], dhx: ['None known'], all: ['No known drug allergies'],
     sh: 'Not known. Gave a name and age only.',
     flags: ['Police informed on arrival (knife wound)'],
-    story: 'An open pneumothorax (sucking chest wound): air goes in and out through a 3 cm wound in the left 5th intercostal space, mid-axillary line. The team must cover it with a vented chest seal (or three-sided dressing), give oxygen, then place a chest drain away from the wound and close the wound. Watch for tension after the seal is put on. Look for other wounds and haemothorax.',
+    story: 'An open pneumothorax (sucking chest wound): air goes in and out through a 3 cm wound in the left 5th intercostal space, mid-axillary line. The team must cover it with a chest seal (vented, or a simple occlusive dressing: NICE NG39 1.3.7) and watch for tension, give oxygen, then place a chest drain away from the wound and close the wound. Watch for tension after the seal is put on. Look for other wounds and haemothorax.',
     says: ['"I can\'t get my breath."', 'Stabbed once, kitchen knife.', 'Won\'t say who did it.', 'Feels like the air is "going in the hole".'],
     exam: ['3 cm wound left 5th intercostal space, mid-axillary line, bubbling with breathing.', 'Reduced air entry on the left.', 'Trachea central at the start.', 'No other wounds front or back (log roll).'],
-    timeline: ['0 to 2 min: oxygen, vented chest seal or three-sided dressing.', 'If an unvented occlusive dressing is used, press Worse at 3 minutes: tension (trachea deviates right, BP 70).', 'With a seal and chest drain, press Better.'],
+    timeline: ['0 to 2 min: oxygen, chest seal (vented or simple occlusive dressing).', 'Optional, after any seal: press Worse at 3 minutes to show tension under the seal and why the patient must be watched (trachea deviates away from the wound, BP 70).', 'With a seal and chest drain, press Better.'],
     fix: {}
   },
   PA011: {
@@ -696,7 +696,7 @@ window.addSimDetails({
     all: ['No known drug allergies'],
     sh: 'Lives with spouse. Retired teacher. Independent.',
     res: 'GP bloods last week: ESR 78, CRP 64, Hb 112, platelets 480.',
-    story: 'Giant cell arteritis with visual symptoms: an emergency. High-dose steroids should start straight away, before the biopsy or ultrasound (BSR guideline: with visual symptoms, IV methylprednisolone may be considered, otherwise prednisolone 40 to 60 mg). Same-day ophthalmology review and a fast-track GCA pathway follow. Without treatment {he} could lose sight permanently in one or both eyes.',
+    story: 'Giant cell arteritis with visual symptoms: an emergency. High-dose steroids should start straight away, before the biopsy or ultrasound (BSR 2020 guideline: with visual loss, including transient loss as here, IV methylprednisolone 500 mg to 1 g daily for up to 3 days, or oral prednisolone 60 to 100 mg if IV is not immediately possible; without visual symptoms, prednisolone 40 to 60 mg). Same-day ophthalmology review and a fast-track GCA pathway follow. Without treatment {he} could lose sight permanently in one or both eyes.',
     says: ['"My head hurts here at the temple, and my jaw aches when I eat."', 'Vision went "foggy" in the right eye for about 10 minutes this morning.', 'Had polymyalgia two years ago.', 'Feels tired and has lost weight.'],
     exam: ['Tender, thickened, non-pulsatile right temporal artery.', 'Visual acuity 6/9 right, 6/6 left; no RAPD at the start.', 'Fundi: mild disc swelling on the right if looked at.', 'Shoulder girdle stiffness.'],
     timeline: ['0 to 5 min: history, eye examination, steroids.', 'If no steroids by 10 minutes, press Worse: {he} says the right eye has gone dark (vision now hand movements).', 'With steroids and same-day ophthalmology, the scenario ends.'],

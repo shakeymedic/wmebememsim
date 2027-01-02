@@ -134,7 +134,7 @@ window.addSimDetails({
     kin: 'Daughter (LPA health and welfare)',
     story: 'Hyperactive delirium in a person with dementia, from a urine infection, urinary retention, constipation and a heavy anticholinergic load (oxybutynin, amitriptyline) plus codeine. The team should use the 4AT, look for and treat the causes (bladder scan and catheter for retention, antibiotics for the infection per the local guide, laxatives, stop the anticholinergics and review codeine), keep the person safe with non-drug measures (family present, glasses, calm, lighting, orientation), and avoid sedation unless there is serious risk (then low-dose haloperidol, not with Parkinson\'s or Lewy body). Involve the daughter (LPA).',
     says: ['"Get those cats out of here!"', '"Where am I? I need to get the bus home."', 'Daughter (faculty): "{He}\'s never been like this. They gave {him} a new bladder tablet last week."', 'Daughter: "{He} hasn\'t been to the loo properly for days."'],
-    exam: ['4AT score 9.', 'Bladder palpable to the umbilicus; scan 950 mL.', 'Rectum loaded with hard stool.', 'Urine dip: leucocytes and nitrites positive. Temperature 37.8.'],
+    exam: ['4AT score 9.', 'Bladder palpable to the umbilicus; scan 950 mL.', 'Rectum loaded with hard stool.', 'Urine cloudy, sent for culture (no dipstick: not reliable over 65, UKHSA). Temperature 37.8, suprapubic tenderness.'],
     timeline: ['0 to 10 min: 4AT, ABCDE, glucose, bladder scan, family involvement.', 'If sedation is given first without finding causes, press Worse (more drowsy, GCS 12).', 'Catheter, antibiotics, medication review: press Better (calmer).'],
     fix: {}
   },
