@@ -373,14 +373,15 @@ window.calculateDynamicVbg = (startVbg, currentVitals, activeInterventions, time
 // steer) ARE the gas's pH and K+, so the result on the monitor follows treatment. Everything else
 // comes from the scenario's gas as before (calculateDynamicVbg), and the pH also carries that
 // model's own time drift (hypoventilation, ventilation, shock) on top of the patient's pH.
-window.liveVbg = (scenario, vitals, activeInterventions, timeSeconds) => {
-    const s = scenario || {};
-    const start = s.vbg || (s.investigations && s.investigations.vbg) || (window.generateVbg ? window.generateVbg('normal') : null);
-    const v = vitals || {};
-    const ai = activeInterventions instanceof Set ? activeInterventions : new Set(activeInterventions || []);
+// How long each cause of a changing gas (slow breathing, assisted ventilation, shock, insulin) has been
+// present, in minutes. The engine calls this every second of the run (data/engine.js), so the gas clock
+// starts when the cause starts: before (full check, 2 Jan 2027) it started at the first gas request, so a
+// gas taken ten minutes into a shocked state looked like one taken at its onset.
+window.trackGasCauses = (s, v, ai, now) => {
+    s = s || {}; v = v || {};
+    ai = ai instanceof Set ? ai : new Set(ai || []);
     // When each cause was first seen, per scenario run (reset by a new scenario or a clock that
     // has gone back).
-    const now = Number(timeSeconds) || 0;
     const G = window.__gasSince = window.__gasSince || { id: null, last: 0, t: {} };
     if (G.id !== (s.id || null) || now < G.last - 5) { G.id = s.id || null; G.t = {}; }
     G.last = now;
@@ -389,6 +390,16 @@ window.liveVbg = (scenario, vitals, activeInterventions, timeSeconds) => {
     const on = { hypo: v.rr < lim.rr && !vent, vent, shock: v.spO2 < 85 || v.bpSys < lim.sys, insulin: ai.has('InsulinInfusion') || ai.has('InsulinDextrose') };
     const since = {};
     Object.keys(on).forEach(c => { if (on[c]) { if (!Number.isFinite(G.t[c])) G.t[c] = now; since[c] = (now - G.t[c]) / 60; } else { delete G.t[c]; } });
+    return since;
+};
+
+window.liveVbg = (scenario, vitals, activeInterventions, timeSeconds) => {
+    const s = scenario || {};
+    const start = s.vbg || (s.investigations && s.investigations.vbg) || (window.generateVbg ? window.generateVbg('normal') : null);
+    const v = vitals || {};
+    const ai = activeInterventions instanceof Set ? activeInterventions : new Set(activeInterventions || []);
+    const now = Number(timeSeconds) || 0;
+    const since = window.trackGasCauses(s, v, ai, now);
     const gas = window.calculateDynamicVbg(start, v, ai, now, null, now > 0 ? since : null, s.patientAge);
     const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
     if (Number.isFinite(v.ph)) {

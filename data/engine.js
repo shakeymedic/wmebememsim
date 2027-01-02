@@ -245,6 +245,8 @@
                     impTargets.hr = vits.hr > nb.hr + 10 ? Math.max(nb.hr, vits.hr - 15) : (vits.hr < nb.hr - 15 ? Math.min(nb.hr, vits.hr + 10) : vits.hr);
                     impTargets.bpSys = vits.bpSys < nb.bpSys - 10 ? Math.min(nb.bpSys, vits.bpSys + 15) : (vits.bpSys > 160 ? Math.round(vits.bpSys * 0.85) : vits.bpSys);
                     impTargets.spO2 = Math.max(vits.spO2, Math.min(99, vits.spO2 + 5));
+                    const nRrI = Number(nb.rr) || 16, rrI = Number(vits.rr);
+                    if (rrI > 0) impTargets.rr = rrI > nRrI + 4 ? Math.max(nRrI, rrI - 5) : (rrI < nRrI - 4 ? Math.min(nRrI, rrI + 3) : rrI);
                 }
                 // Trends operate in BASE space (see the precedence comment): snapshot the base, not
                 // the displayed vitals, or the trend would swallow whatever the drugs are contributing.
@@ -271,6 +273,10 @@
                      detTargets.hr = vits.hr < nb.hr * 0.75 ? Math.max(20, vits.hr - 10) : Math.max(vits.hr, Math.min(hrCap, vits.hr + 20));
                      detTargets.bpSys = Math.min(vits.bpSys, Math.max(40, vits.bpSys - 20));
                      detTargets.spO2 = Math.min(vits.spO2, Math.max(60, vits.spO2 - 10));
+                     // Breathing moves too (start-up review, 2 Jan 2027: a "worse" patient kept a normal rate): faster,
+                     // unless it is already slow for age, when it slows further. Not in arrest or with no rate.
+                     const nRr = Number(nb.rr) || 16, rrNow = Number(vits.rr);
+                     if (rrNow > 0) detTargets.rr = rrNow < nRr * 0.75 ? Math.max(4, rrNow - 2) : Math.max(rrNow, Math.min(Math.round(nRr * 2.5), rrNow + 6));
                  }
                  if (scen?.vbg && window.calculateDynamicVbg) {
                      const nextVbg = window.calculateDynamicVbg(scen.vbg, vits, stateRef.current.activeInterventions, 0, 'deteriorate');
@@ -648,6 +654,13 @@
             if (alarmSensors.ecg && (v.rr < th.rr.low || v.rr > th.rr.high)) fire('rr', 'alert');
         }, [state.vitals.hr, state.vitals.spO2, state.vitals.rr, state.rhythm, state.isRunning, state.isMuted, state.audioOutput, isMonitorMode, state.activeInterventions, state.audioLive, state.pausedAt, soundScreen]);
         
+        // The gas clock: note every second of the run which causes of a changing gas are present, so a gas
+        // reflects how long the patient has been shocked or under-breathing, not how long since the last gas.
+        useEffect(() => {
+            if (isMonitorMode || !state.isRunning || !state.scenario || !window.trackGasCauses) return;
+            window.trackGasCauses(state.scenario, state.vitals, state.activeInterventions, state.time);
+        }, [state.time, state.isRunning]);
+
         // Auto mode only measures while a cuff is actually on (it resumes when the cuff goes back on).
         // The countdown rides the sim clock (TICK_TIME), so it waits for START like everything else;
         // a reading can still be taken by hand before then.
@@ -884,6 +897,11 @@
                     && (scenario.vbgClinicalState === 'septic_shock' || /seps|septic/i.test(scenario.title || ''));
                 logMsg = isPaedsWf ? `Fluid Bolus (${scenario.wetflag.fluids}ml) administered.`
                     : adultSepsis ? `Fluid Bolus (250ml, NICE NG253 sepsis) administered.` : `Fluid Bolus (500ml) administered.`;
+            }
+            // Isolated head injury: NICE NG232 1.3.17 gives its own tranexamic acid dose (read 2 Jan 2027), not the
+            // bleeding-trauma dose on the button.
+            if (key === 'TXA' && scenario && ['AT003', 'PT002'].indexOf(scenario.id) !== -1) {
+                logMsg = 'IV Tranexamic Acid administered. Isolated head injury with GCS 12 or less, within 2 hours of injury (NICE NG232): 2 g IV bolus from age 16; under 16, 15 to 30 mg/kg IV bolus (maximum 2 g).';
             }
             if (isPaedsWf) {
                 if (key === 'AdrenalineIV') {
