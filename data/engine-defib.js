@@ -122,6 +122,17 @@
                     { action: 'Defib', label: 'Defibrillation', missing: [`correct energy (${dev.expected}J)`] });
             }
 
+            // A shock into a patient with a pulse who is awake, with no sedative or anaesthetic given: flagged, not
+            // blocked (full check, 2 Jan 2027; RCUK tachycardia algorithm: synchronised cardioversion "under sedation
+            // or anaesthesia" in the conscious patient).
+            if (!RG.isPulseless(cur.rhythm) && Number(cur.vitals && cur.vitals.gcs) >= 9) {
+                const SED = ['RSI', 'Propofol', 'Midazolam', 'Ketamine', 'Etomidate', 'Thiopentone', 'KetamineIM', 'MidazolamIM', 'MidazolamIN', 'MidazolamBuccal', 'DiazepamIV', 'Lorazepam'];
+                const counts = cur.interventionCounts || {};
+                const sedated = SED.some(k => Number(counts[k]) > 0 || (cur.activeInterventions && cur.activeInterventions.has && cur.activeInterventions.has(k)));
+                if (!sedated) addLogEntry(`Shock delivered to a conscious patient (GCS ${cur.vitals.gcs}) with no sedation or anaesthesia recorded.`, 'warning', true,
+                    { action: sync ? 'Cardioversion' : 'Defib', label: sync ? 'Synchronised Cardioversion' : 'Defibrillation', missing: ['sedation or anaesthesia first'] });
+            }
+
             const shockable = RG.isShockable(cur.rhythm);
 
             // --- C7 FIX: the shock counter used to increment BEFORE this guard, so shocking a

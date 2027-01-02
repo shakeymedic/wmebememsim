@@ -208,6 +208,9 @@
             // A new run's id is decided here, once, so the shadow copy and React agree on it.
             if ((action.type === 'LOAD_SCENARIO' || action.type === 'RESTORE_SESSION') && !action.runId) action = { ...action, runId: newRunId() };
             // Nothing scheduled by the previous run may fire into the new one.
+            // A new patient with no ventilator of their own: what the last patient's ventilator reported is ignored
+            // until that ventilator reports again (a closed page never does; a real one still linked does within seconds).
+            if (action.type === 'LOAD_SCENARIO' && !(action.payload && action.payload.ventSim)) window.__ventForget = (Number(window.__ventForget) || 0) + 1;
             if (action.type === 'LOAD_SCENARIO' || action.type === 'RESTORE_SESSION' || action.type === 'CLEAR_SESSION') { clearSimTimers(); pendingEffectsRef.current = []; dosesRef.current = []; }
             let enhancedAction = { ...action, currentState: stateRef.current };
 
@@ -1391,7 +1394,15 @@
                 // treatment is given: dantrolene for malignant hyperthermia, a relaxant when it has worn off,
                 // and so on (data/ventprofiles.js ANAES_TREAT).
                 if (now.vent && window.VENT_PROFILES && window.VENT_PROFILES.ANAES_TREAT) {
-                    const VPT = window.VENT_PROFILES, ended = (now.vent.probs || []).filter(id => (VPT.ANAES_TREAT[id] || []).indexOf(key) !== -1);
+                    const VPT = window.VENT_PROFILES;
+                    // Anaphylaxis is not over after one small bolus (QRH 3-1: "repeat as necessary ... consider starting
+                    // an adrenaline infusion after three boluses"): it ends with the second bolus or an infusion
+                    // (full check, 2 Jan 2027; the number is the simulator's own).
+                    const anBoluses = Number((stateRef.current.interventionCounts || {}).AdrenalineIVSmall || 0) + Number((stateRef.current.interventionCounts || {}).AdrenalinePush || 0);
+                    const ended = (now.vent.probs || []).filter(id => id === 'anaph'
+                        ? (key === 'AdrenalineInfusion' || ((VPT.ANAES_TREAT.anaph || []).indexOf(key) !== -1 && anBoluses >= 2))
+                        : (VPT.ANAES_TREAT[id] || []).indexOf(key) !== -1);
+                    if (!ended.length && key !== 'AdrenalineInfusion' && (now.vent.probs || []).indexOf('anaph') !== -1 && (VPT.ANAES_TREAT.anaph || []).indexOf(key) !== -1) addLogEntry('Anaphylaxis: partial response to the first adrenaline bolus. Repeat; consider an infusion.', 'system');
                     if (ended.length) {
                         dispatch({ type: 'SET_VENT_CONFIG', payload: { probs: now.vent.probs.filter(id => ended.indexOf(id) === -1) } });
                         const nameOf = (id) => VPT.ANAES_LABEL[id] || (VPT.PROBLEMS.filter(x => x.id === id)[0] || {}).label || id;

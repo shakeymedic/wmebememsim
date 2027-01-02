@@ -156,7 +156,7 @@
           recommended: ['Glycopyrronium', 'Atropine', 'Ephedrine', 'Metaraminol', 'Phenylephrine', 'Fluids'],
           problems: [] },
         { id: 'an-mh', devices: ['a350', 'flow', 'aisys', 'primus', 'prima', 'c6'], name: 'Malignant hyperthermia crisis (QRH 3-8)', group: 'Anaesthetic emergencies',
-          description: '22-year-old having a knee arthroscopy under sevoflurane, intubated and ventilated. ETCO2 rising despite more ventilation, tachycardia, then a rising temperature. Call for help and the MH kit, turn off the vapour and keep the patient asleep with intravenous anaesthesia and a non-depolarising relaxant, maximum oxygen flow, hyperventilate (2-3 times the minute volume), give dantrolene (2-3 mg/kg, then 1 mg/kg every 5 minutes until the ETCO2 is below 6 kPa and the temperature below 38.5) and start active cooling. Take the vaporiser off the machine, put activated charcoal filters on both limbs of the circuit, and send a blood gas, potassium and creatine kinase. CO2 production starts at twice normal; dantrolene brings it back. The facilitator raises the temperature by hand.',
+          description: '22-year-old having a knee arthroscopy under sevoflurane, intubated and ventilated. ETCO2 rising despite more ventilation, tachycardia, then a rising temperature. Call for help and the MH kit, turn off the vapour and keep the patient asleep with intravenous anaesthesia and a non-depolarising relaxant, maximum oxygen flow, hyperventilate (2-3 times the minute volume), give dantrolene (2-3 mg/kg, then 1 mg/kg every 5 minutes until the ETCO2 is below 6 kPa and the temperature below 38.5) and start active cooling. Take the vaporiser off the machine, put activated charcoal filters on both limbs of the circuit, and send a blood gas, potassium and creatine kinase. CO2 production doubles over the first five minutes and the temperature starts to climb after three (about 1 degree every four minutes); dantrolene ends both over about ten minutes.',
           profile: 'normal', breathing: false, airway: 'tube', age: 22, sex: 'Male',
           // The crisis is the malignant hyperthermia event (23 Dec 2026 review), so it unfolds over minutes from
           // early signs (CO2 production doubling, pulse climbing, then temperature) and dantrolene ends it.
@@ -362,6 +362,8 @@
         if (startLung.run && ((device !== 'a350' && device !== 'flow' && device !== 'aisys' && device !== 'primus' && device !== 'prima') || (opts.cold && startLung.run === 1))) delete startLung.run;
         var mode = opts.mode === 'assessment' ? 'assessment' : 'education';
         var intubated = sc.airway === 'tube';
+        // Machine switched off with a tube in: the obs hold steady because someone is squeezing a bag. Say so.
+        if (opts.cold && intubated && (sc.lung || {}).run === 1) sc = Object.assign({}, sc, { description: sc.description + ' While the machine is checked, a colleague is hand-ventilating the patient with a self-inflating bag and oxygen: the numbers hold until the machine takes over.' });
         // The controller's intervention list starts with what this scenario is likely to need.
         var recommended = ['Obs', 'ToggleETCO2', 'CheckVBG'];
         if (intubated) recommended.push('Suction', 'Propofol', 'Fentanyl', 'Roc');

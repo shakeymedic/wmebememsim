@@ -375,7 +375,8 @@ test('a displaced tube takes the CO2 away, and a tension pneumothorax drops the 
 
   const bp0 = await E(() => window.__simEngine.state.vitals.bpSys);
   await panel.getByRole('button', { name: 'Tension pneumothorax' }).click();
-  await expect.poll(() => E(() => window.__simEngine.state.vitals.bpSys), { timeout: 10000 }).toBeLessThan(bp0 - 25);
+  // builds over a minute (full check, 2 Jan 2027), so the fall of 25 takes about 45 s
+  await expect.poll(() => E(() => window.__simEngine.state.vitals.bpSys), { timeout: 75000 }).toBeLessThan(bp0 - 25);
   await E(() => window.__simEngine.applyIntervention('Needle'));
   await expect.poll(() => E(() => (window.__simEngine.state.vent.probs || []).includes('ptx'))).toBe(false);
   expect(await logHas(page, /^Ventilator problem fixed: tension pneumothorax decompressed/)).toBe(true);
