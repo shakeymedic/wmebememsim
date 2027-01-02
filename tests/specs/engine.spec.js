@@ -30,8 +30,8 @@ test.describe('Defibrillation and drug rules', () => {
     expect(await eng(page, 'return E.recommendedShockEnergy()')).toBe(150);
   });
 
-  test('existing modes keep the probabilistic model by default', async ({ page }) => {
-    expect(await st(page, 'S.defibSettings')).toEqual({ shockResponse: 'model', rOnT: 'never', refib: 'model' });
+  test('Quick Sim starts on "no change, I decide" (start-up review decision 2); library scenarios keep the model', async ({ page }) => {
+    expect(await st(page, 'S.defibSettings')).toEqual({ shockResponse: 'never', rOnT: 'never', refib: 'off' });
   });
 
   test('"auto": VF converts on the third adequate shock; under-powered shocks do not count', async ({ page }) => {
@@ -214,6 +214,7 @@ test.describe('Defibrillation and drug rules', () => {
   });
 
   test('a converted tachycardia is shown at a sinus rate, not the old tachycardic rate', async ({ page }) => {
+    await eng(page, "E.setDefibSettings({ shockResponse: 'model', refib: 'model' })");   // Quick Sim starts on 'never'
     await eng(page, "E.changeRhythm('SVT', 'test')");
     await expect.poll(() => st(page, 'S.vitals.hr')).toBeGreaterThan(150);
     for (let i = 0; i < 12 && (await st(page, 'S.rhythm')) === 'SVT'; i++) {

@@ -1833,10 +1833,7 @@
                              deterioration; its own pane has the Trend buttons). ---- */}
                         {!quickSim && conditionSection()}
                         {quickSim && rightFolded && !pulseless && <div className={`flex-none ${devFirst ? 'order-[-3]' : ''}`}>{trendOnlyButtons}</div>}
-                        {/* Decision 3 (start-up review 2 Jan 2027, draft): in a Quick Sim arrest the scenario arrest
-                            drugs (Adrenaline, Amiodarone) get one-tap buttons, so the team's drugs are logged
-                            with one tap instead of typed as notes. To drop it, delete this line. */}
-                        {quickSim && pulseless && <div className={`flex-none ${devFirst ? 'order-[-3]' : ''}`} data-testid="quicksim-arrest-bar">{quickArrestDrugs}</div>}
+
 
                          {/* The scenario brief card is replaced in Quick Sim by a one-line factual
                              patient strip. No brief, no diagnosis, no human-factors challenge — none
@@ -2085,6 +2082,8 @@
                                 <Button ariaLabel={`Choose a ROSC rhythm (${showROSCMenu ? 'menu open' : 'menu closed'})`} variant="success" onClick={()=>{ setShowROSCMenu(!showROSCMenu); setShowArrestMenu(false); }} className="w-full font-bold"><Lucide icon="heart" className="w-4 h-4"/> ROSC ▾</Button>
                             </div>
                         </div>
+                        {/* Decision 3 (draft): the Quick Sim arrest drugs sit just under ARREST / ROSC, so ARREST keeps its place on a 768 px laptop. */}
+                        {quickSim && pulseless && <div className="flex-none" data-testid="quicksim-arrest-bar">{quickArrestDrugs}</div>}
                         
                         {/* PHONE ONLY: ARREST and ROSC stay on screen; the rest of this section folds behind
                             one button (it opens by itself while the arrest view or defib is up, or auto NIBP is on,

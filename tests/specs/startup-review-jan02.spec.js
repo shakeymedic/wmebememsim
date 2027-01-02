@@ -206,3 +206,14 @@ test('Quick Sim: the team\'s own VBG on the patient screen has the Glucose obs, 
   await expect.poll(async () => /Glu[^0-9]{0,40}14\.0/.test(await screen.evaluate(() => document.body.innerText)), { timeout: 10000 }).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test('Decision 2 (draft): a library scenario keeps the realistic shock model', async ({ page }) => {
+  const errors = trackErrors(page);
+  await openController(page);
+  await page.getByRole('button', { name: 'Scenario library', exact: true }).click();
+  await page.getByRole('button', { name: 'Cardiac Arrest', exact: true }).click();
+  await page.locator('div.justify-between', { hasText: 'Adult - PEA Arrest' }).first().getByRole('button', { name: 'Load' }).click();
+  await page.getByRole('button', { name: 'Start Scenario' }).click();
+  expect(await page.evaluate(() => window.__simEngine.state.defibSettings.shockResponse)).toBe('model');
+  expect(errors).toEqual([]);
+});

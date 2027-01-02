@@ -497,6 +497,12 @@ test('the facilitator controls the machine from the controller: start, mode, fre
   const panel = page.getByTestId('vent-remote');
   await expect(panel).toContainText('Control this machine');
   const W = (fn) => dev.evaluate(fn);
+  // No control spills out of its box into the next column (the columns follow the panel's own width,
+  // which is narrower with the right-hand column open: start-up review decision 4).
+  expect(await page.evaluate(() => Array.from(document.querySelectorAll('[data-testid="vent-remote"] section[data-testid^="mc-"]')).flatMap(sec => {
+    const r = sec.getBoundingClientRect();
+    return Array.from(sec.querySelectorAll('button, input')).filter(b => { const q = b.getBoundingClientRect(); return q.width > 0 && (q.right > r.right + 1 || q.left < r.left - 1); }).map(b => b.getAttribute('aria-label') || b.textContent);
+  }))).toEqual([]);
   // power and start: the panel is open without a click
   await panel.getByRole('button', { name: 'Switch on' }).click();
   await expect.poll(() => W(() => window.__vent.ventStateNow().state), { timeout: 10000 }).toBe('standby');
