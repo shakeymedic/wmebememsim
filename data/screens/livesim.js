@@ -1761,7 +1761,11 @@
                              so they keep this row. Hidden in Quick Sim (no scenario, so no declared
                              deterioration; its own pane has the Trend buttons). ---- */}
                         {!quickSim && conditionSection()}
-                        {quickSim && rightFolded && <div className={`flex-none ${devFirst ? 'order-[-3]' : ''}`}>{trendOnlyButtons}</div>}
+                        {quickSim && rightFolded && !pulseless && <div className={`flex-none ${devFirst ? 'order-[-3]' : ''}`}>{trendOnlyButtons}</div>}
+                        {/* Decision 3 (start-up review 2 Jan 2027, draft): in a Quick Sim arrest the scenario arrest
+                            bar (CPR, Defib, Adrenaline, Amiodarone, ROSC) shows too, so the team's drugs are logged
+                            with one tap instead of typed as notes. To drop it, delete this line. */}
+                        {quickSim && pulseless && <div className={`flex-none ${devFirst ? 'order-[-3]' : ''}`} data-testid="quicksim-arrest-bar">{arrestBar}</div>}
 
                          {/* The scenario brief card is replaced in Quick Sim by a one-line factual
                              patient strip. No brief, no diagnosis, no human-factors challenge — none

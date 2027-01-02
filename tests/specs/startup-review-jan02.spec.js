@@ -79,3 +79,17 @@ test('a patient screen with no code asks for one, and a code nobody answers says
   await expect(page.getByRole('link', { name: 'Type a different code' })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('Decision 3 (draft): in a Quick Sim arrest, one tap on Adrenaline logs it', async ({ page }) => {
+  const errors = trackErrors(page);
+  await openController(page);
+  await startQuickSim(page, { folded: true });
+  await expect(page.getByTestId('quicksim-arrest-bar')).toHaveCount(0);
+  await page.evaluate(() => window.__simEngine.triggerArrest('VF'));
+  const bar = page.getByTestId('quicksim-arrest-bar');
+  await expect(bar).toBeVisible();
+  await bar.getByTestId('arrest-bar-adrenaline').click();
+  await expect.poll(async () => (await S(page)).log.some(l => /adrenaline/i.test(l.msg))).toBe(true);
+  await expect(bar.getByTestId('arrest-bar-adrenaline')).toContainText('1 ·');
+  expect(errors).toEqual([]);
+});
